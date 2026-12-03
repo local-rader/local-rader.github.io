@@ -563,6 +563,8 @@ body.map-full .sheet { z-index: 50; }
 .fbars .fh { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
 .fbars .k { color: var(--ink-2); }
 .fbars .v { font-weight: 500; white-space: nowrap; }
+.fbars .fsub { margin: 2px 0 5px; font-size: 12.5px; line-height: 1.55; color: var(--ink-3); word-break: keep-all; }
+.fbars .fsub b { color: var(--ink); font-weight: 700; }
 .fbars .track2 { display: flex; height: 10px; margin-top: 5px; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
 .fbars .seg2 { height: 100%; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; font-size: 12.5px; color: var(--ink-2); }
@@ -1212,6 +1214,7 @@ button.nrow:hover .nk { color: var(--accent); }
       <div class="pane" id="pane-livable" role="tabpanel" aria-labelledby="sub-livable" hidden>
         <div class="sec-head"><h2 class="sec" id="lv-h">터놓고 살기 좋은 동네 지수</h2><span id="lv-asof"></span></div>
         <p class="panel-note">생활 편의·주거·환경·활력·교통·교육 6개 분야로 청주·충주 61개 동네를 한 줄로 비교한 터놓고만의 상대 점수예요. 순위의 <span class="ctag cc">청주</span><span class="ctag cj">충주</span> 표시로 도시를 구분해요. 위에서 고른 동네가 반영돼요.</p>
+        <p class="panel-note">점수는 인구 통계가 나오는 행정동(주민센터 단위)으로 계산해요. 주소에 쓰는 동 이름(법정동)은 순위의 동네 이름 아래에 적어 두었고, 같은 행정동에 속한 동은 점수가 같아요.</p>
         <div id="lv-body"><p class="result">살기 좋은 동네 지수를 불러오는 중입니다…</p></div>
         <div class="disclaimer">
           <p><b>기준 한눈에</b></p>
@@ -2952,7 +2955,7 @@ button.nrow:hover .nk { color: var(--accent); }
   // 휴대폰에서도 막대가 보이도록 이름·숫자 줄 아래에 막대를 둔다 (segs는 백분율)
   function fbars(el, list) {
     el.innerHTML = list.map(function (x) {
-      return '<div class="fb"><div class="fh"><span class="k">' + (x.pre || "") + esc(x.k) + '</span><span class="v">' + x.label + '</span></div>' +
+      return '<div class="fb"><div class="fh"><span class="k">' + (x.pre || "") + esc(x.k) + '</span><span class="v">' + x.label + '</span></div>' + (x.sub ? '<div class="fsub">' + x.sub + "</div>" : "") +
         '<span class="track2" role="img" aria-label="' + esc(x.k + " " + x.label) + '">' +
         x.segs.map(function (s) { return '<span class="seg2" style="width:' + s[0] + "%;background:" + s[1] + '"></span>'; }).join("") + "</span></div>";
     }).join("");
@@ -3486,6 +3489,19 @@ button.nrow:hover .nk { color: var(--accent); }
       default: return km(v);
     }
   }
+  // 행정동 → 그 안의 법정동(주소에 쓰는 동 이름). 읍·면의 리, 행정동 이름과 겹치는 동(가경동, 호암·직동 등)은 빼서 빈 목록
+  function lvMembers(name) {
+    if (!LV.mem) {
+      LV.mem = {}; var pl = LF.data.places || {};
+      Object.keys(pl).forEach(function (k) {
+        if (/[읍면]$/.test(k.split(" ")[0])) return;
+        (LV.mem[pl[k]] = LV.mem[pl[k]] || []).push(k.replace("(충주)", ""));
+      });
+      Object.keys(LV.mem).forEach(function (u) { LV.mem[u].sort(function (a, b) { return a.localeCompare(b, "ko"); }); });
+    }
+    var m = LV.mem[name] || [], stems = name.split("·").map(function (x) { return x.replace(/동$/, ""); });
+    return m.every(function (x) { return stems.indexOf(x.replace(/동$/, "")) >= 0; }) ? [] : m;
+  }
   function lvUnitOf(p) {
     if (!LF.data) return null;
     var u = lfUnitOf(p);
@@ -3501,14 +3517,18 @@ button.nrow:hover .nk { color: var(--accent); }
       return;
     }
     var D = LV.data, U = D.units, N = U.length, p = state.place, isGu = GU_LIST.indexOf(p) >= 0;
-    if (LV.pickFor !== p) { LV.pick = ""; LV.pickFor = p; LV.all = false; }
+    if (LV.pickFor !== p) { LV.pick = ""; LV.pickAs = ""; LV.pickFor = p; LV.all = false; }
     var mine = lvUnitOf(p), cur = LV.pick ? LV.by[LV.pick] : mine;
+    // 주소의 동 이름(법정동)으로 들어왔으면 그 이름을 제목으로 쓰고, 어느 행정동 점수인지 함께 적는다
+    var as = LV.pick ? (LV.pickAs || "") : (cur && p !== "all" && !isGu && cur.name !== p && lvMembers(cur.name).indexOf(p) >= 0 ? p : "");
     document.getElementById("lv-h").textContent = "터놓고 살기 좋은 동네 지수" + (p !== "all" ? " · " + p : "");
     var scope = LV.city ? U.filter(function (u) { return u.city === LV.city; }) : (isGu ? U.filter(function (u) { return u.gu === p; }) : U);
     var html = "";
     if (cur) {
-      html += '<article class="card"><div class="card-head"><h3>' + ctag(cur.gu) + esc(cur.name) + ' <span class="meta">' + esc(cur.gu) + "</span></h3>" +
-        (mine && cur === mine && mine.name !== p ? '<span class="meta">' + esc(jo(p, "이", "가")) + " 속한 행정동</span>" : (LV.pick && mine && cur !== mine ? '<button type="button" class="linkbtn" id="lv-back">' + esc(jo(mine.name, "", "로")) + " 돌아가기</button>" : "")) + "</div>" +
+      var mates = as ? lvMembers(cur.name).filter(function (x) { return x !== as; }) : [];
+      html += '<article class="card"><div class="card-head"><h3>' + ctag(cur.gu) + esc(as || cur.name) + ' <span class="meta">' + (as ? esc(cur.name) + " 기준 · " : "") + esc(cur.gu) + "</span></h3>" +
+        (LV.pick && mine && cur !== mine ? '<button type="button" class="linkbtn" id="lv-back">' + esc(jo(p !== "all" && !isGu && p !== mine.name ? p : mine.name, "", "로")) + " 돌아가기</button>" : "") + "</div>" +
+        (as ? '<p class="card-desc" style="margin:0 0 8px">' + esc(jo(as, "은", "는")) + " 행정동 " + esc(cur.name) + "에 속해서 " + esc(cur.name) + " 점수예요." + (mates.length ? " 같은 점수: " + esc(mates.join(" ")) : "") + "</p>" : "") +
         '<div class="lfbig"><span class="lfscore">' + cur.score + "<small>점</small></span><span>청주·충주 " + N + "개 동네 중 <b>" + cur.rank + "위</b><br>주민 " + nf(cur.pop) + "명</span></div>" +
         '<p class="lfh4">분야별로 보면</p><div class="fbars" id="lv-axes"></div>' +
         '<p class="lfh4">항목별로 보면</p><p class="card-desc" style="margin:0 0 6px">막대는 그 항목만 따로 본 61곳 안 점수예요. 옆 숫자는 실제 값이에요.</p><div class="fbars" id="lv-items"></div></article>';
@@ -3521,7 +3541,15 @@ button.nrow:hover .nk { color: var(--accent); }
       '<div class="fbars" id="lv-rank"></div>' +
       (scope.length > 10 ? '<button type="button" class="linkbtn" id="lv-more" style="margin-top:10px">' + (LV.all ? "10위까지만 보기" : "전체 " + scope.length + "곳 보기") + "</button>" : "") +
       '<div class="agfind"><label for="lv-pick">다른 동네 보기</label><select class="sel" id="lv-pick"><option value="">선택하세요</option>' +
-        U.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); }).map(function (u) { return '<option value="' + esc(u.name) + '"' + (cur && cur.name === u.name ? " selected" : "") + ">" + esc(u.name) + " (" + esc(u.gu) + ")</option>"; }).join("") + "</select></div></article>";
+        (function () {
+          var opts = [];
+          U.forEach(function (u) {
+            opts.push({ v: u.name, t: u.name + " (" + u.gu + ")", on: cur && cur.name === u.name && !as });
+            lvMembers(u.name).forEach(function (b) { opts.push({ v: "b:" + u.name + "|" + b, t: b + " → " + u.name, on: cur && cur.name === u.name && as === b }); });
+          });
+          opts.sort(function (a, b) { return a.t.localeCompare(b.t, "ko"); });
+          return opts.map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.on ? " selected" : "") + ">" + esc(o.t) + "</option>"; }).join("");
+        })() + "</select></div></article>";
     box.innerHTML = html;
     if (cur) {
       fbars(document.getElementById("lv-axes"), Object.keys(D.meta.axes).map(function (a) {
@@ -3542,7 +3570,10 @@ button.nrow:hover .nk { color: var(--accent); }
     if (cur && ranked.indexOf(cur) >= 10 && !LV.all) shown = shown.concat([cur]);
     fbars(document.getElementById("lv-rank"), shown.map(function (u) {
       var r = LV.city ? 1 + scope.filter(function (w) { return w.score > u.score; }).length : u.rank;
-      return { pre: ctag(u.gu), k: r + ". " + u.name, label: "<b>" + u.score + "점</b> · " + (LV.city ? "전체 " + u.rank + "위" : esc(u.gu)), segs: [[u.score, cur && u === cur ? "var(--brand)" : (u.gu === "충주시" ? "#E9A57C" : "var(--sky)")]] };
+      var mem = lvMembers(u.name);
+      return { pre: ctag(u.gu), k: r + ". " + u.name, label: "<b>" + u.score + "점</b> · " + (LV.city ? "전체 " + u.rank + "위" : esc(u.gu)),
+        sub: mem.map(function (b) { return cur && u === cur && b === as ? "<b>" + esc(b) + "</b>" : esc(b); }).join(" "),
+        segs: [[u.score, cur && u === cur ? "var(--brand)" : (u.gu === "충주시" ? "#E9A57C" : "var(--sky)")]] };
     }));
     var rows2 = document.querySelectorAll("#lv-rank .fb");
     shown.forEach(function (u, i) {
@@ -3553,10 +3584,13 @@ button.nrow:hover .nk { color: var(--accent); }
     box.querySelectorAll("[data-lvc]").forEach(function (b) { b.onclick = function () { LV.city = b.getAttribute("data-lvc"); LV.all = false; drawLivable(); }; });
     var more = document.getElementById("lv-more"); if (more) more.onclick = function () { LV.all = !LV.all; drawLivable(); };
     var back = document.getElementById("lv-back"); if (back) back.onclick = function () { lvPick(""); };
-    document.getElementById("lv-pick").onchange = function () { lvPick(this.value); };
+    document.getElementById("lv-pick").onchange = function () {
+      var m = /^b:(.*)\|(.*)$/.exec(this.value);
+      return m ? lvPick(m[1], m[2]) : lvPick(this.value);
+    };
   }
-  function lvPick(n) {
-    LV.pick = n; trackEv("livablepick"); drawLivable();
+  function lvPick(n, as) {
+    LV.pick = n; LV.pickAs = as || ""; trackEv("livablepick"); drawLivable();
     var t = document.getElementById("lv-body"); if (n && t) t.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 

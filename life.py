@@ -305,6 +305,41 @@ def build(cities=("청주",), out_name="life.json"):
         if u:
             places[p["place"]] = u["name"]
 
+    # 건축물대장 대표 지점이 엉뚱한 곳에 찍힌 법정동이 있음 (예: 흥덕구 원평동·신성동이 청원구 쪽에).
+    # 건축 인허가 좌표가 5건 이상인 법정동은, 그 좌표가 가장 많이 떨어진 행정동으로 잇고 대표 지점도 그 안의 가운데로 옮긴다.
+    for c in cities:
+        try:
+            with open(P(os.path.join(CITY_DIRS[c], "data.js")), encoding="utf-8") as f:
+                s = f.read()
+            PM = json.loads(s[s.index("{"):s.rstrip().rstrip(";").rindex("}") + 1])
+        except (OSError, ValueError):
+            continue
+        fx = {k: i for i, k in enumerate(PM["fields"])}
+        got = {}
+        for r in PM["rows"]:
+            if not r[fx["lat"]] or not r[fx["lng"]]:
+                continue
+            pl = r[fx["place"]]; pl = PM["places"][pl] if isinstance(pl, int) else pl
+            got.setdefault(pl, []).append((float(r[fx["lat"]]), float(r[fx["lng"]])))
+        for p in AG["places"]:
+            name0 = p["place"].replace(CJ_SUFFIX, "")
+            if (p.get("gu") == "충주시") != (c == "충주") or len(got.get(name0, [])) < 5:
+                continue
+            votes = {}
+            for la, lo in got[name0]:
+                w = find(la, lo)
+                if w:
+                    votes.setdefault(w["name"], []).append((la, lo))
+            if not votes:
+                continue
+            best = max(votes, key=lambda k: len(votes[k]))
+            if len(votes[best]) < 0.6 * len(got[name0]) or places.get(p["place"]) == best:
+                continue
+            pts = votes[best]; las = sorted(x[0] for x in pts); los = sorted(x[1] for x in pts)
+            print(f"  대표 지점 바로잡음: {p['place']} {places.get(p['place'])} → {best} (허가 좌표 {len(pts)}/{len(got[name0])}건)")
+            p["at"] = [las[len(las) // 2], los[len(los) // 2]]
+            places[p["place"]] = best
+
     def by_addr(addr):
         """주소 글자로 행정동 찾기: 읍·면 이름, 괄호 속 법정동 '(가경동', 지번 '사직동 119'"""
         a = re.sub(r"\s+", " ", addr or "").replace("오송옵", "오송읍")
