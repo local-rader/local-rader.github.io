@@ -3371,8 +3371,8 @@ button.nrow:hover .nk { color: var(--accent); }
       return;
     }
     var D = LF.data, U = D.units, N = U.length, p = state.place, isGu = GU_LIST.indexOf(p) >= 0;
-    if (LF.pickFor !== p) { LF.pick = ""; LF.pickFor = p; LF.all = false; }
-    var mine = lfUnitOf(p), cur = LF.pick ? LF.by[LF.pick] : mine;
+    if (LF.pickFor !== p) { LF.pick = ""; LF.off = false; LF.pickFor = p; LF.all = false; }
+    var mine = lfUnitOf(p), cur = LF.off ? null : (LF.pick ? LF.by[LF.pick] : mine);
     var pm = D.meta.pop_month || "";
     document.getElementById("lf-h").textContent = "터놓고 생활권 점수" + (p !== "all" ? " · " + p : "");
     document.getElementById("lf-asof").textContent = pm ? "인구 " + pm.replace("-", ".") + " 기준" : "";
@@ -3419,7 +3419,7 @@ button.nrow:hover .nk { color: var(--accent); }
     shown.forEach(function (u, i) {
       var el = rows2[i]; if (!el) return;
       if (cur && u === cur) el.classList.add("on");
-      el.style.cursor = "pointer"; el.onclick = function () { lfPick(u.name); };
+      el.style.cursor = "pointer"; el.onclick = function () { if (cur && u === cur) { LF.pick = ""; LF.off = true; drawLife(); } else lfPick(u.name); };
     });
     box.querySelectorAll("[data-lfc]").forEach(function (b) { b.onclick = function () { LF.city = b.getAttribute("data-lfc"); LF.all = false; drawLife(); }; });
     var more = document.getElementById("lf-more"); if (more) more.onclick = function () { LF.all = !LF.all; drawLife(); };
@@ -3428,7 +3428,7 @@ button.nrow:hover .nk { color: var(--accent); }
     drawLifeMap(scope, cur);
   }
   function lfPick(n) {
-    LF.pick = n; trackEv("lifepick"); drawLife();
+    LF.pick = n; LF.off = false; trackEv("lifepick"); drawLife();
     var t = document.getElementById("lf-body"); if (n && t) t.scrollIntoView({ block: "start", behavior: "smooth" });
   }
   function drawLifeMap(scope, cur) {
@@ -3517,8 +3517,8 @@ button.nrow:hover .nk { color: var(--accent); }
       return;
     }
     var D = LV.data, U = D.units, N = U.length, p = state.place, isGu = GU_LIST.indexOf(p) >= 0;
-    if (LV.pickFor !== p) { LV.pick = ""; LV.pickAs = ""; LV.pickFor = p; LV.all = false; }
-    var mine = lvUnitOf(p), cur = LV.pick ? LV.by[LV.pick] : mine;
+    if (LV.pickFor !== p) { LV.pick = ""; LV.pickAs = ""; LV.off = false; LV.pickFor = p; LV.all = false; }
+    var mine = lvUnitOf(p), cur = LV.off ? null : (LV.pick ? LV.by[LV.pick] : mine);
     // 주소의 동 이름(법정동)으로 들어왔으면 그 이름을 제목으로 쓰고, 어느 행정동 점수인지 함께 적는다
     var as = LV.pick ? (LV.pickAs || "") : (cur && p !== "all" && !isGu && cur.name !== p && lvMembers(cur.name).indexOf(p) >= 0 ? p : "");
     document.getElementById("lv-h").textContent = "터놓고 살기 좋은 동네 지수" + (p !== "all" ? " · " + p : "");
@@ -3579,7 +3579,7 @@ button.nrow:hover .nk { color: var(--accent); }
     shown.forEach(function (u, i) {
       var el = rows2[i]; if (!el) return;
       if (cur && u === cur) el.classList.add("on");
-      el.style.cursor = "pointer"; el.onclick = function () { lvPick(u.name); };
+      el.style.cursor = "pointer"; el.onclick = function () { if (cur && u === cur) { LV.pick = ""; LV.pickAs = ""; LV.off = true; drawLivable(); } else lvPick(u.name); };
     });
     box.querySelectorAll("[data-lvc]").forEach(function (b) { b.onclick = function () { LV.city = b.getAttribute("data-lvc"); LV.all = false; drawLivable(); }; });
     var more = document.getElementById("lv-more"); if (more) more.onclick = function () { LV.all = !LV.all; drawLivable(); };
@@ -3590,7 +3590,7 @@ button.nrow:hover .nk { color: var(--accent); }
     };
   }
   function lvPick(n, as) {
-    LV.pick = n; LV.pickAs = as || ""; trackEv("livablepick"); drawLivable();
+    LV.pick = n; LV.pickAs = as || ""; LV.off = false; trackEv("livablepick"); drawLivable();
     var t = document.getElementById("lv-body"); if (n && t) t.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
@@ -3645,8 +3645,8 @@ button.nrow:hover .nk { color: var(--accent); }
       return;
     }
     var D = PO.data, M = D.months, n = M.length, p = state.place, isGu = GU_LIST.indexOf(p) >= 0;
-    if (PO.pickFor !== p) { PO.pick = ""; PO.pickFor = p; }
-    var mine = lfUnitOf(p), unitName = PO.pick || (mine ? mine.name : "");
+    if (PO.pickFor !== p) { PO.pick = ""; PO.off = false; PO.pickFor = p; }
+    var mine = lfUnitOf(p), unitName = PO.off ? "" : (PO.pick || (mine ? mine.name : ""));
     var s = poSeries(p, unitName), city = poSeries("all");
     var names = Object.keys(D.units), y1 = Math.max(0, n - 13);
     var rankNow = names.slice().sort(function (a, b) { return D.units[b].pop[n - 1] - D.units[a].pop[n - 1]; });
@@ -3675,7 +3675,7 @@ button.nrow:hover .nk { color: var(--accent); }
     var maxUp = Math.max.apply(null, up.map(function (x) { return Math.abs(x.v); }).concat([1])), maxDn = Math.max.apply(null, dn.map(function (x) { return Math.abs(x.v); }).concat([1]));
     function rows(el, list, mx, col) {
       fbars(el, list.map(function (x, i) { return { k: (i + 1) + ". " + x.k, label: "<b>" + pctS(x.a, x.b) + "</b> · " + nf(x.a) + " → " + nf(x.b) + "명", segs: [[Math.abs(x.v) / mx * 100, col]] }; }));
-      el.querySelectorAll(".fb").forEach(function (r, i) { r.style.cursor = "pointer"; if (list[i].k === unitName) r.classList.add("on"); r.onclick = function () { poPick(list[i].k); }; });
+      el.querySelectorAll(".fb").forEach(function (r, i) { r.style.cursor = "pointer"; if (list[i].k === unitName) r.classList.add("on"); r.onclick = function () { if (list[i].k === unitName) { PO.pick = ""; PO.off = true; drawPopu(); } else poPick(list[i].k); }; });
     }
     rows(document.getElementById("po-up"), up.filter(function (x) { return x.v > 0; }), maxUp, "var(--sky)");
     rows(document.getElementById("po-dn"), dn.filter(function (x) { return x.v < 0; }), maxDn, "var(--po-dn)");
@@ -3683,7 +3683,7 @@ button.nrow:hover .nk { color: var(--accent); }
     document.getElementById("po-pick").onchange = function () { poPick(this.value); };
     drawPopMap(ch12, unitName, isGu ? p : "");
   }
-  function poPick(n) { PO.pick = n; trackEv("poppick"); drawPopu(); var t = document.getElementById("po-body"); if (n && t) t.scrollIntoView({ block: "start", behavior: "smooth" }); }
+  function poPick(n) { PO.pick = n; PO.off = false; trackEv("poppick"); drawPopu(); var t = document.getElementById("po-body"); if (n && t) t.scrollIntoView({ block: "start", behavior: "smooth" }); }
   function drawPopMap(ch12, cur, gu) {
     if (M.sdk !== "ready") { if (M.sdk === "error") { msg("pomsg", "지도를 불러오지 못했습니다."); return; } loadSDK(function () { if (screen === "analysis" && sub === "popu") drawPopMap(ch12, cur, gu); }); return; }
     var el = document.getElementById("po-map"); if (!el) return;
