@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [bjdong-pop]
-    paths: [bjdong_pop.py, bjdong_bounds.py, .github/workflows/bjdong-pop.yml]
+    paths: [bjdong_pop.py, .github/workflows/bjdong-pop.yml]
 
 permissions:
   contents: write
@@ -30,18 +30,12 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python bjdong_pop.py
-      - name: 법정동 경계 받기
-        continue-on-error: true
-        env:
-          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
-          VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
-        run: python bjdong_bounds.py
       - name: 바뀐 자료 저장
         if: ${{ !cancelled() }}
         run: |
           git config user.name "dongne-radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in bjdong-population.json bjdong-pop-probe.json bjdong-bounds.json bjdong-bounds-probe.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in bjdong-population.json bjdong-pop-probe.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then
             echo "바뀐 자료가 없습니다."
           else
