@@ -220,6 +220,36 @@ def place_key(name, chungju, places):
 BJ_MIN = 1000   # 법정동 모드: 이 인구보다 적은 법정동은 같은 행정동끼리 묶는다
 
 
+def _rdp(pts, eps):
+    """선 단순화 (Douglas-Peucker). 화면 지도용"""
+    if len(pts) < 3:
+        return pts
+    (x1, y1), (x2, y2) = pts[0], pts[-1]
+    dx, dy = x2 - x1, y2 - y1; L = (dx * dx + dy * dy) ** 0.5
+    best, idx = 0.0, 0
+    for i in range(1, len(pts) - 1):
+        x0, y0 = pts[i]
+        d = abs(dy * x0 - dx * y0 + x2 * y1 - y2 * x1) / L if L else ((x0 - x1) ** 2 + (y0 - y1) ** 2) ** 0.5
+        if d > best:
+            best, idx = d, i
+    if best <= eps:
+        return [pts[0], pts[-1]]
+    return _rdp(pts[:idx + 1], eps)[:-1] + _rdp(pts[idx:], eps)
+
+
+def simplify_polys(polys, eps=0.00015):   # 약 15m
+    out = []
+    for poly in polys:
+        rings = []
+        for r in poly:
+            rr = _rdp(r, eps)
+            if len(rr) >= 4:
+                rings.append(rr)
+        if rings:
+            out.append(rings)
+    return out
+
+
 def bj_units(cities):
     """법정동 단위 (LIFE_UNIT=bj). 경계 bjdong-bounds.json, 인구 bjdong-population.json.
     인구 BJ_MIN 이상 법정동은 그대로, 미만은 같은 행정동 안 작은 법정동끼리 묶고,
@@ -616,7 +646,7 @@ def build(cities=("청주",), out_name="life.json"):
             "name": u["name"], "gu": u["gu"], "codes": u["codes"], "pop": u["pop"], "area": round(u["area"], 2), "members": u.get("members"),
             "n": u["n"], "pa": u["pa"], "pp": u["pp"], "sa": u["sa"], "sp": u["sp"], "score": u["score"], "rank": u["rank"],
             "cats": u["cats"], "d": u.get("d", {}),
-            "polys": u["polys"],
+            "polys": simplify_polys(u["polys"]) if BJ else u["polys"],
         } for u in L],
         "places": places,
     }

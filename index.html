@@ -561,6 +561,7 @@ body.map-full .sheet { z-index: 50; }
 .basis button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
 .basis button[aria-pressed="true"] { background: var(--card, #fff); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .bars .v small.bpop { display: block; font-weight: 400; font-size: 11.5px; color: var(--ink-3, #6b7a8f); }
+.unitline .unitbtn { font-size: 12.5px; margin-left: 4px; }
 .basis-note { font-size: 12.5px; color: var(--ink-3, #6b7a8f); margin: 0 0 10px; min-height: 1em; }
 .bars .track2 { height: 12px; background: var(--surface-2); border-radius: 2px; display: flex; overflow: hidden; }
 .bars .seg2 { height: 100%; }
@@ -1199,45 +1200,45 @@ button.nrow:hover .nk { color: var(--accent); }
 
         <div class="lifeblock">
           <div class="sec-head"><h2 class="sec" id="lf-h">우리동네 생활권 점수</h2><span id="lf-asof"></span></div>
-          <p class="panel-note">생활 시설 17가지를 <b>교통·생활 / 의료·안전 / 여가·문화 / 돌봄·교육</b> 4개 분야로 묶어 청주·충주 61개 동네를 한 줄로 비교한 우리동네 터놓고만의 상대 점수예요. 순위의 <span class="ctag cc">청주</span><span class="ctag cj">충주</span> 표시로 도시를 구분해요. 100점에 가까울수록 다른 동네보다 생활 시설이 잘 갖춰진 편이에요.</p>
+          <p class="panel-note">생활 시설 17가지를 <b>교통·생활 / 의료·안전 / 여가·문화 / 돌봄·교육</b> 4개 분야로 묶어 청주·충주 84개 동네(법정동 기준)를 한 줄로 비교한 우리동네 터놓고만의 상대 점수예요. 순위의 <span class="ctag cc">청주</span><span class="ctag cj">충주</span> 표시로 도시를 구분해요. 100점에 가까울수록 다른 동네보다 생활 시설이 잘 갖춰진 편이에요.</p>
           <div id="lf-body"><p class="result">생활권 점수를 불러오는 중입니다…</p></div>
           <div class="disclaimer">
             <p><b>기준 한눈에</b></p>
             <ul class="lfrule">
-              <li><b>비교 단위</b>: 청주 37개 + 충주 24개 = 61개 분석권역. 한 법정동이 둘로 나뉜 행정동(청주 복대·내덕·용암·사직·수곡·봉명송정 6쌍, 충주 교현·안림동과 교현2동)은 합쳤고, 시설 수·면적·인구를 먼저 합친 뒤 계산합니다.</li>
+              <li><b>비교 단위</b>: 법정동(주소에 쓰는 동 이름) 기준 청주 57개 + 충주 27개 = 84개 동네. 주민등록 인구가 1천 명이 안 되는 법정동은 같은 행정동끼리 묶었고(예: 성내·충인동, 성안동(일부)), 묶어도 1천 명이 안 되면 같은 행정동의 큰 동에 합쳤습니다. 시설 수·면적·인구를 먼저 합친 뒤 계산합니다. 순위 위 ‘행정동으로 보기’를 누르면 행정동 기준(61곳)으로 볼 수 있어요.</li>
               <li><b>시설 17가지, 4개 분야</b>: 교통·생활(버스정류소, 슈퍼·편의점, 대형마트·백화점*, 전통시장*, 주차장) / 의료·안전(병원·의원, 약국, 119안전센터*) / 여가·문화(공원, 도서관*, 공공체육시설*, 문화시설*) / 돌봄·교육(학교, 학원, 어린이복지시설, 경로당, 요양병원*). 분야끼리 25%씩, 분야 안 시설도 같은 비중입니다.</li>
-              <li><b>흔한 시설</b>: 1㎢당 개수(시설 밀도)와 주민 1천 명당 개수(주민 대비 공급)를 61곳끼리 백분위(0~100)로 바꿔 50%씩 합칩니다.</li>
-              <li><b>드문 시설(*)</b>: 61곳 중 절반 넘는 곳에 하나도 없는 시설은 개수만으로 차이를 가리기 어려워, 주민이 사는 곳에서 가장 가까운 시설까지의 직선거리로 봅니다. 가까울수록 높고, 동 경계 밖 시설도 셉니다.</li>
+              <li><b>흔한 시설</b>: 1㎢당 개수(시설 밀도)와 주민 1천 명당 개수(주민 대비 공급)를 비교 동네끼리 백분위(0~100)로 바꿔 50%씩 합칩니다.</li>
+              <li><b>드문 시설(*)</b>: 비교 동네 중 절반 넘는 곳에 하나도 없는 시설은 개수만으로 차이를 가리기 어려워, 주민이 사는 곳에서 가장 가까운 시설까지의 직선거리로 봅니다. 가까울수록 높고, 동 경계 밖 시설도 셉니다.</li>
               <li><b>주민이 사는 곳</b>: 위치를 찾은 아파트 단지(건축물대장 단지 이름을 오픈스트리트맵과 대조, 아파트 세대의 약 70%)는 단지 위치를, 나머지 아파트와 단독주택은 건축물대장의 법정동·리 대표 지점을 쓰고 세대 수만큼 무게를 둡니다.</li>
               <li><b>실제 비중</b>: 종합 점수에서 면적당 개수 약 29%, 인구당 개수 약 29%, 거리 약 42%입니다.</li>
               <li><b>안정성</b>(청주 37곳으로 확인): 드문 시설을 가르는 기준을 15·19·22곳으로 바꿔도 분류가 같고, 면적·인구 비율을 40:60~60:40으로 바꿔도 순위는 최대 3계단, 상위 10곳은 9곳 이상 그대로입니다. 1~2점 차이는 의미 있는 차이로 보지 않는 게 좋습니다.</li>
             </ul>
-            <p><b>이 점수가 아닌 것.</b> 공식 지표가 아니라 우리동네 터놓고가 공공데이터로 정한 기준입니다. 청주·충주 61곳 안에서 비교한 상대 점수라 80점이 "생활 편의 80% 충족"을 뜻하지 않고, 다른 동네가 바뀌면 내 동네 점수도 달라질 수 있습니다. 시설 개수와 직선거리만 보므로 실제 걸리는 시간, 시설 규모·운영시간·품질, 집의 새 정도는 반영하지 않습니다. 주민 수 대비 시설 개수를 보기 때문에 주민이 많은 동네는 시설이 많아도 점수가 낮게 나올 수 있습니다.</p>
+            <p><b>이 점수가 아닌 것.</b> 공식 지표가 아니라 우리동네 터놓고가 공공데이터로 정한 기준입니다. 청주·충주 동네끼리 비교한 상대 점수라 80점이 "생활 편의 80% 충족"을 뜻하지 않고, 다른 동네가 바뀌면 내 동네 점수도 달라질 수 있습니다. 시설 개수와 직선거리만 보므로 실제 걸리는 시간, 시설 규모·운영시간·품질, 집의 새 정도는 반영하지 않습니다. 주민 수 대비 시설 개수를 보기 때문에 주민이 많은 동네는 시설이 많아도 점수가 낮게 나올 수 있습니다.</p>
             <p><b>자료.</b> 버스정류소는 국토교통부 TAGO, 공원·도서관·전통시장·경로당은 전국 표준데이터, 학교는 전국초중등학교위치 표준데이터 위치로 셉니다. 병원·의원(보건소·보건지소 포함)·약국·요양병원은 건강보험심사평가원 요양기관 개설 현황(치과·한방 제외), 슈퍼·편의점·학원(입시·교과, 외국어)은 소상공인시장진흥공단 상가(상권)정보 좌표로 셉니다. 대형마트·백화점·아울렛은 상가정보에 매장 자체가 없어, 매장 안에 입점한 가게들의 위치로 매장 위치를 정했습니다. 주차장은 전국주차장정보표준데이터, 119안전센터는 소방청 자료(경찰 치안센터는 청주에 2곳뿐이라 넣지 않음), 공공체육시설은 충청북도와 청주시시설관리공단, 문화시설(박물관·미술관·문예회관·문화원·문화의집·생활문화센터)은 문화체육관광부 문화기반시설 총람(2025), 어린이복지시설(지역아동센터 등)은 충청북도 자료입니다. 주소만 있는 시설은 주소로 위치를 찾았고, 위치를 못 찾은 일부(주차장 6곳, 어린이복지시설 5곳)는 빠져 있습니다. 도서관은 공공도서관만 들어 있고(작은도서관 제외), 공원은 자료에 빠진 동네가 있습니다. 인구는 행정안전부 행정동별 주민등록 인구(매월 말일)입니다. 아파트 단지 위치는 © OpenStreetMap 기여자(ODbL)의 자료를 썼습니다.</p>
-            <p>위에서 고른 동네(법정동·리)는 그 동네가 속한 행정동 점수로 보여줍니다. 동네 경계는 통계청 행정동 경계를 정리한 공개 자료(vuski/admdongkor)를 단순하게 다듬은 것입니다.</p>
+            <p>위에서 고른 동네(법정동·리)는 그 동네 점수로, 묶인 동이면 묶음 점수로 보여줍니다. 법정동 경계는 브이월드 법정구역정보(읍면동), 인구는 행정안전부 법정동별 주민등록 인구(2026년 11월)입니다. 행정동 기준은 통계청 행정동 경계를 정리한 공개 자료(vuski/admdongkor)를 씁니다.</p>
           </div>
         </div>
       </div>
 
       <div class="pane" id="pane-livable" role="tabpanel" aria-labelledby="sub-livable" hidden>
         <div class="sec-head"><h2 class="sec" id="lv-h">살기 좋은 동네 지수</h2><span id="lv-asof"></span></div>
-        <p class="panel-note">생활 편의·주거·환경·활력·교통·교육 6개 분야로 청주·충주 61개 동네를 한 줄로 비교한 우리동네 터놓고만의 상대 점수예요. 순위의 <span class="ctag cc">청주</span><span class="ctag cj">충주</span> 표시로 도시를 구분해요. 위에서 고른 동네가 반영돼요.</p>
-        <p class="panel-note">점수는 인구 통계가 나오는 행정동(주민센터 단위)으로 계산해요. 주소에 쓰는 동 이름(법정동)은 순위의 동네 이름 아래에 적어 두었고, 같은 행정동에 속한 동은 점수가 같아요.</p>
+        <p class="panel-note">생활 편의·주거·환경·활력·교통·교육 6개 분야로 청주·충주 84개 동네(법정동 기준)를 한 줄로 비교한 우리동네 터놓고만의 상대 점수예요. 순위의 <span class="ctag cc">청주</span><span class="ctag cj">충주</span> 표시로 도시를 구분해요. 위에서 고른 동네가 반영돼요.</p>
+        <p class="panel-note">점수는 주소에 쓰는 동 이름(법정동)으로 계산해요. 인구 1천 명이 안 되는 동은 같은 행정동끼리 묶어서 함께 계산했고, 묶인 동은 점수가 같아요. 순위 위 ‘행정동으로 보기’로 행정동 기준도 볼 수 있어요.</p>
         <div id="lv-body"><p class="result">살기 좋은 동네 지수를 불러오는 중입니다…</p></div>
         <div class="disclaimer">
           <p><b>기준 한눈에</b></p>
           <ul class="lfrule">
-            <li><b>계산</b>: 항목마다 61곳 안 백분위(0~100, 거리는 짧을수록 높음)로 바꾸고, 분야 안에서 가중평균한 뒤 6개 분야를 같은 비중(⅙)으로 평균합니다.</li>
+            <li><b>계산</b>: 항목마다 비교 동네 안 백분위(0~100, 거리는 짧을수록 높음)로 바꾸고, 분야 안에서 가중평균한 뒤 6개 분야를 같은 비중(⅙)으로 평균합니다.</li>
             <li><b>생활 편의</b>: 우리동네 생활권 점수 그대로.</li>
             <li><b>주거</b>: 10년 안(2016년~)에 지은 집에 사는 세대 비율 ⅓ · 아파트 매매가 추이 ⅓(같은 단지끼리 2년 전과 ㎡당 가격 비교, 직거래·지분거래 제외) · ㎡당 전세 보증금 ⅓(최근 12개월, 월세 없는 계약).</li>
             <li><b>환경</b>: 도시공원 면적(주민 1인당 ¼, 동 면적 대비 ¼) · 1만㎡ 넘는 공원까지 거리 ½. 묘지공원은 뺍니다.</li>
-            <li><b>활력</b>: 최근 5년 인구 증감률 ½ · 0~14세 비율 ¼ · 20~44세 비율 ¼.</li>
+            <li><b>활력</b>: 인구 증감률 ½ · 0~14세 비율 ¼ · 20~44세 비율 ¼. 증감률은 법정동 기준 최근 4년(법정동 인구가 2022년 11월부터 공개), 행정동 기준 최근 5년입니다.</li>
             <li><b>교통</b>: 집에서 500m 안 정류소를 지나는 서로 다른 버스 노선 수 60% · KTX역(오송·충주)까지 거리 20% · 고속도로 IC까지 거리 20%.</li>
             <li><b>교육</b>: 집에서 1㎞ 안 학원·교습소 수(교육청 등록, 입시·보습·외국어) ½ · 초등학교까지 거리 ½.</li>
             <li><b>거래가 적은 동네</b>: 우연에 흔들리지 않게 도시 전체 값 쪽으로 당깁니다(전세 20건, 매매 추이 5개 단지 기준). 그래도 값이 없는 항목은 50점으로 둡니다.</li>
             <li><b>거리·개수를 재는 곳</b>: 생활권 점수와 같이 주민이 사는 곳(아파트 단지 위치와 법정동·리 대표 지점, 세대 수만큼 무게)에서 잽니다.</li>
           </ul>
-          <p><b>이 점수가 아닌 것.</b> 공식 지표가 아니라 우리동네 터놓고가 공공데이터로 정한 기준이고, 61곳 안의 상대 점수입니다. 시설이 몰린 원도심은 생활 편의·교통·교육 점수가 함께 높게 나오는 경향이 있고, 새 아파트가 들어선 동네는 주거·활력 점수가 함께 높게 나오는 경향이 있습니다. 학군(학업 성취·진학), 소음·치안, 산·하천 같은 자연 녹지, 집 안의 상태는 믿을 만한 공개 자료가 없어 넣지 않았습니다. 집값이 오를지 같은 판단에 쓰는 점수가 아닙니다.</p>
+          <p><b>이 점수가 아닌 것.</b> 공식 지표가 아니라 우리동네 터놓고가 공공데이터로 정한 기준이고, 비교 동네 안의 상대 점수입니다. 시설이 몰린 원도심은 생활 편의·교통·교육 점수가 함께 높게 나오는 경향이 있고, 새 아파트가 들어선 동네는 주거·활력 점수가 함께 높게 나오는 경향이 있습니다. 학군(학업 성취·진학), 소음·치안, 산·하천 같은 자연 녹지, 집 안의 상태는 믿을 만한 공개 자료가 없어 넣지 않았습니다. 집값이 오를지 같은 판단에 쓰는 점수가 아닙니다.</p>
           <p><b>자료.</b> 국토교통부 아파트 매매·전월세 실거래가, 국토교통부 건축물대장, 전국도시공원정보표준데이터, 국토교통부 (TAGO) 버스노선정보, 행정안전부 행정동별 주민등록 인구, 행정안전부 지역별(법정동) 성별 연령별 주민등록 인구수, 나이스 교육정보 개방포털 학원교습소정보(충청북도교육청), 상가(상권)정보, 전국초중등학교위치표준데이터. KTX역·고속도로 나들목·아파트 단지 위치는 © OpenStreetMap 기여자(ODbL).</p>
         </div>
       </div>
@@ -3379,6 +3380,25 @@ button.nrow:hover .nk { color: var(--accent); }
   }
 
   // ---------- 우리동네 생활권 점수: 행정동마다 생활시설 15가지(4개 분야)를 면적당·인구당으로 동네끼리 비교 (life.json)
+  // 동네 단위: 법정동(기본, 인구 1천 명 미만은 같은 행정동끼리 묶음) / 행정동
+  var UNIT = { mode: "bj" };
+  try { if (localStorage.getItem("tn-unit") === "adm") UNIT.mode = "adm"; } catch (e) {}
+  function unitFile(base) { return UNIT.mode === "bj" ? base.replace(".json", "-bj.json") : base; }
+  function unitToggle() {
+    return '<button type="button" class="linkbtn unitbtn" data-unit-toggle>' + (UNIT.mode === "bj" ? "행정동으로 보기" : "법정동으로 보기") + "</button>";
+  }
+  function unitNote() {
+    return UNIT.mode === "bj" ? "법정동(주소의 동 이름) 기준이에요. 인구 1천 명이 안 되는 동은 같은 행정동끼리 묶었어요." : "행정동(주민센터 단위) 기준이에요.";
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-unit-toggle]");
+    if (!t) return;
+    UNIT.mode = UNIT.mode === "bj" ? "adm" : "bj";
+    try { localStorage.setItem("tn-unit", UNIT.mode); } catch (err) {}
+    LF.data = null; LF.failed = false; LF.loading = false; LF.pick = ""; LF.pickFor = null;
+    LV.data = null; LV.failed = false; LV.loading = false; LV.pick = ""; LV.pickFor = null; LV.mem = null;
+    if (sub === "near") drawLife(); else if (sub === "livable") drawLivable();
+  });
   var LF = { data: null, loading: false, failed: false, pick: "", pickFor: null, all: false, map: null };
   var LF_C = ["var(--lf0)", "var(--lf1)", "var(--lf2)", "var(--lf3)", "var(--lf4)"];
   var LF_HEX = ["#E3EEFB", "#B5D5F7", "#7DB7F0", "#3F92E3", "#1668C4"];
@@ -3390,7 +3410,7 @@ button.nrow:hover .nk { color: var(--accent); }
   function loadLife(cb) {
     if (LF.data || LF.loading) return LF.data && cb();
     LF.loading = true;
-    fetch("life-all.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    fetch(unitFile("life-all.json"), { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) { LF.data = d; LF.loading = false; LF.by = {}; d.units.forEach(function (u) { LF.by[u.name] = u; }); cb(); })
       .catch(function () { LF.failed = true; LF.loading = false; cb(); });
   }
@@ -3426,7 +3446,7 @@ button.nrow:hover .nk { color: var(--accent); }
     if (cur) {
       var avgK = lfKinds();
       html += '<article class="card"><div class="card-head"><h3>' + ctag(cur.gu) + esc(cur.name) + " <span class=\"meta\">" + esc(cur.gu) + "</span></h3>" +
-        (mine && cur === mine && mine.name !== p ? '<span class="meta">' + esc(jo(p, "이", "가")) + " 속한 행정동</span>" : (LF.pick && mine && cur !== mine ? '<button type="button" class="linkbtn" id="lf-back">' + esc(jo(mine.name, "", "로")) + " 돌아가기</button>" : "")) + "</div>" +
+        (mine && cur === mine && mine.name !== p ? '<span class="meta">' + esc(jo(p, "이", "가")) + " 속한 " + (UNIT.mode === "bj" ? "묶음" : "행정동") + "</span>" : (LF.pick && mine && cur !== mine ? '<button type="button" class="linkbtn" id="lf-back">' + esc(jo(mine.name, "", "로")) + " 돌아가기</button>" : "")) + "</div>" +
         '<div class="lfbig"><span class="lfscore">' + cur.score + "<small>점</small></span><span>청주·충주 " + N + "개 동네 중 <b>" + cur.rank + "위</b><br>주민 " + nf(cur.pop) + "명 · 면적 " + cur.area.toFixed(1) + "㎢</span></div>" +
         '<div class="lfsplit"><span>촘촘함(면적당) <b>' + cur.sa + "점</b></span><span>넉넉함(인구당) <b>" + cur.sp + "점</b></span></div>" +
         (cur.cats ? '<p class="lfh4">분야별로 보면</p><div class="fbars" id="lf-cats"></div>' : "") +
@@ -3439,7 +3459,8 @@ button.nrow:hover .nk { color: var(--accent); }
       '<div class="agmap lfmap"><div id="lf-map"></div><div class="mapmsg" id="lfmsg">지도를 불러오는 중입니다.</div></div>' +
       '<div class="agkey">' + LF_BIN_T.map(function (t, i) { return '<span><i style="background:' + LF_C[i] + '"></i>' + t + "</span>"; }).join("") + "</div></article>";
     html += '<article class="card"><div class="card-head"><h3>' + (LF.city ? LF.city + " 동네 순위" : (isGu ? esc(p) + " 동네 순위" : "청주·충주 동네 순위")) + '</h3><span class="meta">' + nf(scope.length) + "곳</span></div>" +
-      '<div class="hscroll tkinds" role="group" aria-label="도시" style="margin-bottom:10px">' + [["", "전체 61곳"], ["청주", "청주만"], ["충주", "충주만"]].map(function (t) { return '<button type="button" class="chip" data-lfc="' + t[0] + '" aria-pressed="' + ((LF.city || "") === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div>" +
+      '<p class="card-desc unitline">' + unitNote() + " " + unitToggle() + "</p>" +
+      '<div class="hscroll tkinds" role="group" aria-label="도시" style="margin-bottom:10px">' + [["", "전체 " + N + "곳"], ["청주", "청주만"], ["충주", "충주만"]].map(function (t) { return '<button type="button" class="chip" data-lfc="' + t[0] + '" aria-pressed="' + ((LF.city || "") === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div>" +
       '<div class="fbars" id="lf-rank"></div>' +
       (scope.length > 10 ? '<button type="button" class="linkbtn" id="lf-more" style="margin-top:10px">' + (LF.all ? "10위까지만 보기" : "전체 " + scope.length + "곳 보기") + "</button>" : "") +
       '<div class="agfind"><label for="lf-pick">다른 동네 보기</label><select class="sel" id="lf-pick"><option value="">선택하세요</option>' +
@@ -3512,7 +3533,7 @@ button.nrow:hover .nk { color: var(--accent); }
   function loadLivable(cb) {
     if (LV.data || LV.loading) return LV.data && cb();
     LV.loading = true;
-    fetch("livable-score.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    fetch(unitFile("livable-score.json"), { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) { LV.data = d; LV.loading = false; LV.by = {}; d.units.forEach(function (u) { LV.by[u.name] = u; }); cb(); })
       .catch(function () { LV.failed = true; LV.loading = false; cb(); });
   }
@@ -3573,15 +3594,16 @@ button.nrow:hover .nk { color: var(--accent); }
       var mates = as ? lvMembers(cur.name).filter(function (x) { return x !== as; }) : [];
       html += '<article class="card"><div class="card-head"><h3>' + ctag(cur.gu) + esc(as || cur.name) + ' <span class="meta">' + (as ? esc(cur.name) + " 기준 · " : "") + esc(cur.gu) + "</span></h3>" +
         (LV.pick && mine && cur !== mine ? '<button type="button" class="linkbtn" id="lv-back">' + esc(jo(p !== "all" && !isGu && p !== mine.name ? p : mine.name, "", "로")) + " 돌아가기</button>" : "") + "</div>" +
-        (as ? '<p class="card-desc" style="margin:0 0 8px">' + esc(jo(as, "은", "는")) + " 행정동 " + esc(cur.name) + "에 속해서 " + esc(cur.name) + " 점수예요." + (mates.length ? " 같은 점수: " + esc(mates.join(" ")) : "") + "</p>" : "") +
+        (as ? '<p class="card-desc" style="margin:0 0 8px">' + esc(jo(as, "은", "는")) + (UNIT.mode === "bj" ? " " : " 행정동 ") + esc(cur.name) + "에 속해서 " + esc(cur.name) + " 점수예요." + (mates.length ? " 같은 점수: " + esc(mates.join(" ")) : "") + "</p>" : "") +
         '<div class="lfbig"><span class="lfscore">' + cur.score + "<small>점</small></span><span>청주·충주 " + N + "개 동네 중 <b>" + cur.rank + "위</b><br>주민 " + nf(cur.pop) + "명</span></div>" +
         '<p class="lfh4">분야별로 보면</p><div class="fbars" id="lv-axes"></div>' +
-        '<p class="lfh4">항목별로 보면</p><p class="card-desc" style="margin:0 0 6px">막대는 그 항목만 따로 본 61곳 안 점수예요. 옆 숫자는 실제 값이에요.</p><div class="fbars" id="lv-items"></div></article>';
+        '<p class="lfh4">항목별로 보면</p><p class="card-desc" style="margin:0 0 6px">막대는 그 항목만 따로 본 ' + N + '곳 안 점수예요. 옆 숫자는 실제 값이에요.</p><div class="fbars" id="lv-items"></div></article>';
     } else {
       html += '<article class="card"><p class="result" style="margin:0">' + (isGu ? esc(p) + " 동네들의 점수예요. " : "") + "맨 위에서 동네를 고르거나, 아래 순위에서 동네를 누르면 분야별 점수가 나와요.</p></article>";
     }
-    var tabs = [["", "전체 61곳"], ["청주", "청주만"], ["충주", "충주만"]];
+    var tabs = [["", "전체 " + N + "곳"], ["청주", "청주만"], ["충주", "충주만"]];
     html += '<article class="card"><div class="card-head"><h3>' + (LV.city ? LV.city + " 동네 순위" : (isGu ? esc(p) + " 동네 순위" : "청주·충주 동네 순위")) + '</h3><span class="meta">' + nf(scope.length) + "곳</span></div>" +
+      '<p class="card-desc unitline">' + unitNote() + " " + unitToggle() + "</p>" +
       '<div class="hscroll tkinds" role="group" aria-label="도시" style="margin-bottom:10px">' + tabs.map(function (t) { return '<button type="button" class="chip" data-lvc="' + t[0] + '" aria-pressed="' + (LV.city === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div>" +
       '<div class="fbars" id="lv-rank"></div>' +
       (scope.length > 10 ? '<button type="button" class="linkbtn" id="lv-more" style="margin-top:10px">' + (LV.all ? "10위까지만 보기" : "전체 " + scope.length + "곳 보기") + "</button>" : "") +
@@ -4212,7 +4234,7 @@ button.nrow:hover .nk { color: var(--accent); }
       // 생활권
       '<article class="card"><div class="card-head"><h3>생활권</h3><span class="meta">' + (o.lf ? "우리동네 생활권 점수" : "동네 중심 기준") + "</span></div>" +
         (o.lf ? '<div class="rstats">' + stat(o.lf.score + "점", "생활권 점수 (" + o.lfN + "곳 중 " + o.lf.rank + "위)") + stat(o.lf.sa + "점", "촘촘함 (면적당)") + stat(o.lf.sp + "점", "넉넉함 (인구당)") + "</div>" +
-          (o.lf.name !== p ? '<p class="result" style="margin:0 0 6px">' + esc(jo(p, "이", "가")) + " 속한 행정동 " + esc(o.lf.name) + " 기준이에요.</p>" : "") + more("near", "생활권 보기") : "") +
+          (o.lf.name !== p ? '<p class="result" style="margin:0 0 6px">' + esc(jo(p, "이", "가")) + (UNIT.mode === "bj" ? " 속한 묶음 " : " 속한 행정동 ") + esc(o.lf.name) + " 기준이에요.</p>" : "") + more("near", "생활권 보기") : "") +
         '<p class="result" style="margin:10px 0 10px">' + esc(p) + " 중심에서 걸어서 10분 안에 버스정류소·학교·병원·공원 같은 시설이 얼마나 있는지도 볼 수 있어요. 내 집 기준으로 보려면 생활권 화면에서 주소를 넣으세요.</p>" +
         '<button type="button" class="btn solid" id="rp-near">' + esc(p) + " 생활권 보기</button></article>" +
       "</div>";
