@@ -136,10 +136,12 @@ def main():
             out_.append(f"{y}{m:02d}"); m += 1
             if m == 13: y, m = y + 1, 1
         return out_
-    allm = months(hist_from, ym_ok)
+    # 지수에 쓰는 건 처음·마지막 달뿐 (4년 증감). HIST_ALL=1 이면 모든 달
+    y0 = f"{int(ym_ok[:4]) - 4}{ym_ok[4:]}"
+    want = months(hist_from, ym_ok) if os.environ.get("HIST_ALL") else sorted({max(hist_from, y0), ym_ok})
     for city, cd, gu in AREAS:
-        for i in range(0, len(allm), 3):
-            w = allm[i:i+3]; page = 1
+        for w in ([m] for m in want):
+            page = 1
             while True:
                 j, its = call_range(base_ok, k, cd, w[0], w[-1], page)
                 if not its: break
