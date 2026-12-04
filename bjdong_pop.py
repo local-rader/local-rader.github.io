@@ -64,6 +64,21 @@ def call(base, k, cd, ym, page):
     return None, None
 
 
+def call_range(base, k, cd, ym1, ym2, page):
+    q = {"serviceKey": k, "stdgCd": cd, "srchFrYm": ym1, "srchToYm": ym2, "lv": 3, "regSeCd": 1,
+         "type": "JSON", "numOfRows": 100, "pageNo": page}
+    url = base + "?" + urllib.parse.urlencode(q)
+    for i in range(4):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "turnoko-bjdong-pop"})
+            with urllib.request.urlopen(req, timeout=25) as r:
+                j = json.loads(r.read().decode("utf-8", "replace"))
+            return j, items_of(j)
+        except Exception:
+            time.sleep(2 + i * 3)
+    return None, None
+
+
 def num(v):
     try: return int(str(v).replace(",", "").strip() or 0)
     except ValueError: return 0
@@ -113,7 +128,32 @@ def main():
             fem = num(pick(it, "femlNmprCnt", "femalePopltnCnt", "여자인구수"))
             u = units.setdefault(f"{city}:{dong}", {"city": city, "gu": gu, "pop": 0, "male": 0, "female": 0})
             u["pop"] += tot; u["male"] += male; u["female"] += fem
-    out = {"ym": ym_ok, "source": "행정안전부 법정동별 주민등록 인구수(15108074)", "unit": "법정동(읍·면 합산)", "units": units}
+    # 월별 추이 (2022.11부터, API 조회는 한 번에 3달까지)
+    hist_from = os.environ.get("HIST_FROM", "202211")
+    def months(a, b):
+        y, m = int(a[:4]), int(a[4:]); out_ = []
+        while f"{y}{m:02d}" <= b:
+            out_.append(f"{y}{m:02d}"); m += 1
+            if m == 13: y, m = y + 1, 1
+        return out_
+    allm = months(hist_from, ym_ok)
+    for city, cd, gu in AREAS:
+        for i in range(0, len(allm), 3):
+            w = allm[i:i+3]; page = 1
+            while True:
+                j, its = call_range(base_ok, k, cd, w[0], w[-1], page)
+                if not its: break
+                for it in its:
+                    dong = str(pick(it, "stdgNm") or "").strip()
+                    ymv = str(pick(it, "statsYm") or "")
+                    if not dong or not ymv: continue
+                    key_ = f"{city}:{dong.split()[-1]}"
+                    if key_ in units:
+                        h = units[key_].setdefault("hist", {})
+                        h[ymv] = h.get(ymv, 0) + num(pick(it, "totNmprCnt"))
+                if len(its) < 100: break
+                page += 1
+    out = {"ym": ym_ok, "hist_from": hist_from, "source": "행정안전부 법정동별 주민등록 인구수(15108074)", "unit": "법정동(읍·면 합산)", "units": units}
     json.dump(out, open("bjdong-population.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(probe, open("bjdong-pop-probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(ym_ok, len(units), "units", sum(u["pop"] for u in units.values()), "people")
