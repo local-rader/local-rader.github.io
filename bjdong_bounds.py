@@ -12,13 +12,13 @@ probe = {"calls": []}
 def call(key, domain, sg, page):
     q = {"service": "data", "request": "GetFeature", "data": "LT_C_ADEMD_INFO", "key": key, "domain": domain,
          "attrFilter": "emd_cd:like:" + sg, "geometry": "true", "attribute": "true", "crs": "EPSG:4326",
-         "format": "json", "size": "1000", "page": str(page)}
+         "format": "json", "size": "100", "page": str(page)}
     url = VWORLD + "?" + urllib.parse.urlencode(q)
     last = None
     for i in range(4):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "turnoko-bounds", "Referer": domain})
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:
                 raw = r.read().decode("utf-8", "replace")
             j = json.loads(raw)
             resp = j.get("response") or {}
@@ -28,7 +28,7 @@ def call(key, domain, sg, page):
                                    "props": (feats[0].get("properties") if feats else None)})
             return resp, feats
         except Exception as e:
-            last = str(e)[:300]; time.sleep(2 + i * 3)
+            last = str(e)[:300]; time.sleep(5 + i * 10)
     probe["calls"].append({"sg": sg, "page": page, "error": last})
     return None, []
 
