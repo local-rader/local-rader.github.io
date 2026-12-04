@@ -3453,12 +3453,8 @@ button.nrow:hover .nk { color: var(--accent); }
         (cur.cats ? '<p class="lfh4">분야별로 보면</p><div class="fbars" id="lf-cats"></div>' : "") +
         '<p class="lfh4">시설별로 보면</p><p class="card-desc" style="margin:0 0 6px">막대는 그 시설만 따로 본 점수예요. 흔한 시설은 면적당·인구당 개수, 드문 시설은 동네 대표 지점에서 가장 가까운 곳까지 직선거리로 봐요.</p><div class="fbars" id="lf-kinds"></div></article>';
     } else {
-      html += '<article class="card"><p class="result" style="margin:0">' + (isGu ? esc(p) + " 동네들의 점수예요. " : "") + "맨 위에서 동네를 고르거나, 아래 지도·순위에서 동네를 누르면 시설별 점수가 나와요.</p></article>";
+      html += '<article class="card"><p class="result" style="margin:0">' + (isGu ? esc(p) + " 동네들의 점수예요. " : "") + "맨 위에서 동네를 고르거나, 아래 순위에서 동네를 누르면 시설별 점수가 나와요.</p></article>";
     }
-    html += '<article class="card"><div class="card-head"><h3>지도로 보기</h3></div>' +
-      '<p class="card-desc">색이 진할수록 점수가 높아요. 동네를 누르면 점수가 나오고, 위 칸에 자세히 보여드려요.</p>' +
-      '<div class="agmap lfmap"><div id="lf-map"></div><div class="mapmsg" id="lfmsg">지도를 불러오는 중입니다.</div></div>' +
-      '<div class="agkey">' + LF_BIN_T.map(function (t, i) { return '<span><i style="background:' + LF_C[i] + '"></i>' + t + "</span>"; }).join("") + "</div></article>";
     html += '<article class="card"><div class="card-head"><h3>' + (LF.city ? LF.city + " 동네 순위" : (isGu ? esc(p) + " 동네 순위" : "청주·충주 동네 순위")) + '</h3><span class="meta">' + nf(scope.length) + "곳</span></div>" +
       '<p class="card-desc unitline">' + unitNote() + " " + unitToggle() + "</p>" +
       '<div class="hscroll tkinds" role="group" aria-label="도시" style="margin-bottom:10px">' + [["", "전체 " + N + "곳"], ["청주", "청주만"], ["충주", "충주만"]].map(function (t) { return '<button type="button" class="chip" data-lfc="' + t[0] + '" aria-pressed="' + ((LF.city || "") === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div>" +
@@ -3492,7 +3488,6 @@ button.nrow:hover .nk { color: var(--accent); }
     var more = document.getElementById("lf-more"); if (more) more.onclick = function () { LF.all = !LF.all; drawLife(); };
     var back = document.getElementById("lf-back"); if (back) back.onclick = function () { lfPick(""); };
     document.getElementById("lf-pick").onchange = function () { lfPick(this.value); };
-    drawLifeMap(scope, cur);
   }
   function lfPick(n) {
     LF.pick = n; LF.off = false; trackEv("lifepick"); drawLife();
