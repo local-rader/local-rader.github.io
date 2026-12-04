@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>우리동네 터놓고 - 청주·충주 건축·개발 정보 지도</title>
+<title>우리동네 터놓고 - 우리 동네 종합 부동산 정보</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-<meta name="description" content="우리동네 터놓고는 국토교통부 건축 인허가 공공데이터로 청주시·충주시의 건축 허가·착공·사용승인을 지도와 동네별 통계로 보여주는 서비스입니다. 공사 중인 건물의 사용승인 예상 시기, 동네 비교, AI 질문도 제공합니다.">
+<meta name="description" content="우리동네 터놓고는 우리 동네의 건축 허가·착공·사용승인, 인구, 실거래, 생활권을 지도와 통계로 보여주는 종합 부동산 정보 서비스입니다. 공사 중인 건물의 사용승인 예상 시기, 동네 비교, AI 질문도 제공합니다. 현재 청주·충주를 볼 수 있어요.">
 <link rel="canonical" href="https://turnoko.kr/">
 <meta name="naver-site-verification" content="df8aee9d3197d56dc707b810380e283c099e9ca8">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="우리동네 터놓고">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="우리동네 터놓고 - 청주·충주 건축·개발 정보 지도">
-<meta property="og:description" content="지역의 변화를 데이터로 읽다. 청주·충주 건축 허가·착공·사용승인을 지도와 동네별 통계로 확인하세요.">
+<meta property="og:title" content="우리동네 터놓고 - 우리 동네 종합 부동산 정보">
+<meta property="og:description" content="지역의 변화를 데이터로 읽다. 우리 동네의 건축 허가·착공·사용승인, 인구, 실거래를 지도와 통계로 확인하세요.">
 <meta property="og:url" content="https://turnoko.kr/">
 <meta property="og:image" content="https://turnoko.kr/brand/og.png">
 <meta property="og:image:width" content="1200">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="우리동네 터놓고 로고와 '지역의 변화를 데이터로 읽다' 문구">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F8F9FB">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://turnoko.kr/#website", "name": "우리동네 터놓고", "alternateName": ["터놓고", "터놓고 청주", "Turnoko"], "url": "https://turnoko.kr/", "inLanguage": "ko", "description": "우리동네 터놓고는 국토교통부 건축 인허가 공공데이터로 청주시·충주시의 건축 허가·착공·사용승인을 지도와 동네별 통계로 보여주는 서비스입니다. 공사 중인 건물의 사용승인 예상 시기, 동네 비교, AI 질문도 제공합니다.", "publisher": {"@id": "https://turnoko.kr/#org"}}, {"@type": "Organization", "@id": "https://turnoko.kr/#org", "name": "우리동네 터놓고", "url": "https://turnoko.kr/", "logo": "https://turnoko.kr/brand/icon-512.png", "sameAs": ["https://www.instagram.com/turnoko.kr/"]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://turnoko.kr/#website", "name": "우리동네 터놓고", "alternateName": ["터놓고", "터놓고 청주", "Turnoko"], "url": "https://turnoko.kr/", "inLanguage": "ko", "description": "우리동네 터놓고는 우리 동네의 건축 허가·착공·사용승인, 인구, 실거래, 생활권을 지도와 통계로 보여주는 종합 부동산 정보 서비스입니다. 공사 중인 건물의 사용승인 예상 시기, 동네 비교, AI 질문도 제공합니다. 현재 청주·충주를 볼 수 있어요.", "publisher": {"@id": "https://turnoko.kr/#org"}}, {"@type": "Organization", "@id": "https://turnoko.kr/#org", "name": "우리동네 터놓고", "url": "https://turnoko.kr/", "logo": "https://turnoko.kr/brand/icon-512.png", "sameAs": ["https://www.instagram.com/turnoko.kr/"]}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -4471,7 +4471,7 @@ button.nrow:hover .nk { color: var(--accent); }
       if (a.getAttribute("data-nav") === navKey) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     setTitle();
-    document.title = screen === "home" ? "우리동네 터놓고 - " + CITY.name + " 건축·개발 정보 지도" : (screen === "analysis" ? GRP_T[grp] : TITLES[screen]) + " · 우리동네 터놓고";
+    document.title = screen === "home" ? "우리동네 터놓고 - 우리 동네 종합 부동산 정보" : (screen === "analysis" ? GRP_T[grp] : TITLES[screen]) + " · 우리동네 터놓고";
     if (moved) window.scrollTo(0, 0);
     if (screen === "home") drawHome();
     if (screen === "map") {
