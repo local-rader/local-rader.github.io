@@ -3415,12 +3415,13 @@ button.nrow:hover .nk { color: var(--accent); }
       .catch(function () { LF.failed = true; LF.loading = false; cb(); });
   }
   // 위에서 고른 동네(법정동·리, 구, 전체) → 행정동 점수 단위
-  function lfUnitOf(p) {
-    if (!LF.data || !p || p === "all" || GU_LIST.indexOf(p) >= 0) return null;
-    var pl = LF.data.places || {}, n = (CJ && pl[p + "(충주)"]) || pl[p];
+  function unitOfIn(D, by, p) {
+    if (!D || !p || p === "all" || GU_LIST.indexOf(p) >= 0) return null;
+    var pl = D.places || {}, n = (CJ && pl[p + "(충주)"]) || pl[p];
     if (!n) { var k = Object.keys(pl).filter(function (x) { return x.indexOf(p + " ") === 0; })[0]; n = k ? pl[k] : null; }
-    return n ? LF.by[n] : (LF.by[p] || null);
+    return n ? by[n] : (by[p] || null);
   }
+  function lfUnitOf(p) { return unitOfIn(LF.data, LF.by, p); }
   function lfKinds() {
     var M2 = LF.data.meta, all = (M2.kinds || []).map(function (k) { return { k: k[0], t: k[1] }; });
     if (!M2.categories) return all;
@@ -3662,18 +3663,47 @@ button.nrow:hover .nk { color: var(--accent); }
   }
 
   // ---------- 인구: 행정안전부 주민등록 인구, 2014년 7월(청주·청원 통합) 이후 월별 (population-trend.json)
-  var PO = { data: null, loading: false, failed: false, pick: "", pickFor: null, map: null };
+  var PO = { data: null, loading: false, failed: false, pick: "", pickFor: null, map: null, mode: "adm" };
+  try { if (localStorage.getItem("tn-popunit") === "bj") PO.mode = "bj"; } catch (e) {}
   var PO_BIN = [-30, -10, 10, 50];
   var PO_HEX = ["#D9483B", "#F2A193", "#C9D3DE", "#8CC2F5", "#1668C4"];
   var PO_T = ["30% 넘게 줄어듦", "10~30% 줄어듦", "비슷함 (±10%)", "10~50% 늘어남", "50% 넘게 늘어남"];
   function poIdx(v) { var i = 0; while (i < PO_BIN.length && v >= PO_BIN[i]) i++; return i; }
+  function fj(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
   function loadPop(cb) {
     if (PO.data || PO.loading) return PO.data && cb();
     PO.loading = true;
-    fetch(CITY.dir + "population-trend.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (d) { PO.data = d; PO.loading = false; cb(); })
+    Promise.all([fj(CITY.dir + "population-trend.json"), fj("life-all.json"), fj("life-all-bj.json"), fj("bjdong-population.json").catch(function () { return null; })])
+      .then(function (a) {
+        PO.adm = a[1]; PO.bj = a[2]; PO.bjp = a[3];
+        PO.admBy = {}; PO.adm.units.forEach(function (u) { PO.admBy[u.name] = u; });
+        PO.bjBy = {}; PO.bj.units.forEach(function (u) { PO.bjBy[u.name] = u; });
+        PO.data = a[0]; PO.loading = false; cb();
+      })
       .catch(function () { PO.failed = true; PO.loading = false; cb(); });
   }
+  // 법정동 동네(묶음 포함) 인구: 지금과 4년 전
+  function bjPopOf(u) {
+    var BP = PO.bjp; if (!BP) return null;
+    var last = BP.ym, first = (+last.slice(0, 4) - 4) + last.slice(4), city = u.gu === "충주시" ? "충주" : "청주", a = 0, b = 0;
+    (u.members || [u.name.replace("(충주)", "")]).forEach(function (m) {
+      var x = BP.units[city + ":" + m]; if (!x) return;
+      var h = x.hist || {}; b += h[last] != null ? h[last] : x.pop; a += h[first] || 0;
+    });
+    return { a: a, b: b, first: first, last: last };
+  }
+  function bjYm(m) { return m.slice(0, 4) + "." + m.slice(4); }
+  function poUnitToggle() {
+    return '<p class="card-desc unitline" style="margin:0 0 10px">' + (PO.mode === "bj" ? "법정동(주소의 동 이름) 기준이에요. 인구 1천 명이 안 되는 동은 같은 행정동끼리 묶었어요." : "행정동(주민센터 단위) 기준이에요. 2014년부터 월별로 볼 수 있어요.") +
+      ' <button type="button" class="linkbtn unitbtn" data-po-unit>' + (PO.mode === "bj" ? "행정동으로 보기" : "법정동으로 보기") + "</button></p>";
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-po-unit]");
+    if (!t) return;
+    PO.mode = PO.mode === "bj" ? "adm" : "bj";
+    try { localStorage.setItem("tn-popunit", PO.mode); } catch (err) {}
+    PO.pick = ""; PO.off = false; PO.pickFor = null; drawPopu();
+  });
   function ym(m) { var p = m.split("-"); return p[0] + "." + p[1]; }
   function sgn(v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + nf(Math.abs(v)); }
   function pctS(a, b) { if (!a) return "–"; var v = (b - a) / a * 100; return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(Math.abs(v) < 10 ? 1 : 0) + "%"; }
@@ -3706,21 +3736,22 @@ button.nrow:hover .nk { color: var(--accent); }
   }
   function drawPopu() {
     var box = document.getElementById("po-body");
-    if (!PO.data || !LF.data) {
-      if (PO.failed || LF.failed) { box.innerHTML = '<article class="card"><p class="empty" style="padding:0">인구 자료를 준비하고 있어요.</p></article>'; return; }
-      loadPop(function () { loadLife(function () { if (screen === "analysis" && sub === "popu") drawPopu(); }); });
+    if (!PO.data) {
+      if (PO.failed) { box.innerHTML = '<article class="card"><p class="empty" style="padding:0">인구 자료를 준비하고 있어요.</p></article>'; return; }
+      loadPop(function () { if (screen === "analysis" && sub === "popu") drawPopu(); });
       return;
     }
+    if (PO.mode === "bj" && PO.bjp) return drawPopuBj();
     var D = PO.data, M = D.months, n = M.length, p = state.place, isGu = GU_LIST.indexOf(p) >= 0;
     if (PO.pickFor !== p) { PO.pick = ""; PO.off = false; PO.pickFor = p; }
-    var mine = lfUnitOf(p), unitName = PO.off ? "" : (PO.pick || (mine ? mine.name : ""));
+    var mine = unitOfIn(PO.adm, PO.admBy, p), unitName = PO.off ? "" : (PO.pick || (mine ? mine.name : ""));
     var s = poSeries(p, unitName), city = poSeries("all");
     var names = Object.keys(D.units), y1 = Math.max(0, n - 13);
     var rankNow = names.slice().sort(function (a, b) { return D.units[b].pop[n - 1] - D.units[a].pop[n - 1]; });
     document.getElementById("po-h").textContent = "인구" + (p !== "all" ? " · " + p : "");
     document.getElementById("po-asof").textContent = "주민등록 " + ym(M[n - 1]) + " 기준";
     var a = s.pop[0], b = s.pop[n - 1], dif = b - a, ch = a ? dif / a * 100 : 0;
-    var html = '<article class="card"><div class="card-head"><h3>' + esc(s.name) + (s.gu ? ' <span class="meta">' + esc(s.gu) + "</span>" : "") + "</h3>" +
+    var html = poUnitToggle() + '<article class="card"><div class="card-head"><h3>' + esc(s.name) + (s.gu ? ' <span class="meta">' + esc(s.gu) + "</span>" : "") + "</h3>" +
       (s.kind === "unit" && mine && s.name === mine.name && mine.name !== p ? '<span class="meta">' + esc(jo(p, "이", "가")) + " 속한 행정동</span>" : (PO.pick && mine && PO.pick !== mine.name ? '<button type="button" class="linkbtn" id="po-back">' + esc(jo(mine.name, "", "로")) + " 돌아가기</button>" : "")) + "</div>" +
       '<div class="lfbig"><span class="lfscore" style="color:' + (dif >= 0 ? "var(--brand)" : "var(--po-dn)") + '">' + pctS(a, b) + "</span><span>" + ym(M[0]) + " " + nf(a) + "명 → <b>" + ym(M[n - 1]) + " " + nf(b) + "명</b><br>12년 동안 " + sgn(dif) + "명" + (s.kind === "unit" ? " · 지금 인구 " + names.length + "곳 중 " + (rankNow.indexOf(s.name) + 1) + "위" : "") + "</span></div>" +
       '<div class="lfsplit"><span>최근 1년 <b>' + pctS(s.pop[y1], b) + "</b> (" + sgn(b - s.pop[y1]) + "명)</span><span>세대 <b>" + nf(s.hh[n - 1]) + "</b> (" + pctS(s.hh[0], s.hh[n - 1]) + ")</span>" +
@@ -3748,18 +3779,63 @@ button.nrow:hover .nk { color: var(--accent); }
     rows(document.getElementById("po-dn"), dn.filter(function (x) { return x.v < 0; }), maxDn, "var(--po-dn)");
     var back = document.getElementById("po-back"); if (back) back.onclick = function () { poPick(""); };
     document.getElementById("po-pick").onchange = function () { poPick(this.value); };
-    drawPopMap(ch12, unitName, isGu ? p : "");
+    drawPopMap(ch12, unitName, isGu ? p : "", PO.adm.units);
+  }
+  // 인구 탭 · 법정동 기준: 지금 인구와 4년 증감 (법정동 인구는 2022년 11월부터)
+  function drawPopuBj() {
+    var box = document.getElementById("po-body"), p = state.place, isGu = GU_LIST.indexOf(p) >= 0;
+    if (PO.pickFor !== p) { PO.pick = ""; PO.off = false; PO.pickFor = p; }
+    var units = PO.bj.units.filter(function (u) { return (u.gu === "충주시") === !!CJ; });
+    var list = units.map(function (u) { var v = bjPopOf(u); return { k: u.name, gu: u.gu, a: v.a, b: v.b, v: v.a ? (v.b - v.a) / v.a * 100 : 0, u: u }; });
+    var by = {}; list.forEach(function (x) { by[x.k] = x; });
+    var mine = unitOfIn(PO.bj, PO.bjBy, p), unitName = PO.off ? "" : (PO.pick || (mine ? mine.name : ""));
+    var cur = unitName ? by[unitName] : null, v0 = bjPopOf(units[0] || { gu: "", name: "" }) || {};
+    var sum = function (arr) { return arr.reduce(function (t, x) { return { a: t.a + x.a, b: t.b + x.b }; }, { a: 0, b: 0 }); };
+    var all = sum(list), s = cur ? { name: cur.k, gu: cur.gu, a: cur.a, b: cur.b } : (isGu ? (function () { var g = sum(list.filter(function (x) { return x.gu === p; })); return { name: p, a: g.a, b: g.b }; })() : { name: REGION + " 전체", a: all.a, b: all.b });
+    var F = bjYm(v0.first || ""), L = bjYm(v0.last || "");
+    document.getElementById("po-h").textContent = "인구" + (p !== "all" ? " · " + p : "");
+    document.getElementById("po-asof").textContent = "주민등록 " + L + " 기준 · 법정동";
+    var mem = cur && cur.u.members && cur.u.members.length > 1 ? cur.u.members.slice().sort(function (a, b) { return a.localeCompare(b, "ko"); }) : [];
+    var html = poUnitToggle() + '<article class="card"><div class="card-head"><h3>' + esc(s.name) + (s.gu ? ' <span class="meta">' + esc(s.gu) + "</span>" : "") + "</h3>" +
+      (cur && mine && cur === by[mine.name] && mine.name !== p ? '<span class="meta">' + esc(jo(p, "이", "가")) + " 속한 묶음</span>" : (PO.pick && mine && PO.pick !== mine.name ? '<button type="button" class="linkbtn" id="po-back">' + esc(jo(mine.name, "", "로")) + " 돌아가기</button>" : "")) + "</div>" +
+      (mem.length ? '<p class="card-desc" style="margin:0 0 8px">묶인 동: ' + esc(mem.join(" ")) + "</p>" : "") +
+      '<div class="lfbig"><span class="lfscore" style="color:' + (s.b >= s.a ? "var(--brand)" : "var(--po-dn)") + '">' + pctS(s.a, s.b) + "</span><span>" + F + " " + nf(s.a) + "명 → <b>" + L + " " + nf(s.b) + "명</b><br>4년 동안 " + sgn(s.b - s.a) + "명</span></div>" +
+      (cur || isGu ? '<div class="lfsplit"><span>' + esc(REGION) + " 전체 <b>" + pctS(all.a, all.b) + "</b></span></div>" : "") +
+      '<p class="card-desc" style="margin:10px 0 0">법정동 인구는 2022년 11월부터 공개돼서 4년 변화만 볼 수 있어요. 월별 그래프와 세대 수는 ‘행정동으로 보기’에서 볼 수 있어요.</p></article>';
+    var scope = isGu ? list.filter(function (x) { return x.gu === p; }) : list;
+    var up = scope.slice().sort(function (x, y) { return y.v - x.v; }).slice(0, 5), dn = scope.slice().sort(function (x, y) { return x.v - y.v; }).slice(0, 5);
+    html += '<article class="card"><div class="card-head"><h3>지도로 보기</h3><span class="meta">' + F + " 대비 " + L + "</span></div>" +
+      '<p class="card-desc">4년 동안 인구가 늘어난 동네는 파랑, 줄어든 동네는 빨강이에요. 동네를 누르면 위 칸에 자세히 보여드려요.</p>' +
+      '<div class="agmap lfmap"><div id="po-map"></div><div class="mapmsg" id="pomsg">지도를 불러오는 중입니다.</div></div>' +
+      '<div class="agkey">' + PO_T.map(function (t, i) { return '<span><i style="background:' + PO_HEX[i] + '"></i>' + t + "</span>"; }).join("") + "</div></article>";
+    html += '<div class="rgrid2"><article class="card"><div class="card-head"><h3>가장 많이 늘어난 동네</h3></div><div class="fbars" id="po-up"></div></article>' +
+      '<article class="card"><div class="card-head"><h3>가장 많이 줄어든 동네</h3></div><div class="fbars" id="po-dn"></div></article></div>' +
+      '<article class="card"><div class="agfind" style="margin:0;padding:0;border:0"><label for="po-pick">다른 동네 보기</label><select class="sel" id="po-pick"><option value="">선택하세요</option>' +
+      list.slice().sort(function (x, y) { return x.k.localeCompare(y.k, "ko"); }).map(function (x) { return '<option value="' + esc(x.k) + '"' + (unitName === x.k ? " selected" : "") + ">" + esc(x.k) + " (" + esc(x.gu) + ")</option>"; }).join("") +
+      "</select></div></article>";
+    box.innerHTML = html;
+    var mx = function (arr) { return Math.max.apply(null, arr.map(function (x) { return Math.abs(x.v); }).concat([1])); };
+    function rowsBj(el, arr, m, col) {
+      fbars(el, arr.map(function (x, i) { return { k: (i + 1) + ". " + x.k, label: "<b>" + pctS(x.a, x.b) + "</b> · " + nf(x.a) + " → " + nf(x.b) + "명", segs: [[Math.abs(x.v) / m * 100, col]] }; }));
+      el.querySelectorAll(".fb").forEach(function (r, i) { r.style.cursor = "pointer"; if (arr[i].k === unitName) r.classList.add("on"); r.onclick = function () { if (arr[i].k === unitName) { PO.pick = ""; PO.off = true; drawPopu(); } else poPick(arr[i].k); }; });
+    }
+    var upL = up.filter(function (x) { return x.v > 0; }), dnL = dn.filter(function (x) { return x.v < 0; });
+    rowsBj(document.getElementById("po-up"), upL, mx(upL), "var(--sky)");
+    rowsBj(document.getElementById("po-dn"), dnL, mx(dnL), "var(--po-dn)");
+    var back = document.getElementById("po-back"); if (back) back.onclick = function () { poPick(""); };
+    document.getElementById("po-pick").onchange = function () { poPick(this.value); };
+    drawPopMap(list, unitName, isGu ? p : "", units);
   }
   function poPick(n) { PO.pick = n; PO.off = false; trackEv("poppick"); drawPopu(); var t = document.getElementById("po-body"); if (n && t) t.scrollIntoView({ block: "start", behavior: "smooth" }); }
-  function drawPopMap(ch12, cur, gu) {
-    if (M.sdk !== "ready") { if (M.sdk === "error") { msg("pomsg", "지도를 불러오지 못했습니다."); return; } loadSDK(function () { if (screen === "analysis" && sub === "popu") drawPopMap(ch12, cur, gu); }); return; }
+  function drawPopMap(ch12, cur, gu, units) {
+    if (M.sdk !== "ready") { if (M.sdk === "error") { msg("pomsg", "지도를 불러오지 못했습니다."); return; } loadSDK(function () { if (screen === "analysis" && sub === "popu") drawPopMap(ch12, cur, gu, units); }); return; }
     var el = document.getElementById("po-map"); if (!el) return;
     msg("pomsg", "");
     var map = PO.map = new kakao.maps.Map(el, { center: new kakao.maps.LatLng(CITY.center[0], CITY.center[1]), level: 10, scrollwheel: false });
     mapExtras(map, el.parentNode);
     var byK = {}; ch12.forEach(function (x) { byK[x.k] = x; });
     var bounds = new kakao.maps.LatLngBounds(), tip = null;
-    LF.data.units.forEach(function (u) {
+    units.forEach(function (u) {
       var x = byK[u.name]; if (!x) return;
       var inScope = !gu || u.gu === gu, sel = cur === u.name;
       u.polys.forEach(function (poly) {
@@ -4146,7 +4222,7 @@ button.nrow:hover .nk { color: var(--accent); }
       o.cx = cx.length; o.cxOld = cx.slice().sort(function (x, y) { return x.y - y.y; })[0] || null;
     }
     if (LF.data) { o.lf = lfUnitOf(p); o.lfN = LF.data.units.length; }
-    if (PO.data && LF.data) { var pu = o.lf && PO.data.units[o.lf.name]; if (pu) { o.po = pu; o.poM = PO.data.months; o.poName = o.lf.name; } }
+    if (PO.data && PO.bjp) { var bu = unitOfIn(PO.bj, PO.bjBy, p); if (bu) { var bv = bjPopOf(bu); if (bv && bv.b) { o.bp = bv; o.bpName = bu.name; } } }
     if (window.TRADES) {
       var T = window.TRADES, meta = T.meta || {}, full = meta.complete || "", aggP = ((T.agg || {}).apt || {})[p === "all" ? "all" : p] || {};
       var l3 = [addMonths(full, -2), addMonths(full, -1), full];
@@ -4227,9 +4303,9 @@ button.nrow:hover .nk { color: var(--accent); }
           (o.cxOld ? '<p class="result" style="margin:0 0 6px">가장 오래된 단지: ' + esc(o.cxOld.name || "이름 없음") + " (" + o.cxOld.y + "년, " + nf(o.cxOld.hh) + "세대)</p>" : "") : '<p class="result">노후도 자료를 불러오는 중이에요.</p>') +
         more("aging", "노후도 보기") + "</article>" +
       // 인구
-      (o.po ? '<article class="card"><div class="card-head"><h3>인구</h3><span class="meta">주민등록 ' + ym(o.poM[o.poM.length - 1]) + "</span></div>" +
-        '<div class="rstats">' + stat(nf(o.po.pop[o.po.pop.length - 1]) + "명", "지금 인구") + stat(pctS(o.po.pop[0], o.po.pop[o.po.pop.length - 1]), ym(o.poM[0]) + " 대비") + stat(pctS(o.po.pop[Math.max(0, o.po.pop.length - 13)], o.po.pop[o.po.pop.length - 1]), "최근 1년") + "</div>" +
-        (o.poName !== p ? '<p class="result" style="margin:0 0 6px">' + esc(jo(p, "이", "가")) + " 속한 행정동 " + esc(o.poName) + " 기준이에요.</p>" : "") +
+      (o.bp ? '<article class="card"><div class="card-head"><h3>인구</h3><span class="meta">주민등록 ' + bjYm(o.bp.last) + " · 법정동</span></div>" +
+        '<div class="rstats">' + stat(nf(o.bp.b) + "명", "지금 인구") + stat(pctS(o.bp.a, o.bp.b), bjYm(o.bp.first) + " 대비") + stat(sgn(o.bp.b - o.bp.a) + "명", "4년 동안") + "</div>" +
+        (o.bpName !== p ? '<p class="result" style="margin:0 0 6px">' + esc(jo(p, "이", "가")) + " 속한 묶음 " + esc(o.bpName) + " 기준이에요.</p>" : "") +
         more("popu", "인구 보기") + "</article>" : "") +
       // 생활권
       '<article class="card"><div class="card-head"><h3>생활권</h3><span class="meta">' + (o.lf ? "우리동네 생활권 점수" : "동네 중심 기준") + "</span></div>" +
