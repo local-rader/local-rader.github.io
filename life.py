@@ -254,7 +254,7 @@ def bj_units(cities):
             clash = any(b["city"] == city and b["name"] == adm for b in big)      # 행정동과 이름이 같은 큰 법정동이 따로 있음 (예: 용암동)
             shared = any(b["city"] == city and b["adm"] == adm for b in big)      # 같은 행정동에 큰 법정동이 따로 있음
             joined = "·".join(re.sub(r"동$", "", r["name"]) for r in sorted(lst, key=lambda r: -r["pop"])) + "동"
-            nm = (joined if len(lst) <= 4 else adm + " 외곽") if clash else (adm + " 외곽" if shared else adm)
+            nm = (joined if len(lst) <= 4 else adm + "(일부)") if clash else (adm + "(일부)" if shared else adm)
             members.setdefault(uname(city, nm), []).extend(lst)
         else:
             host = [b for b in big if b["city"] == city and b["adm"] == adm]
