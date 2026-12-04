@@ -3476,7 +3476,9 @@ button.nrow:hover .nk { color: var(--accent); }
     if (cur && scope.indexOf(cur) >= 10 && !LF.all) shown = shown.concat([cur]);
     fbars(document.getElementById("lf-rank"), shown.map(function (u) {
       var r = LF.city ? 1 + scope.filter(function (w) { return w.score > u.score; }).length : u.rank;
-      return { pre: ctag(u.gu), k: r + ". " + u.name, label: "<b>" + u.score + "점</b> · " + (LF.city ? "전체 " + u.rank + "위" : esc(u.gu)), segs: [[u.score, cur && u === cur ? "var(--brand)" : (u.gu === "충주시" ? "#E9A57C" : "var(--sky)")]] };
+      var mem = lvMembers(u.name);
+      return { pre: ctag(u.gu), k: r + ". " + u.name, label: "<b>" + u.score + "점</b> · " + (LF.city ? "전체 " + u.rank + "위" : esc(u.gu)),
+        sub: mem.map(function (b) { return cur && u === cur && b === p ? "<b>" + esc(b) + "</b>" : esc(b); }).join(" "), segs: [[u.score, cur && u === cur ? "var(--brand)" : (u.gu === "충주시" ? "#E9A57C" : "var(--sky)")]] };
     }));
     var rows2 = document.querySelectorAll("#lf-rank .fb");
     shown.forEach(function (u, i) {
