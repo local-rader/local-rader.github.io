@@ -557,6 +557,10 @@ body.map-full .sheet { z-index: 50; }
 .bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 8px 12px; align-items: center; font-size: 13.5px; }
 .bars .k { color: var(--ink-2); }
 .bars .v { text-align: right; min-width: 3.5em; font-weight: 500; }
+.basis { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--line, #e7ecf3); margin: 2px 0 6px; }
+.basis button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.basis button[aria-pressed="true"] { background: var(--card, #fff); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.basis-note { font-size: 12.5px; color: var(--ink-3, #6b7a8f); margin: 0 0 10px; min-height: 1em; }
 .bars .track2 { height: 12px; background: var(--surface-2); border-radius: 2px; display: flex; overflow: hidden; }
 .bars .seg2 { height: 100%; }
 .fbars { display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; }
@@ -992,6 +996,8 @@ button.nrow:hover .nk { color: var(--accent); }
           <article class="card">
             <div class="card-head"><h3 id="h-area"></h3></div>
             <p class="card-desc">허가일이 고른 기간 안에 있는 기록 수 (용도 확인된 허가)</p>
+            <div class="basis" role="group" aria-label="동네 기준 선택"><button type="button" data-basis="adm" aria-pressed="true">행정동</button><button type="button" data-basis="bj" aria-pressed="false">법정동</button></div>
+            <p class="basis-note" id="basis-note"></p>
             <div class="bars" id="c-area"></div>
           </article>
           <article class="card">
@@ -1266,7 +1272,7 @@ button.nrow:hover .nk { color: var(--accent); }
   <!-- AI 질문: 질문 버튼(자료로 바로 답)과 직접 쓰는 질문(Claude) -->
   <section class="screen" id="scr-ask" aria-labelledby="ask-h" hidden>
     <div class="wrap narrow screen-pad">
-      <div class="sec-head"><h2 class="sec" id="ask-h"><span class="teo">터</span>놓고 물어보기</h2><span id="ask-asof"></span></div>
+      <div class="sec-head"><h2 class="sec" id="ask-h">우리동네 <span class="teo">터</span>놓고 물어보기</h2><span id="ask-asof"></span></div>
       <p class="panel-note"><span class="cityname">청주</span> 건축 인허가·실거래·건축물대장(노후도) 자료로만 답해요. <b>질문 버튼</b>은 사이트 자료로 바로 계산해서 답하고 횟수 제한이 없어요. <b>직접 쓰는 질문</b>은 AI(Claude)가 같은 자료를 보고 답하고, 무료로 한 주에 2번 쓸 수 있어요.</p>
       <article class="card chat">
         <div class="chat-log" id="chat-log" aria-live="polite"></div>
@@ -2443,6 +2449,46 @@ button.nrow:hover .nk { color: var(--accent); }
         '</span><span class="v">' + x.label + "</span>";
     }).join("");
   }
+  // 기준 전환: 행정동(기본, 사이트 전체 데이터) / 법정동(건축HUB 법정동 집계, 전체 보기에서만)
+  var BASIS = { mode: "adm", data: null, loading: false, failed: false };
+  function bjRange() { return { from: R.from.slice(0, 7), to: R.to.slice(0, 7) }; }
+  function bjList() {
+    var rg = bjRange(), out = [];
+    Object.keys(BASIS.data.units).forEach(function (k) {
+      var u = BASIS.data.units[k], n = 0;
+      Object.keys(u.monthly).forEach(function (m) { if (m >= rg.from && m <= rg.to) n += u.monthly[m]; });
+      if (n > 0) out.push({ k: k.split(":")[1] + (u.city === "충주" ? " (충주)" : ""), n: n });
+    });
+    return out.sort(function (a, b) { return b.n - a.n; });
+  }
+  function loadBasis() {
+    if (BASIS.data || BASIS.loading) return;
+    BASIS.loading = true;
+    fetch("bjdong-permits.json").then(function (x) { if (!x.ok) throw new Error(x.status); return x.json(); })
+      .then(function (j) { BASIS.data = j; BASIS.loading = false; drawStats(); })
+      .catch(function () { BASIS.failed = true; BASIS.loading = false; drawStats(); });
+  }
+  document.querySelectorAll("[data-basis]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      BASIS.mode = b.getAttribute("data-basis");
+      document.querySelectorAll("[data-basis]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      if (BASIS.mode === "bj") loadBasis(); else drawStats();
+    });
+  });
+  function drawBasisArea(lv, ac, al) {
+    var note = document.getElementById("basis-note"), ca = document.getElementById("c-area");
+    var useBj = BASIS.mode === "bj" && lv === 0 && state.place === "all";
+    if (BASIS.mode === "bj" && !useBj) note.textContent = "법정동 기준은 전체 보기에서만 볼 수 있어요. 지금은 행정동 기준입니다.";
+    else if (useBj && BASIS.failed) note.textContent = "법정동 자료를 불러오지 못해 행정동 기준으로 보여드려요.";
+    else if (useBj && BASIS.loading) note.textContent = "법정동 자료를 불러오는 중입니다.";
+    else if (useBj && BASIS.data) note.textContent = "법정동 기준: 읍·면은 리를 합쳐 한 곳으로 셌어요. 기간의 시작·끝 달은 달 전체로 계산합니다.";
+    else note.textContent = "";
+    if (!useBj || !BASIS.data) return false;
+    var list = bjList();
+    if (!list.length) { ca.innerHTML = '<p class="empty">이 기간에는 신규 허가가 없습니다.</p>'; return true; }
+    bars(ca, list.map(function (x) { return { k: x.k, label: nf(x.n) + "건", segs: [[x.n, "var(--brand)"]] }; }), list[0].n);
+    return true;
+  }
   function drawStats() {
     var pl = placeLabel();
     var span = periodName() + ", " + dot(R.show) + " ~ " + dot(R.to);
@@ -2457,7 +2503,8 @@ button.nrow:hover .nk { color: var(--accent); }
     var ac = {}; fresh.forEach(function (r) { var a = groupKey(r, lv); ac[a] = (ac[a] || 0) + 1; });
     var al = Object.keys(ac).sort(function (a, b) { return ac[b] - ac[a]; });
     var ca = document.getElementById("c-area");
-    if (!al.length) ca.innerHTML = '<p class="empty">이 기간에는 신규 허가가 없습니다.</p>';
+    if (drawBasisArea(lv, ac, al)) { /* 법정동 기준으로 그렸음 */ }
+    else if (!al.length) ca.innerHTML = '<p class="empty">이 기간에는 신규 허가가 없습니다.</p>';
     else bars(ca, al.map(function (a) { return { k: a, label: nf(ac[a]) + "건", segs: [[ac[a], "var(--brand)"]] }; }), Math.max.apply(null, al.map(function (a) { return ac[a]; })));
 
     var cc = {}; fresh.forEach(function (r) { cc[r.cat] = (cc[r.cat] || 0) + 1; });
