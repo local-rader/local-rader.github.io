@@ -263,6 +263,21 @@ def main(out_name):
     for nm in val:
         p = val[nm].pop("_pop", None)
         val[nm]["growth"] = (p[1] / p[0] - 1) if p and p[0] else None
+    if os.environ.get("LIFE_UNIT", "") == "bj":   # 법정동 모드: 법정동 인구는 2022.11부터라 4년 증감으로 잰다
+        BP = json.load(open(os.path.join(HERE, "bjdong-population.json"), encoding="utf-8"))
+        last = BP["ym"]; first = f"{int(last[:4]) - 4}{last[4:]}"
+        note["growth"] = f"{first} → {last} (4년, 법정동)"
+        for u in U:
+            city = "충주" if u["gu"] == "충주시" else "청주"
+            a0 = a1 = 0; ok = True
+            for m in (u.get("members") or [u["name"]]):
+                h = (BP["units"].get(f"{city}:{m}") or {}).get("hist") or {}
+                if first not in h or last not in h:
+                    if (BP["units"].get(f"{city}:{m}") or {}).get("pop", 0) > 0: ok = False
+                    continue
+                a0 += h[first]; a1 += h[last]
+            if u["name"] in val:
+                val[u["name"]]["growth"] = (a1 / a0 - 1) if ok and a0 else None
 
     # ---- 활력: 연령 (법정동·리별 주민등록 인구 → 행정동)
     code2place = {str(p["code"]): p["place"] for p in AG["places"] if p.get("code")}

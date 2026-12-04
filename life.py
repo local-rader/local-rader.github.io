@@ -216,12 +216,71 @@ def place_key(name, chungju, places):
     return name + CJ_SUFFIX if chungju and (name + CJ_SUFFIX) in places else name   # 충주: 법정동 교현동이 두 행정동으로 나뉨
 
 
+
+BJ_MIN = 1000   # 법정동 모드: 이 인구보다 적은 법정동은 같은 행정동끼리 묶는다
+
+
+def bj_units(cities):
+    """법정동 단위 (LIFE_UNIT=bj). 경계 bjdong-bounds.json, 인구 bjdong-population.json.
+    인구 BJ_MIN 이상 법정동은 그대로, 미만은 같은 행정동 안 작은 법정동끼리 묶고,
+    묶어도 미만이면 같은 행정동의 가장 큰 법정동에 합친다. 돌려주는 것: (units, group_of {(도시, 법정동): 동네 이름})"""
+    B = load("bjdong-bounds.json"); PO = load("bjdong-population.json")
+    ADM = (load("life-all.json", {}) or {}).get("places", {})   # 법정동 → 행정동 (기존 행정동 계산 결과)
+    if not B or not PO:
+        sys.exit("bjdong-bounds.json 또는 bjdong-population.json이 없습니다.")
+    cj_names = set(u["name"] for u in B["units"] if u["city"] == "청주")
+    rows = []
+    for u in B["units"]:
+        if u["city"] not in cities:
+            continue
+        key = f"{u['city']}:{u['name']}"
+        pop_ = (PO["units"].get(key) or {}).get("pop", 0)
+        akey = u["name"] + CJ_SUFFIX if u["city"] == "충주" and (u["name"] + CJ_SUFFIX) in ADM else u["name"]
+        adm = ADM.get(akey) or ADM.get(u["name"]) or u["name"]
+        rows.append({"city": u["city"], "name": u["name"], "gu": u["gu"], "code": u["code"], "polys": u["polys"], "pop": pop_, "adm": adm})
+    big = [r for r in rows if r["pop"] >= BJ_MIN]
+    small = {}
+    for r in rows:
+        if r["pop"] < BJ_MIN:
+            small.setdefault((r["city"], r["adm"]), []).append(r)
+    members = {}   # 동네 이름 → 법정동 목록
+    def uname(r_city, nm):
+        return nm + CJ_SUFFIX if r_city == "충주" and nm in cj_names else nm
+    for r in big:
+        members[uname(r["city"], r["name"])] = [r]
+    for (city, adm), lst in small.items():
+        tot = sum(r["pop"] for r in lst)
+        if tot >= BJ_MIN:
+            clash = any(b["city"] == city and b["name"] == adm for b in big)      # 행정동과 이름이 같은 큰 법정동이 따로 있음 (예: 용암동)
+            shared = any(b["city"] == city and b["adm"] == adm for b in big)      # 같은 행정동에 큰 법정동이 따로 있음
+            joined = "·".join(re.sub(r"동$", "", r["name"]) for r in sorted(lst, key=lambda r: -r["pop"])) + "동"
+            nm = (joined if len(lst) <= 4 else adm + " 외곽") if clash else (adm + " 외곽" if shared else adm)
+            members.setdefault(uname(city, nm), []).extend(lst)
+        else:
+            host = [b for b in big if b["city"] == city and b["adm"] == adm]
+            if host:
+                h = max(host, key=lambda b: b["pop"])
+                members[uname(city, h["name"])].extend(lst)
+            else:
+                members.setdefault(uname(city, adm), []).extend(lst)
+    units, group_of = {}, {}
+    for nm, lst in members.items():
+        units[nm] = {"name": nm, "gu": lst[0]["gu"], "codes": [r["code"] for r in lst], "polys": [p_ for r in lst for p_ in r["polys"]],
+                     "pop": sum(r["pop"] for r in lst), "area": 0.0, "members": [r["name"] for r in lst]}
+        for r in lst:
+            group_of[(r["city"], r["name"])] = nm
+    return units, group_of
+
 def build(cities=("청주",), out_name="life.json"):
     def loadc(name, default=None):
         """도시별 같은 이름 파일을 모두 읽어 리스트로 (청주=저장소 맨 위, 충주=chungju/)"""
         return [load(os.path.join(CITY_DIRS[c], name), default) for c in cities]
     units = {}
-    if "청주" in cities:
+    BJ = os.environ.get("LIFE_UNIT", "") == "bj"
+    group_of = {}
+    if BJ:
+        units, group_of = bj_units(cities)
+    if "청주" in cities and not BJ:
         D = load("dongs.json")
         PO = load("population.json")
         if not D or not PO:
@@ -232,7 +291,7 @@ def build(cities=("청주",), out_name="life.json"):
             u["codes"].append(d["code"])
             u["polys"].extend(d["polys"])
             u["pop"] += PO["pop"].get(d["code"], 0)
-    if "충주" in cities:
+    if "충주" in cities and not BJ:
         CB = load("chungbuk-dongs.json")
         PC = load(os.path.join("chungju", "population.json"))
         for d in CB["dongs"]:
@@ -305,9 +364,15 @@ def build(cities=("청주",), out_name="life.json"):
         if u:
             places[p["place"]] = u["name"]
 
+    if BJ:   # 법정동 모드: 사이트 동네 이름(법정동·리)을 그대로 법정동 단위로 잇는다
+        for p in AG["places"]:
+            city = "충주" if p.get("gu") == "충주시" else "청주"
+            base = p["place"].replace(CJ_SUFFIX, "").split(" ")[0]
+            if (city, base) in group_of:
+                places[p["place"]] = group_of[(city, base)]
     # 건축물대장 대표 지점이 엉뚱한 곳에 찍힌 법정동이 있음 (예: 흥덕구 원평동·신성동이 청원구 쪽에).
     # 건축 인허가 좌표가 5건 이상인 법정동은, 그 좌표가 가장 많이 떨어진 행정동으로 잇고 대표 지점도 그 안의 가운데로 옮긴다.
-    for c in cities:
+    for c in (() if BJ else cities):   # 법정동 모드는 이름으로 이었으니 건너뜀
         try:
             with open(P(os.path.join(CITY_DIRS[c], "data.js")), encoding="utf-8") as f:
                 s = f.read()
@@ -529,7 +594,8 @@ def build(cities=("청주",), out_name="life.json"):
     out = {
         "meta": {
             "name": "우리동네 생활권 점수",
-            "pop_month": PO["meta"].get("month", ""),
+            "pop_month": (lambda m: f"{m[:4]}-{m[4:]}")(load("bjdong-population.json")["ym"]) if BJ else PO["meta"].get("month", ""),
+            "unit": "법정동 (인구 %d명 미만은 같은 행정동끼리 묶음)" % BJ_MIN if BJ else "행정동",
             "bus_got": BM.get("got", ""), "poi_got": PM.get("got", "") if isinstance(PM, dict) else "",
             "kinds": KINDS,
             "categories": {c: [k for k in m if k in active] for c, m in CATEGORIES.items()},
@@ -543,10 +609,11 @@ def build(cities=("청주",), out_name="life.json"):
                         "전국주차장정보표준데이터", "소방청 119안전센터 현황", "경찰청 치안센터 주소(소방청·해양경찰청·경찰청 통합)",
                         "충청북도 공공체육시설 현황", "청주시시설관리공단 운영 시설 위치 정보", "문화체육관광부 전국 문화기반시설 총람(2025)",
                         "건강보험심사평가원 요양기관 개설 현황(요양병원)", "충청북도 어린이복지시설",
-                        "행정안전부 행정동별 주민등록 인구", "행정동 경계 vuski/admdongkor (통계청 SGIS 기반)"],
+                        ] + (["행정안전부 법정동별 주민등록 인구", "브이월드 법정구역정보(읍면동 경계)"] if BJ else
+                             ["행정안전부 행정동별 주민등록 인구", "행정동 경계 vuski/admdongkor (통계청 SGIS 기반)"]),
         },
         "units": [{
-            "name": u["name"], "gu": u["gu"], "codes": u["codes"], "pop": u["pop"], "area": round(u["area"], 2),
+            "name": u["name"], "gu": u["gu"], "codes": u["codes"], "pop": u["pop"], "area": round(u["area"], 2), "members": u.get("members"),
             "n": u["n"], "pa": u["pa"], "pp": u["pp"], "sa": u["sa"], "sp": u["sp"], "score": u["score"], "rank": u["rank"],
             "cats": u["cats"], "d": u.get("d", {}),
             "polys": u["polys"],
@@ -554,7 +621,7 @@ def build(cities=("청주",), out_name="life.json"):
         "places": places,
     }
     save(out_name, out)
-    print(f"life.json: 동네 {len(L)}곳 · 인구 {PO['meta'].get('month')} · 1위 {L[0]['name']} {L[0]['score']}점 · 법정동 연결 {len(places)}곳")
+    print(f"life.json: 동네 {len(L)}곳 · 인구 {out['meta']['pop_month']} · 1위 {L[0]['name']} {L[0]['score']}점 · 법정동 연결 {len(places)}곳")
     for u in L:
         print(f"  {u['rank']:>2} {u['score']:>3} (면적 {u['sa']:>3} / 인구 {u['sp']:>3}) {u['gu']} {u['name']} {u['n']} 인구 {u['pop']:,}")
     # livable.py(살기 좋은 동네 지수)가 같은 동네 경계·주민 위치를 쓰도록 넘겨줌
