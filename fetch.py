@@ -864,7 +864,7 @@ def add_pop(ctx, places):
 
 
 def add_life(ctx, places):
-    """life.json(터놓고 생활권 점수, 행정동 단위)이 있으면 동네마다 점수를 붙인다."""
+    """life.json(우리동네 생활권 점수, 행정동 단위)이 있으면 동네마다 점수를 붙인다."""
     lf = load(os.path.join(HERE, CITY_DIR, "life.json"), None)
     if not lf or not lf.get("units"):
         return
@@ -884,7 +884,7 @@ def add_life(ctx, places):
             places[u["name"]]["생활권점수"] = brief(u)
     ctx.setdefault("rankings", {})["생활권점수_상위"] = [{"행정동": u["name"], "점수": u["score"]} for u in lf["units"][:10]]
     ctx.setdefault("rankings", {})["생활권점수_하위"] = [{"행정동": u["name"], "점수": u["score"]} for u in lf["units"][-5:]]
-    ctx["definitions"]["생활권점수"] = ("터놓고가 정한 자체 기준(공식 지표 아님). 행정동 37곳(한 법정동이 나뉜 행정동은 합침)마다 "
+    ctx["definitions"]["생활권점수"] = ("우리동네 터놓고가 정한 자체 기준(공식 지표 아님). 행정동 37곳(한 법정동이 나뉜 행정동은 합침)마다 "
                                     "버스정류소·공원·도서관·전통시장·경로당 수를 1㎢당(면적당)과 주민 1천 명당(인구당)으로 바꿔 "
                                     "청주 동네끼리 백분위로 비교하고, 10개 백분위를 평균한 100점 만점 점수. 동네끼리 상대 비교라 "
                                     "높을수록 시설이 촘촘하고 넉넉한 편이라는 뜻일 뿐 살기 좋은 정도의 판정이 아님. "

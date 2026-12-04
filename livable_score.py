@@ -1,4 +1,4 @@
-"""터놓고 살기 좋은 동네 지수 — 청주·충주 61곳 (기준은 결과를 보기 전에 고정, 2026-11-27)
+"""살기 좋은 동네 지수 — 청주·충주 61곳 (기준은 결과를 보기 전에 고정, 2026-11-27)
 
   python livable_score.py [출력 파일]     (기본: livable-score.json)
 
@@ -398,7 +398,7 @@ def main(out_name):
     res.sort(key=lambda r: (-r["score"], r["name"]))
     for r in res:
         r["rank"] = 1 + sum(1 for w in res if w["score"] > r["score"])
-    out = {"meta": {"name": "터놓고 살기 좋은 동네 지수", "axes": AXES, "labels": LABEL, "note": note,
+    out = {"meta": {"name": "살기 좋은 동네 지수", "axes": AXES, "labels": LABEL, "note": note,
                     "rules": {"new_from": NEW_FROM, "k_rent": K_RENT, "k_cpx": K_CPX, "big_park": BIG_PARK, "bus_r_km": BUS_R}},
            "units": res}
     with open(out_name, "w", encoding="utf-8") as f:
