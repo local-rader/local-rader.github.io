@@ -560,6 +560,7 @@ body.map-full .sheet { z-index: 50; }
 .basis { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--line, #e7ecf3); margin: 2px 0 6px; }
 .basis button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
 .basis button[aria-pressed="true"] { background: var(--card, #fff); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.bars .v small.bpop { display: block; font-weight: 400; font-size: 11.5px; color: var(--ink-3, #6b7a8f); }
 .basis-note { font-size: 12.5px; color: var(--ink-3, #6b7a8f); margin: 0 0 10px; min-height: 1em; }
 .bars .track2 { height: 12px; background: var(--surface-2); border-radius: 2px; display: flex; overflow: hidden; }
 .bars .seg2 { height: 100%; }
@@ -996,7 +997,7 @@ button.nrow:hover .nk { color: var(--accent); }
           <article class="card">
             <div class="card-head"><h3 id="h-area"></h3></div>
             <p class="card-desc">허가일이 고른 기간 안에 있는 기록 수 (용도 확인된 허가)</p>
-            <div class="basis" role="group" aria-label="동네 기준 선택"><button type="button" data-basis="adm" aria-pressed="true">행정동</button><button type="button" data-basis="bj" aria-pressed="false">법정동</button></div>
+            <div class="basis" role="group" aria-label="묶는 단위 선택"><button type="button" data-basis="adm" aria-pressed="true">구별</button><button type="button" data-basis="bj" aria-pressed="false">동네별</button></div>
             <p class="basis-note" id="basis-note"></p>
             <div class="bars" id="c-area"></div>
           </article>
@@ -2446,47 +2447,43 @@ button.nrow:hover .nk { color: var(--accent); }
     el.innerHTML = list.map(function (x) {
       return '<span class="k">' + esc(x.k) + '</span><span class="track2" role="img" aria-label="' + esc(x.k + " " + x.label) + '">' +
         x.segs.map(function (s) { return '<span class="seg2" style="width:' + (s[0] / max * 100) + "%;background:" + s[1] + '"></span>'; }).join("") +
-        '</span><span class="v">' + x.label + "</span>";
+        '</span><span class="v">' + x.label + (x.sub ? '<small class="bpop">' + esc(x.sub) + "</small>" : "") + "</span>";
     }).join("");
   }
-  // 기준 전환: 행정동(기본, 사이트 전체 데이터) / 법정동(건축HUB 법정동 집계, 전체 보기에서만)
-  var BASIS = { mode: "adm", data: null, loading: false, failed: false };
-  function bjRange() { return { from: R.from.slice(0, 7), to: R.to.slice(0, 7) }; }
-  function bjList() {
-    var rg = bjRange(), out = [];
-    Object.keys(BASIS.data.units).forEach(function (k) {
-      var u = BASIS.data.units[k], n = 0;
-      Object.keys(u.monthly).forEach(function (m) { if (m >= rg.from && m <= rg.to) n += u.monthly[m]; });
-      if (n > 0) out.push({ k: k.split(":")[1] + (u.city === "충주" ? " (충주)" : ""), n: n });
-    });
-    return out.sort(function (a, b) { return b.n - a.n; });
-  }
-  function loadBasis() {
-    if (BASIS.data || BASIS.loading) return;
+  // 청주시 전체 보기: 구별(기본) / 동네별(법정동). 허가 주소가 법정동이라 동네 이름은 법정동 기준이다.
+  var BASIS = { mode: "adm", pop: null, loading: false };
+  function loadBasisPop() {
+    if (BASIS.pop || BASIS.loading) return;
     BASIS.loading = true;
-    fetch("bjdong-permits.json").then(function (x) { if (!x.ok) throw new Error(x.status); return x.json(); })
-      .then(function (j) { BASIS.data = j; BASIS.loading = false; drawStats(); })
-      .catch(function () { BASIS.failed = true; BASIS.loading = false; drawStats(); });
+    fetch("bjdong-population.json", { cache: "no-cache" }).then(function (x) { return x.ok ? x.json() : null; })
+      .then(function (j) { BASIS.pop = j; BASIS.loading = false; drawStats(); })
+      .catch(function () { BASIS.loading = false; });
   }
   document.querySelectorAll("[data-basis]").forEach(function (b) {
     b.addEventListener("click", function () {
       BASIS.mode = b.getAttribute("data-basis");
       document.querySelectorAll("[data-basis]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      if (BASIS.mode === "bj") loadBasis(); else drawStats();
+      drawStats();
     });
   });
-  function drawBasisArea(lv, ac, al) {
+  function bjPop(name) {
+    var u = BASIS.pop && BASIS.pop.units[CITY.name + ":" + name];
+    return u ? u.pop : 0;
+  }
+  function drawBasisArea(lv, fresh) {
+    loadBasisPop();
     var note = document.getElementById("basis-note"), ca = document.getElementById("c-area");
-    var useBj = BASIS.mode === "bj" && lv === 0 && state.place === "all";
-    if (BASIS.mode === "bj" && !useBj) note.textContent = "법정동 기준은 전체 보기에서만 볼 수 있어요. 지금은 행정동 기준입니다.";
-    else if (useBj && BASIS.failed) note.textContent = "법정동 자료를 불러오지 못해 행정동 기준으로 보여드려요.";
-    else if (useBj && BASIS.loading) note.textContent = "법정동 자료를 불러오는 중입니다.";
-    else if (useBj && BASIS.data) note.textContent = "법정동 기준: 읍·면은 리를 합쳐 한 곳으로 셌어요. 기간의 시작·끝 달은 달 전체로 계산합니다.";
-    else note.textContent = "";
-    if (!useBj || !BASIS.data) return false;
-    var list = bjList();
-    if (!list.length) { ca.innerHTML = '<p class="empty">이 기간에는 신규 허가가 없습니다.</p>'; return true; }
-    bars(ca, list.map(function (x) { return { k: x.k, label: nf(x.n) + "건", segs: [[x.n, "var(--brand)"]] }; }), list[0].n);
+    var tg = document.querySelector(".basis");
+    if (tg) tg.hidden = lv !== 0;
+    var popNote = BASIS.pop && BASIS.pop.ym ? " 인구는 " + BASIS.pop.ym.slice(0, 4) + "년 " + (+BASIS.pop.ym.slice(4)) + "월 주민등록 기준입니다." : "";
+    var byDong = lv === 1 || (lv === 0 && BASIS.mode === "bj");
+    note.textContent = byDong ? "동네 이름은 법정동 기준이에요. 읍·면은 마을(리)을 합쳐 한 곳으로 셌어요." + popNote : "";
+    if (!(lv === 0 && BASIS.mode === "bj")) return false;
+    var ac = {};
+    fresh.forEach(function (r) { var a = r.place.split(" ")[0]; ac[a] = (ac[a] || 0) + 1; });
+    var al = Object.keys(ac).sort(function (a, b) { return ac[b] - ac[a]; });
+    if (!al.length) { ca.innerHTML = '<p class="empty">이 기간에는 신규 허가가 없습니다.</p>'; return true; }
+    bars(ca, al.map(function (a) { var pp = bjPop(a); return { k: a, label: nf(ac[a]) + "건", sub: pp ? "인구 " + nf(pp) : "", segs: [[ac[a], "var(--brand)"]] }; }), ac[al[0]]);
     return true;
   }
   function drawStats() {
@@ -2495,7 +2492,7 @@ button.nrow:hover .nk { color: var(--accent); }
     var base = rows.filter(placeOk);
     var fresh = base.filter(function (r) { return r.known && inR(r.pms); });
     var lv = placeLevel();
-    document.getElementById("h-area").textContent = groupTitle(lv) + " 신규 허가 (" + span + ")";
+    document.getElementById("h-area").textContent = (lv === 0 && BASIS.mode === "bj" ? "동네별" : groupTitle(lv)) + " 신규 허가 (" + span + ")";
     document.getElementById("h-cat").textContent = "용도별 신규 허가 (" + span + ")";
     document.getElementById("h-year").textContent = "해마다 허가된 건수 (" + pl + ", 2023년부터)";
     document.getElementById("h-facts").textContent = "걸린 기간과 늘어난 집 (" + pl + ", 2023년부터)";
@@ -2503,9 +2500,9 @@ button.nrow:hover .nk { color: var(--accent); }
     var ac = {}; fresh.forEach(function (r) { var a = groupKey(r, lv); ac[a] = (ac[a] || 0) + 1; });
     var al = Object.keys(ac).sort(function (a, b) { return ac[b] - ac[a]; });
     var ca = document.getElementById("c-area");
-    if (drawBasisArea(lv, ac, al)) { /* 법정동 기준으로 그렸음 */ }
+    if (drawBasisArea(lv, fresh)) { /* 법정동 기준으로 그렸음 */ }
     else if (!al.length) ca.innerHTML = '<p class="empty">이 기간에는 신규 허가가 없습니다.</p>';
-    else bars(ca, al.map(function (a) { return { k: a, label: nf(ac[a]) + "건", segs: [[ac[a], "var(--brand)"]] }; }), Math.max.apply(null, al.map(function (a) { return ac[a]; })));
+    else bars(ca, al.map(function (a) { var pp = lv === 1 ? bjPop(a) : 0; return { k: a, label: nf(ac[a]) + "건", sub: pp ? "인구 " + nf(pp) : "", segs: [[ac[a], "var(--brand)"]] }; }), Math.max.apply(null, al.map(function (a) { return ac[a]; })));
 
     var cc = {}; fresh.forEach(function (r) { cc[r.cat] = (cc[r.cat] || 0) + 1; });
     var cl = CATS.filter(function (c) { return cc[c.id]; }).sort(function (a, b) { return cc[b.id] - cc[a.id]; });
