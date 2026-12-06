@@ -113,7 +113,7 @@ h1, h2, h3 { text-wrap: balance; }
 .brand svg { flex: none; }
 .brand .logo-mark { width: 40px; height: 40px; }
 .brand span { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
-.topnav { display: flex; order: 3; width: 100%; gap: 2px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--rule); }
+.topnav { display: none !important; order: 3; width: 100%; gap: 2px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--rule); }
 .topnav a {
   display: flex; align-items: center; padding: 0 14px; text-decoration: none; color: var(--ink-2); font-weight: 500;
   border-bottom: 3px solid transparent; margin-bottom: -1px;
@@ -857,6 +857,14 @@ button.nrow:hover .nk { color: var(--accent); }
 .home-more { margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
 .home-more a { color: var(--accent); font-weight: 500; }
 .grp-head { margin: 0 0 12px; }
+.grp-ai { display: flex; gap: 8px; margin: 0 0 6px; }
+.grp-ai input { flex: 1; min-width: 0; border: 1px solid var(--rule-2); background: var(--surface); border-radius: var(--r-ctl); padding: 9px 12px; font-size: 15px; color: var(--ink); min-height: 44px; }
+.grp-ai button { flex: none; border: 0; border-radius: var(--r-ctl); background: var(--navy); color: #fff; padding: 0 14px; font-size: 14.5px; font-weight: 500; cursor: pointer; min-height: 44px; }
+.grp-ex { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.grp-ex:empty { display: none; }
+.sitenav { display: flex; justify-content: center; gap: 18px; padding: 22px 16px 96px; font-size: 14px; border-top: 1px solid var(--rule); margin-top: 24px; }
+.sitenav a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.grp-chip { border: 1px solid var(--rule-2); background: var(--surface); border-radius: var(--r-pill); padding: 4px 11px; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; }
 .grp-head:empty { display: none; }
 .grp-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
 .grp-head p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
@@ -885,6 +893,14 @@ button.nrow:hover .nk { color: var(--accent); }
 .placebar .pb-x:hover { color: var(--ink); }
 .side-tools .placebar { margin: 0 0 8px; }
 .pp-list .favbar.inline { margin: 0 0 6px; }
+.aimini { margin: 0 0 14px; padding: 12px 14px; border-radius: var(--r-card); background: var(--surface-2); border: 1px solid var(--rule); }
+.aimini[hidden] { display: none; }
+.aimini label { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+.aimini-row { display: flex; gap: 8px; }
+.aimini-row input { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--rule-2); border-radius: var(--r-ctl); padding: 0 12px; font: inherit; font-size: 14.5px; background: var(--surface); color: var(--ink); }
+.aimini-row button { flex: none; border: 0; border-radius: var(--r-ctl); background: var(--brand); color: var(--brand-ink); padding: 0 16px; font: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer; }
+.aimini-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.aimini-ex button { border: 1px solid var(--rule-2); background: var(--surface); border-radius: var(--r-pill); padding: 4px 11px; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; }
 .rk-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; color: var(--ink-2); }
 .rk-ctl { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
 .rk-ctl .sel { flex: 1 1 140px; }
@@ -919,9 +935,6 @@ button.nrow:hover .nk { color: var(--accent); }
       <a href="#town" data-nav="town"><span class="nl">이 동네 어때?</span><span class="ns">동네</span></a>
       <a href="#fit" data-nav="fit"><span class="nl">나한테 맞는 동네는?</span><span class="ns">맞춤</span></a>
       <a href="#outlook" data-nav="outlook"><span class="nl">어디가 변하는 동네?</span><span class="ns">변화</span></a>
-      <a href="#map" data-nav="map"><span class="nl">개발지도</span><span class="ns">지도</span></a>
-      <a href="#analysis" data-nav="analysis"><span class="nl">자료실</span><span class="ns">자료</span></a>
-      <a href="#ask" data-nav="ask"><span class="nl">AI 질문</span><span class="ns">AI</span></a>
     </nav>
     <div class="citysw" role="group" aria-label="도시 고르기"><button type="button" data-city="cheongju">청주</button><button type="button" data-city="chungju">충주</button></div>
     <select class="sel place" id="f-place" aria-label="동네" hidden></select>
@@ -1016,7 +1029,7 @@ button.nrow:hover .nk { color: var(--accent); }
         </article>
       </div>
 
-      <p class="home-more"><a href="#analysis">자료실에서 원자료 보기</a> · 지역 통계, 지역 비교, 자료 상태를 가공하지 않은 그대로 볼 수 있어요.</p>
+      <p class="home-more"><a href="#ask">AI에게 직접 묻기</a> · <a href="#analysis">자료실에서 원자료 보기</a> · 지역 통계, 지역 비교, 자료 상태를 가공하지 않은 그대로 볼 수 있어요.</p>
 
       <details class="about">
         <summary>데이터 기준과 유의사항</summary>
@@ -1089,8 +1102,15 @@ button.nrow:hover .nk { color: var(--accent); }
     <div class="wrap narrow screen-pad">
       <div class="grp-head" id="grp-head"></div>
       <div class="placebar" id="grp-place"></div>
+      <form class="grp-ai" id="grp-ai" role="search">
+        <input type="text" id="grp-ai-q" maxlength="200" autocomplete="off" aria-label="AI에게 질문하기">
+        <button type="submit">AI에게 묻기</button>
+      </form>
+      <p class="grp-ex" id="grp-ex"></p>
+
       <div class="subtabs" role="tablist" aria-label="분석 종류">
         <button type="button" role="tab" id="sub-report" aria-controls="pane-report" data-sub="report" data-grp="town">동네 리포트</button>
+        <button type="button" role="tab" id="sub-compare" aria-controls="pane-compare" data-sub="compare" data-grp="town">지역 비교</button>
         <button type="button" role="tab" id="sub-livable" aria-controls="pane-livable" data-sub="livable" data-grp="town">살기 좋은 동네</button>
         <button type="button" role="tab" id="sub-near" aria-controls="pane-near" data-sub="near" data-grp="town">생활권</button>
         <button type="button" role="tab" id="sub-popu" aria-controls="pane-popu" data-sub="popu" data-grp="town">인구</button>
@@ -1100,8 +1120,7 @@ button.nrow:hover .nk { color: var(--accent); }
         <button type="button" role="tab" id="sub-stall" aria-controls="pane-stall" data-sub="stall" data-grp="outlook">멈춰 있는 곳</button>
         <button type="button" role="tab" id="sub-flow" aria-controls="pane-flow" data-sub="flow" data-grp="outlook">진행 흐름</button>
         <button type="button" role="tab" id="sub-stats" aria-controls="pane-stats" data-sub="stats" data-grp="analysis">지역 통계</button>
-        <button type="button" role="tab" id="sub-compare" aria-controls="pane-compare" data-sub="compare" data-grp="analysis">지역 비교</button>
-        <button type="button" role="tab" id="sub-quality" aria-controls="pane-quality" data-sub="quality" data-grp="analysis">자료 상태</button>
+                <button type="button" role="tab" id="sub-quality" aria-controls="pane-quality" data-sub="quality" data-grp="analysis">자료 상태</button>
       </div>
 
       <div class="pane stats" id="pane-stats" role="tabpanel" aria-labelledby="sub-stats">
@@ -1416,32 +1435,16 @@ button.nrow:hover .nk { color: var(--accent); }
 
 <button type="button" class="totop" id="totop" hidden>↑ 위로</button>
 
+<footer class="sitenav" aria-label="더 보기">
+    <a href="#map">개발지도</a>
+    <a href="#analysis">자료실</a>
+  </footer>
 <nav class="bottomnav" aria-label="메뉴">
   <div class="wrap">
-    <a href="#home" data-nav="home">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg>
-      <span>홈</span>
-    </a>
-    <a href="#map" data-nav="map">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
-      <span>개발지도</span>
-    </a>
-    <a href="#outlook" data-nav="outlook">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 14h3M8 17h6"/></svg>
-      <span>변화</span>
-    </a>
-    <a href="#analysis" data-nav="analysis">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>
-      <span>자료실</span>
-    </a>
-    <a href="#town" data-nav="town">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 10 5.5l6.5 5.5"/><path d="M5.5 9.5V19h6"/><circle cx="16.5" cy="16" r="3"/><path d="m18.7 18.2 2 2"/></svg>
-      <span>이 동네</span>
-    </a>
-    <a href="#ask" data-nav="ask">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z"/><path d="M8.5 10.5h7"/></svg>
-      <span>AI 질문</span>
-    </a>
+    <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg><span>홈</span></a>
+    <a href="#town" data-nav="town"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 10 5.5l6.5 5.5"/><path d="M5.5 9.5V19h6"/><circle cx="16.5" cy="16" r="3"/><path d="m18.7 18.2 2 2"/></svg><span>이 동네</span></a>
+    <a href="#fit" data-nav="fit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg><span>맞춤</span></a>
+    <a href="#outlook" data-nav="outlook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 14h3M8 17h6"/></svg><span>변화</span></a>
   </div>
 </nav>
 
@@ -3283,7 +3286,21 @@ button.nrow:hover .nk { color: var(--accent); }
 
   // ---------- 지역 분석: 지역 통계와 멈춘 기록
   var sub = "stats";
+  var GRP_AI = {
+    town: ["이 동네는 살기 좋은 편이야?", "이 동네 실거래 가격대는 어떻게 돼?", "이 동네 생활 편의는 어때?"],
+    outlook: ["이 동네에 곧 완공되는 곳이 있어?", "오래 멈춰 있는 건물이 많은 이유는?", "이 동네 최근 허가 흐름은 어때?"],
+    analysis: ["청주 동네 중 인구가 가장 많이 늘어난 곳은?", "지역 통계에서 무엇을 먼저 봐야 해?"]
+  };
+  function drawGrpAI() {
+    var f = document.getElementById("grp-ai"), ex = document.getElementById("grp-ex");
+    if (!f) return;
+    f.querySelector("input").placeholder = placeLabel() + "에 대해 궁금한 점 (예: 살기 좋은 편이야?)";
+    ex.innerHTML = (GRP_AI[grp] || []).map(function (t) { return '<button type="button" class="grp-chip">' + esc(t) + "</button>"; }).join("");
+    ex.querySelectorAll(".grp-chip").forEach(function (b) { b.onclick = function () { askFromMini(b.textContent); }; });
+  }
+  document.getElementById("grp-ai").addEventListener("submit", function (e) { e.preventDefault(); var q = document.getElementById("grp-ai-q"); askFromMini(q.value); q.value = ""; });
   function drawAnalysis() {
+    drawGrpAI();
     ["stats", "flow", "supply", "compare", "trade", "popu", "stall", "report", "aging", "near", "livable", "quality"].forEach(function (k) {
       document.getElementById("pane-" + k).hidden = k !== sub;
       var b = document.getElementById("sub-" + k);
@@ -4884,7 +4901,16 @@ button.nrow:hover .nk { color: var(--accent); }
   function aiText(t) {
     return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n{2,}/).map(function (p) { return "<p>" + p.replace(/\n/g, "<br>") + "</p>"; }).join("");
   }
+  // ---------- 기능 화면 안의 AI 질문: 질문을 넣고 보내면 AI 질문 화면으로 넘어가 그 질문을 바로 채운다
+  var AIPRE = "";
+  function askFromMini(text) {
+    var t = String(text || "").trim(); if (t.length < 2) { toast("질문을 적어 주세요"); return; }
+    var p = placeLabel(); AIPRE = p === REGION || p === "전체" ? t : p + "에서 " + t;
+    trackEv("askai");
+    location.hash = "#ask";
+  }
   function drawAsk() {
+    if (AIPRE) { var qi = document.getElementById("chat-q"); if (qi) { qi.value = AIPRE; qi.focus(); } AIPRE = ""; }
     document.getElementById("ask-asof").textContent = "자료 기준일 " + dot(END);
     if (!AG.data && !AG.loading) loadAging(function () {});
     document.getElementById("chat-chips-h").textContent = "질문 버튼 · " + placeLabel() + " 기준";
@@ -4939,7 +4965,7 @@ button.nrow:hover .nk { color: var(--accent); }
   var screen = "";
   var TITLES = { home: "우리동네 터놓고", map: "개발지도", analysis: "자료실", ask: "AI 질문" };
   // 이 동네 어때?·어디가 변하는 동네?·자료실은 한 화면(scr-analysis)을 나눠 쓰고, 묶음마다 보이는 탭이 다르다
-  var GRP = { report: "town", flow: "outlook", supply: "outlook", stall: "outlook", stats: "analysis", compare: "analysis", trade: "town", popu: "town", aging: "town", near: "town", life: "town", livable: "town", quality: "analysis" };
+  var GRP = { report: "town", flow: "outlook", supply: "outlook", stall: "outlook", stats: "analysis", compare: "town", trade: "town", popu: "town", aging: "town", near: "town", life: "town", livable: "town", quality: "analysis" };
   var GRP_T = { outlook: "어디가 변하는 동네?", analysis: "자료실", town: "이 동네 어때?" };
   // 메뉴 묶음마다 화면 맨 위에 붙는 제목과 한 줄 설명
   var GRP_D = {
