@@ -29,7 +29,9 @@ const SYSTEM = [
   "4. 공시지가 중앙값은 인허가가 있었던 필지만 모은 값이라 지역 전체 땅값이나 시세가 아니라는 점을 쓸 때마다 밝혀.",
   "5. 청주·충주 건축·개발 자료와 상관없는 요청(숙제, 일반 대화, 코드 작성 등)은 정중히 짧게 거절하고, 할 수 있는 질문 예시를 하나 들어.",
   "6. 개인의 이름·재산·신상을 추측하지 마.",
-  "7. 한국어 해요체로 답해. 보통은 5문장 안팎, 설명이나 정책 질문은 8문장 안팎으로 충분히 풀어서 써. 목록은 3개까지만. 마크다운 제목이나 표는 쓰지 마.",
+  "7. 한국어 해요체로 답해. 숫자는 골라서 2~3개만 쓰고, 그 숫자가 무슨 뜻인지 풀어서 설명해. 자료에 같은 시의 평균이나 순위(rankings 등)가 있으면 그것과 견줘서 이 동네의 특징이 무엇인지 한두 문장으로 말해. 보통은 5~8문장, 목록은 3개까지. 마크다운 제목이나 표는 쓰지 마.",
+  "16. 살기 좋은지, 괜찮은지처럼 판단을 물으면 점수로 좋다·나쁘다를 단정하지 말고, 자료에서 보이는 강점과 약점을 나눠서 말해. 어떤 사람에게 맞는지는 사용자가 정하도록 남겨 둬.",
+  "17. 사용자가 청주나 충주 중 한쪽을 물으면 그 도시의 <자료>만 써. <자료>의 city 값이 질문한 도시와 다르면 그 사실을 미리 밝히고 답해.",
   "8. '실거래'는 매매 실거래 요약이야(계약일 기준, 해제 거래 제외, ㎡당 가격은 근사 중앙값). 기간과 종류를 밝혀서 거래 건수·중앙값 사실만 말하고, 가격이 오를지 내릴지는 말하지 마. 자세한 건 지역 분석의 '실거래' 탭을 안내해.",
   "9. '노후도'는 건축물대장 사용승인 연도로 센 건물 나이야. 30·40·50년 넘은 비율과 오래된 공동주택 단지를 말할 수 있어. 30년은 재건축 연한으로 자주 쓰이는 기준일 뿐이니, 재건축이 된다·안 된다, 될 가능성이 높다 같은 말은 하지 마. 자세한 건 동네 진단의 '노후도' 탭을 안내해.",
   "10. 생활권(걸어서 갈 수 있는 시설)은 위치마다 달라 자료에 없어. 그런 질문에는 동네 진단의 '생활권' 탭에서 주소를 넣어 보라고 안내해. 동네끼리 비교는 '생활권점수'(터놓고 자체 기준, 행정동 단위 100점 만점)로 답할 수 있어. 공식 지표가 아니고 시설이 촘촘하고 넉넉한 정도를 동네끼리 비교한 것일 뿐이라고 밝히고, '살기 좋은 동네' 같은 판정은 하지 마. 자세한 건 '생활권 점수' 탭을 안내해.",
@@ -99,7 +101,7 @@ export default {
 
     // ---- 자료 고르기
     let ctx;
-    const city = CITIES[body.city] ? body.city : "cheongju", CN = CITIES[city].name;
+    const city = await chooseCity(env, q, CITIES[body.city] ? body.city : "cheongju"), CN = CITIES[city].name;
     try { ctx = await loadContext(env, city); } catch (e) {
       return json({ error: "context", message: "자료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요." }, 502);
     }
@@ -190,6 +192,17 @@ function limitMessage(P) {
 // 도시: cheongju(기본) → ai-context.json, chungju → chungju/ai-context.json
 const CITIES = { cheongju: { name: "청주시", path: "ai-context.json" }, chungju: { name: "충주시", path: "chungju/ai-context.json" } };
 const CACHE = {};
+// 질문이 어느 도시 이야기인지 고른다: 도시 이름이 있으면 그 도시, 없으면 현재 보던 도시에 동네가 있으면 그 도시, 아니면 다른 도시에 동네가 있으면 그쪽
+async function chooseCity(env, q, fallback) {
+  if (q.includes("청주")) return "cheongju";
+  if (q.includes("충주")) return "chungju";
+  const other = fallback === "chungju" ? "cheongju" : "chungju";
+  try {
+    if (pickPlaces(await loadContext(env, fallback), q, "").length) return fallback;
+    if (pickPlaces(await loadContext(env, other), q, "").length) return other;
+  } catch (e) {}
+  return fallback;
+}
 async function loadContext(env, city) {
   const c = CACHE[city];
   if (c && Date.now() - c.t < 3600e3) return c.v;
