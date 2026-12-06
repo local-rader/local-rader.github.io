@@ -13,6 +13,14 @@ on:
         description: "배포 뒤 실제 질문 1번으로 시험 (yes/no)"
         required: false
         default: "yes"
+      q:
+        description: "시험 질문"
+        required: false
+        default: "율량동에 요즘 뭐가 지어지고 있어?"
+      city:
+        description: "시험 도시 (cheongju/chungju)"
+        required: false
+        default: "cheongju"
   push:
     branches: [main]
     paths: ["ai-worker/**"]
@@ -87,6 +95,9 @@ jobs:
 
       - name: 시험
         if: steps.cfg.outputs.ready == 'yes'
+        env:
+          TQ: ${{ inputs.q || '율량동에 요즘 뭐가 지어지고 있어?' }}
+          TC: ${{ inputs.city || 'cheongju' }}
         run: |
           U="https://turnoko-ai.$SUB.workers.dev"
           echo "AI 서버 주소: $U"
@@ -97,5 +108,5 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.test }}" != "no" ]; then
             curl -sS -X POST -H "Origin: https://local-rader.github.io" -H "content-type: application/json" \
               -H "X-Device: github-actions-test-0001" \
-              -d '{"q":"율량동에 요즘 뭐가 지어지고 있어?","place":"all"}' "$U/ask" | jq .
+              -d "$(jq -nc --arg q "$TQ" --arg c "$TC" '{q:$q,city:$c,place:"all"}')" "$U/ask" | jq .
           fi
