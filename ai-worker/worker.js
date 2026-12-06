@@ -33,6 +33,7 @@ const SYSTEM = [
   "6. 개인의 이름·재산·신상을 추측하지 마.",
   "7. 한국어 해요체로 답해. 숫자는 골라서 2~3개만 쓰고, 그 숫자가 무슨 뜻인지 풀어서 설명해. 자료에 같은 시의 평균이나 순위(rankings 등)가 있으면 그것과 견줘서 이 동네의 특징이 무엇인지 한두 문장으로 말해. 보통은 5~8문장, 목록은 3개까지. 마크다운 제목이나 표는 쓰지 마.",
   "16. 살기 좋은지, 괜찮은지처럼 판단을 물으면 점수로 좋다·나쁘다를 단정하지 말고, 자료에서 보이는 강점과 약점을 나눠서 말해. 어떤 사람에게 맞는지는 사용자가 정하도록 남겨 둬.",
+  "19. '살기 좋은 동네' 순위·지수 질문(예: 4위가 어디야, 1등은?, 교육 점수가 높은 동네)은 <자료>의 livable.순위로 답해. 순위·동네·점수·분야 점수를 그대로 말하고, 보통 상위 3~5곳 또는 물은 동네만 짚어. 점수는 참고 지표이며 좋고 나쁨을 단정하는 건 아니라고 한 문장으로 덧붙여. 순위는 규칙 16과 달리 사실이니 단정해서 말해도 돼. 생활권점수와는 다른 지표니 섞지 마.",
   "18. '왜' 질문에는 숫자만 말하지 마. <자료>에서 같은 기간의 관련 기록(신규 허가·착공·사용승인, 공급 예고, 인구 변화)을 찾아 시기가 맞물리는지 보고, 규칙 1-1·1-2대로 검색한 배경과 함께 해석해. 검색 결과에도 <자료>에도 없는 사업명·사건은 만들지 마.",
   "17. 사용자가 청주나 충주 중 한쪽을 물으면 그 도시의 <자료>만 써. <자료>의 city 값이 질문한 도시와 다르면 그 사실을 미리 밝히고 답해.",
   "8. '실거래'는 매매 실거래 요약이야(계약일 기준, 해제 거래 제외, ㎡당 가격은 근사 중앙값). 기간과 종류를 밝혀서 거래 건수·중앙값 사실만 말하고, 가격이 오를지 내릴지는 말하지 마. 자세한 건 지역 분석의 '실거래' 탭을 안내해.",
@@ -108,12 +109,15 @@ export default {
     try { ctx = await loadContext(env, city); } catch (e) {
       return json({ error: "context", message: "자료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요." }, 502);
     }
+    let livable;
+    try { livable = await loadLivable(env, CN); } catch (e) { livable = undefined; }
     const place = typeof body.place === "string" ? body.place.slice(0, 30) : "";
     const picked = pickPlaces(ctx, q, place);
     const data = {
       asof: ctx.asof, briefMonth: ctx.briefMonth, periods: ctx.periods, definitions: ctx.definitions,
       rankings: ctx.rankings,
       city: CN,
+      livable,
       places: Object.fromEntries([[CN + " 전체", ctx.places[CN + " 전체"]], ...picked.map((n) => [n, ctx.places[n]])]),
       note: picked.length ? undefined : "질문에서 동네 이름을 찾지 못해 " + CN + " 전체 자료만 넣었어요.",
     };
@@ -215,6 +219,23 @@ function limitMessage(P) {
 // 도시: cheongju(기본) → ai-context.json, chungju → chungju/ai-context.json
 const CITIES = { cheongju: { name: "청주시", path: "ai-context.json" }, chungju: { name: "충주시", path: "chungju/ai-context.json" } };
 const CACHE = {};
+// 살기 좋은 동네 지수 순위 (법정동 단위, livable-score-bj.json). 도시별로 점수 순으로 정렬해 한 시간 기억한다.
+const LIV = { t: 0, v: null };
+async function loadLivable(env, CN) {
+  if (!LIV.v || Date.now() - LIV.t > 3600e3) {
+    const base = (env.CONTEXT_URL || "https://turnoko.kr/ai-context.json").replace(/ai-context\.json$/, "");
+    const r = await fetch(base + "livable-score-bj.json", { cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!r.ok) throw new Error("livable " + r.status);
+    LIV.v = await r.json(); LIV.t = Date.now();
+  }
+  const city = CN.replace(/시$/, "");
+  const rows = (LIV.v.units || []).filter((u) => u.city === city).sort((a, b) => b.score - a.score);
+  return {
+    설명: "살기 좋은 동네 지수(터놓고 자체 기준, 법정동 단위, 100점 만점). 6개 분야(생활 편의·주거·환경·활력·교통·교육) 점수를 합친 참고 점수이고, 같은 점수면 같은 순위로 보지 않고 목록 순서를 따랐어요. 일부 동네는 같은 행정동의 작은 법정동을 묶은 곳이에요.",
+    기준일: LIV.v.meta && (LIV.v.meta.asof || LIV.v.meta.pop_month),
+    순위: rows.map((u, i) => ({ 순위: i + 1, 동네: u.name, 구: u.gu, 점수: u.score, 분야: u.axes })),
+  };
+}
 // 질문이 어느 도시 이야기인지 고른다: 도시 이름이 있으면 그 도시, 없으면 현재 보던 도시에 동네가 있으면 그 도시, 아니면 다른 도시에 동네가 있으면 그쪽
 async function chooseCity(env, q, fallback) {
   if (q.includes("청주")) return "cheongju";
