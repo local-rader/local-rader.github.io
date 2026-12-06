@@ -136,7 +136,7 @@ export default {
       if (!r.ok) { why = "status " + r.status + " " + (await r.text()).slice(0, 300); throw new Error(why); }
       const out = await r.json();
       answer = (out.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
-      if (!answer) throw new Error("empty");
+      if (!answer) throw new Error("empty stop=" + out.stop_reason + " types=" + (out.content || []).map((c) => c.type).join(",") + " " + JSON.stringify(out.stop_details || out.usage || {}).slice(0, 200));
     } catch (e) {
       if (!why) why = String(e && e.message || e).slice(0, 300);
       console.log("ai fail:", why);
