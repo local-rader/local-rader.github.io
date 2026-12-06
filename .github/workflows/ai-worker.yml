@@ -107,6 +107,6 @@ jobs:
           done
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.test }}" != "no" ]; then
             curl -sS -X POST -H "Origin: https://local-rader.github.io" -H "content-type: application/json" \
-              -H "X-Device: github-actions-test-0001" \
+              -H "X-Device: gha-test-${{ github.run_id }}-0001" \
               -d "$(jq -nc --arg q "$TQ" --arg c "$TC" '{q:$q,city:$c,place:"all"}')" "$U/ask" | jq .
           fi

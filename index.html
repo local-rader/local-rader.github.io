@@ -326,6 +326,8 @@ h2.sec { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; 
 .msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--rule); color: var(--ink); border-bottom-left-radius: 4px; }
 .msg.err { border-color: var(--s-stall); }
 .msg .tag { display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); margin-bottom: 4px; }
+.msg .aisrc { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 8px; line-height: 1.6; }
+.msg .aisrc a { color: var(--accent); }
 .msg .foot { display: block; font-size: 12px; color: var(--ink-3); margin-top: 8px; }
 .msg .group { margin-top: 8px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-ctl); padding: 0 8px; }
 .msg .go { display: inline-block; margin-top: 8px; font-size: 13.5px; color: var(--brand); font-weight: 600; }
@@ -4927,6 +4929,14 @@ button.nrow:hover .nk { color: var(--accent); }
       .then(function (r) { return r.ok ? r.json() : null; }).then(setQuota).catch(function () {});
   }
   // AI 답은 글자만 보여준다 (HTML로 해석하지 않음). **굵게**와 줄바꿈만 살린다.
+  // 웹 검색으로 참고한 자료 (AI 서버가 돌려준 출처 링크)
+  function aiSources(list) {
+    if (!list || !list.length) return "";
+    return '<span class="aisrc">참고한 자료: ' + list.map(function (x) {
+      var u = String(x.url || ""); if (!/^https?:\/\//.test(u)) return "";
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(x.title || u) + "</a>";
+    }).filter(Boolean).join(" · ") + "</span>";
+  }
   function aiText(t) {
     return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n{2,}/).map(function (p) { return "<p>" + p.replace(/\n/g, "<br>") + "</p>"; }).join("");
   }
@@ -4972,7 +4982,7 @@ button.nrow:hover .nk { color: var(--accent); }
     }
     inp.value = ""; AI.busy = true; setQuota(null);
     var wait = chatAdd("bot", "답을 만드는 중이에요…", "wait");
-    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 60000);
     fetch(AI.url + "/ask", {
       method: "POST", headers: { "content-type": "application/json", "X-Device": aiDevice() },
       body: JSON.stringify({ q: q, place: state.place, city: CITY.key, history: AI.hist.slice(-2) }), signal: ctl ? ctl.signal : undefined
@@ -4982,7 +4992,7 @@ button.nrow:hover .nk { color: var(--accent); }
         wait.remove();
         if (x.ok && x.j.answer) {
           AI.hist.push({ q: q, a: x.j.answer });
-          chatAdd("bot", '<span class="tag">AI 답변 · Claude</span>' + aiText(x.j.answer) + '<span class="foot">자료 기준일 ' + dot(x.j.asof || END) + " · AI 답변은 틀릴 수 있어요</span>");
+          chatAdd("bot", '<span class="tag">AI 답변 · Claude</span>' + aiText(x.j.answer) + aiSources(x.j.sources) + '<span class="foot">자료 기준일 ' + dot(x.j.asof || END) + " · AI 답변은 틀릴 수 있어요</span>");
         } else chatAdd("bot", '<span class="tag">안내</span><p>' + esc(x.j.message || "답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.") + "</p>", "err");
         setQuota(x.j);
       })
