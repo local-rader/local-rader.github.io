@@ -2123,7 +2123,7 @@ button.nrow:hover .nk { color: var(--accent); }
     if (focus) { var f = body.querySelector('tr[data-u="' + focus.replace(/"/g, "") + '"]'); if (f && f.scrollIntoView) f.scrollIntoView({ block: "center" }); }
   }
   document.getElementById("rank-open").onclick = function () { openRank(); };
-  document.getElementById("rank-card").onclick = function () { openRank(); };
+  document.getElementById("rank-card").onclick = function () { trackEv("rankopen"); location.hash = "#livable"; };
   // 홈 '동네 순위' 칸: 지금 도시의 상위 3곳 미리 보기
   function drawRankCard() {
     document.getElementById("rank-sub").textContent = CITY.name + " 살기 좋은 동네 지수 순위";
