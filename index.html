@@ -802,6 +802,103 @@ button.nrow:hover .nk { color: var(--accent); }
 .near-box { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--surface-2); }
 .near-box h3 { margin: 0 0 8px; font-size: 15px; }
 @media (max-width: 520px) { .nrow { grid-template-columns: 6.6em 3.8em minmax(0, 1fr) .8em; font-size: 13.5px; } .nlist li { flex-direction: column; gap: 0; } }
+/* ---------- 개편 (2026-12): 질문 3개 메뉴, 홈 지도, 순위표 */
+:root { --m1: #DCEBFB; --m2: #A9CDF3; --m3: #6BA7E6; --m4: #2F74C4; --m5: #16325C; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --m1: #1B2C40; --m2: #224A73; --m3: #2D6BA8; --m4: #4D97DD; --m5: #9CCBF7; } }
+.topnav .ns { display: none; }
+@media (max-width: 760px) { .topnav .nl { display: none; } .topnav .ns { display: inline; } }
+.home-head { padding-bottom: 14px; }
+.qbtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.qbtn { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: var(--r-card); border: 1.5px solid var(--rule-2); background: var(--surface); color: inherit; text-decoration: none; transition: border-color .15s, background-color .15s; }
+.qbtn:hover { border-color: var(--sky); background: var(--accent-soft); }
+.qbtn b { font-size: 18px; line-height: 1.3; color: var(--navy); letter-spacing: -0.02em; }
+.qbtn span { font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.qbtn em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--s-work-ink); white-space: nowrap; }
+@media (max-width: 560px) {
+  .qbtns { gap: 6px; }
+  .qbtn { padding: 12px 9px; gap: 4px; }
+  .qbtn b { font-size: 14.5px; }
+  .qbtn span { font-size: 12px; line-height: 1.45; }
+}
+@media (min-width: 900px) { .home-top { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+.hmap { position: relative; }
+.hmap svg { display: block; width: 100%; height: auto; max-height: 460px; }
+.hmap path { stroke: var(--surface); stroke-width: .5; cursor: pointer; transition: opacity .1s; }
+.hmap path:hover { opacity: .8; }
+.hmap path.on { stroke: var(--s-stall); stroke-width: 1.6; }
+.hmap svg.zoom path { stroke-width: .25; }
+.hmap svg.zoom path.on { stroke-width: .8; }
+.hmap path.nb { stroke: var(--ink); stroke-width: 1; }
+.hmap path.nodata { fill: var(--c-none); }
+.hmap-legend { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12px; color: var(--ink-3); }
+.hmap-legend .linkbtn { margin-left: auto; }
+.hmap-legend i { flex: 0 1 140px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--m1), var(--m2), var(--m3), var(--m4), var(--m5)); }
+.hmap-pick:empty { display: none; }
+.hmap-pick { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--rule); }
+.hmap-pick .hp-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hmap-pick .hp-top b { font-size: 17px; }
+.hmap-pick .hp-sc { font-size: 14px; color: var(--ink-2); }
+.hmap-pick .hp-sc strong { font-size: 20px; color: var(--ink); }
+.hmap-pick .hp-nb { margin: 8px 0 0; font-size: 13px; color: var(--ink-3); }
+.hmap-pick .hp-nb button { border: 1px solid var(--rule-2); background: var(--surface); border-radius: var(--r-pill); padding: 3px 10px; margin: 4px 4px 0 0; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
+.hmap-pick .hp-acts { display: flex; gap: 8px; margin: 10px 0 0; flex-wrap: wrap; }
+.hmap-pick .hp-acts a, .hmap-pick .hp-acts button { border: 0; border-radius: var(--r-ctl); background: var(--brand); color: var(--brand-ink); padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.hmap-pick .hp-acts .sub { background: var(--accent-soft); color: var(--accent); }
+.mcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mcard { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--rule); text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s; }
+.mcard:hover { border-color: var(--sky); }
+.mcard small { font-size: 12.5px; color: var(--ink-3); }
+.mcard b { font-size: 18px; letter-spacing: -0.02em; }
+.mcard span { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.mcard.k-up b { color: var(--s-done); } .mcard.k-done b { color: var(--s-work-ink); } .mcard.k-new b { color: var(--s-permit); } .mcard.k-stop b { color: var(--s-stall-ink); }
+.home-sec { margin: 32px 0 4px; font-size: 19px; font-weight: 700; }
+.home-sec-desc { margin: 0 0 14px; font-size: 13px; color: var(--ink-3); }
+.home-sec-desc .asof { font-weight: 500; color: var(--ink-2); }
+.home-more { margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
+.home-more a { color: var(--accent); font-weight: 500; }
+.grp-head { margin: 0 0 12px; }
+.grp-head:empty { display: none; }
+.grp-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+.grp-head p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.grp-head a { color: var(--accent); font-weight: 500; }
+.fit-soon .badge { color: var(--s-work-ink); }
+.fit-soon h2 { margin: 10px 0 6px; font-size: 19px; }
+.fit-soon p { margin: 0; color: var(--ink-2); }
+.fit-rules { margin: 12px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; }
+.fit-rules li + li { margin-top: 4px; }
+.fit-sub { margin: 0 0 12px; font-size: 16.5px; }
+.fit-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.fit-tiles a, .fit-tiles button { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--surface); color: inherit; text-decoration: none; text-align: left; font: inherit; cursor: pointer; }
+.fit-tiles a:hover, .fit-tiles button:hover { border-color: var(--sky); background: var(--accent-soft); }
+.fit-tiles b { font-size: 15px; color: var(--accent); }
+.fit-tiles span { font-size: 13px; color: var(--ink-2); }
+.appbar .citysw { margin-left: auto; }
+.placebar { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; margin: 0 0 14px; font-size: 13.5px; }
+.placebar:empty { display: none; }
+.placebar .pb-l { color: var(--ink-3); }
+.placebar .pb-pick { border: 1.5px solid var(--brand); background: var(--surface); color: var(--brand); border-radius: var(--r-pill); padding: 4px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+.placebar .pb-pick small { font-weight: 500; color: var(--ink-3); margin-left: 2px; }
+.appbar .favstar { display: none !important; }
+.placebar .pb-star { border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink-2); border-radius: var(--r-pill); padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.placebar .pb-star[aria-pressed="true"] { color: #B07D00; border-color: #F2A900; }
+.placebar .pb-x { border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 13px; cursor: pointer; padding: 4px 6px; }
+.placebar .pb-x:hover { color: var(--ink); }
+.side-tools .placebar { margin: 0 0 8px; }
+.pp-list .favbar.inline { margin: 0 0 6px; }
+.rk-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; color: var(--ink-2); }
+.rk-ctl { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.rk-ctl .sel { flex: 1 1 140px; }
+.rk-ctl input { flex: 1 1 160px; min-height: 40px; border: 1px solid var(--rule-2); border-radius: var(--r-ctl); padding: 0 12px; font: inherit; font-size: 14.5px; background: var(--surface); color: var(--ink); }
+.rk-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rk-table th { text-align: left; font-size: 12.5px; font-weight: 500; color: var(--ink-3); padding: 6px 6px; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
+.rk-table td { padding: 9px 6px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.rk-table tr[data-u] { cursor: pointer; }
+.rk-table tr[data-u]:hover td { background: var(--accent-soft); }
+.rk-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rk-table .nm b { font-weight: 600; }
+.rk-table .nm small { display: block; font-size: 12px; color: var(--ink-3); }
+.rk-table .tag { display: inline-block; margin-left: 4px; font-size: 11px; color: var(--ink-3); border: 1px solid var(--rule-2); border-radius: 4px; padding: 0 4px; }
+.rk-foot { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-3); }
   .city-chungju{display:none} html[data-city=chungju] .city-chungju{display:inline} html[data-city=chungju] p.city-chungju{display:block} html[data-city=chungju] .city-cheongju{display:none}
 </style>
 <script>if (navigator.maxTouchPoints > 0) document.documentElement.classList.add("touch");</script>
@@ -819,13 +916,15 @@ button.nrow:hover .nk { color: var(--accent); }
     </button>
     <nav class="topnav" aria-label="메뉴">
       <a href="#home" data-nav="home">홈</a>
-      <a href="#map" data-nav="map">개발지도</a>
-      <a href="#outlook" data-nav="outlook">공급 전망</a>
-      <a href="#analysis" data-nav="analysis">지역 분석</a>
-      <a href="#town" data-nav="town">동네 진단</a>
-      <a href="#ask" data-nav="ask">AI 질문</a>
+      <a href="#town" data-nav="town"><span class="nl">이 동네 어때?</span><span class="ns">동네</span></a>
+      <a href="#fit" data-nav="fit"><span class="nl">나한테 맞는 동네는?</span><span class="ns">맞춤</span></a>
+      <a href="#outlook" data-nav="outlook"><span class="nl">어디가 변하는 동네?</span><span class="ns">변화</span></a>
+      <a href="#map" data-nav="map"><span class="nl">개발지도</span><span class="ns">지도</span></a>
+      <a href="#analysis" data-nav="analysis"><span class="nl">자료실</span><span class="ns">자료</span></a>
+      <a href="#ask" data-nav="ask"><span class="nl">AI 질문</span><span class="ns">AI</span></a>
     </nav>
-    <select class="sel place" id="f-place" aria-label="동네"></select>
+    <div class="citysw" role="group" aria-label="도시 고르기"><button type="button" data-city="cheongju">청주</button><button type="button" data-city="chungju">충주</button></div>
+    <select class="sel place" id="f-place" aria-label="동네" hidden></select>
     <button type="button" class="favstar lab" id="fav-star" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg><span class="fs-t">관심 동네</span></button>
   </div>
   <div class="wrap favbar" id="favbar" hidden></div>
@@ -835,25 +934,56 @@ button.nrow:hover .nk { color: var(--accent); }
   <!-- 홈: 한눈에 보는 대시보드 -->
   <section class="screen" id="scr-home" aria-labelledby="home-h">
     <div class="wrap">
-      <div class="page-head">
+      <div class="page-head home-head">
         <div>
-          <p class="eyebrow"><span id="region-name">청주시</span> · 건축 인허가 공공데이터</p>
-          <h1 id="home-h">지역 개발 현황</h1>
-          <p class="lede">궁금했던 우리 동네의 모습을 터놓고 보여드려요. 새로 허가되고, 착공하고, 사용승인을 받은 건축물을 지도와 통계로 확인합니다.</p>
-          <span class="asof" id="asof"></span>
-          <p class="stamp" id="stamp"></p>
-          <p class="notice" id="coverage" hidden></p>
+          <p class="eyebrow"><span id="region-name">청주시</span> · 공공데이터로 동네를 판단해 드려요</p>
+          <h1 id="home-h">우리 동네, 터놓고 알려드려요</h1>
+          <p class="lede">흩어진 공공데이터를 터놓고가 직접 점수와 기록으로 가공했어요. 궁금한 질문을 골라 보세요.</p>
         </div>
         <form class="searchbox" id="home-search" role="search">
           <div class="field">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
-            <input type="search" id="home-q" placeholder="동네 검색 (예: 율량동, 연수동)" aria-label="동네, 지번, 건물 이름으로 찾기">
+            <input type="search" id="home-q" placeholder="동네 이름 입력 (예: 오송읍, 율량동)" aria-label="동네, 지번, 건물 이름으로 찾기">
           </div>
           <button type="submit">검색</button>
         </form>
       </div>
 
+      <nav class="qbtns" aria-label="궁금한 질문 고르기">
+        <a class="qbtn" href="#town" data-q="town">
+          <b>이 동네 어때?</b>
+          <span>동네를 고르면 점수·인구·생활권·실거래를 한 화면에 모아 보여 줘요</span>
+        </a>
+        <a class="qbtn" href="#fit" data-q="fit">
+          <b>나한테 맞는 동네는?</b>
+          <span>예산·가족·직장 조건을 넣으면 맞는 동네와 아파트 단지를 골라 줘요 <em>준비 중</em></span>
+        </a>
+        <a class="qbtn" href="#outlook" data-q="outlook">
+          <b>어디가 변하는 동네?</b>
+          <span>곧 들어서는 곳과 오래 멈춰 있는 곳을 기록으로 모아 보여 줘요</span>
+        </a>
+      </nav>
+
       <section class="homefav" id="home-fav" aria-label="관심 동네 소식"></section>
+
+      <div class="grid-2 home-top">
+        <article class="card hmap-card" aria-labelledby="hmap-h">
+          <div class="card-head"><h2 id="hmap-h"><span class="cityname">청주</span> 살기 좋은 동네 지수</h2><button type="button" class="linkbtn" id="rank-open">점수 순위표 보기</button></div>
+          <p class="card-desc">6개 분야를 합친 참고 점수예요. 동네를 누르면 점수와 이웃 동네가 나와요.</p>
+          <div class="hmap" id="hmap"><p class="empty">지도를 불러오는 중이에요.</p></div>
+          <div class="hmap-legend"><span aria-hidden="true">낮음</span><i aria-hidden="true"></i><span aria-hidden="true">높음</span><button type="button" class="linkbtn" id="hmap-zoom" aria-pressed="false" hidden>도심 크게 보기</button></div>
+          <div class="hmap-pick" id="hmap-pick" aria-live="polite"></div>
+        </article>
+        <article class="card monthly" aria-labelledby="mon-h">
+          <div class="card-head"><h2 id="mon-h">이번 달 <span class="cityname">청주</span></h2><span class="meta" id="mon-meta"></span></div>
+          <div class="mcards" id="mcards"></div>
+          <p class="hint" id="mon-note"></p>
+        </article>
+      </div>
+
+      <h2 class="home-sec">개발 현황 자세히</h2>
+      <p class="home-sec-desc"><span class="asof" id="asof"></span> <span class="stamp" id="stamp"></span></p>
+      <p class="notice" id="coverage" hidden></p>
 
       <article class="card" aria-labelledby="sum-h">
         <div class="kpi-top">
@@ -886,26 +1016,7 @@ button.nrow:hover .nk { color: var(--accent); }
         </article>
       </div>
 
-      <div class="grid-2 even g3">
-        <a class="card entry" href="#supply">
-          <div class="card-head"><h2>완공 예상</h2><span class="badge est">추정</span></div>
-          <b id="home-sup"></b>
-          <span class="why" id="home-sup-why"></span>
-          <span class="go">공급 전망 보기 →</span>
-        </a>
-        <a class="card entry" href="#analysis">
-          <div class="card-head"><h2>지역 분석</h2></div>
-          <b id="home-ana"></b>
-          <span class="why">동네별·용도별 신규 허가, 연도별 추이, 지역끼리 비교, 실거래</span>
-          <span class="go">지역 분석 보기 →</span>
-        </a>
-        <a class="card entry" href="#town">
-          <div class="card-head"><h2>동네 진단</h2></div>
-          <b id="home-town">건물 노후도와 생활권</b>
-          <span class="why">지은 지 30·40·50년 넘은 건물 비율, 오래된 아파트 단지, 걸어서 10분 안의 생활 시설</span>
-          <span class="go">동네 진단 보기 →</span>
-        </a>
-      </div>
+      <p class="home-more"><a href="#analysis">자료실에서 원자료 보기</a> · 지역 통계, 지역 비교, 자료 상태를 가공하지 않은 그대로 볼 수 있어요.</p>
 
       <details class="about">
         <summary>데이터 기준과 유의사항</summary>
@@ -930,6 +1041,7 @@ button.nrow:hover .nk { color: var(--accent); }
       <aside class="side" aria-label="검색과 목록">
         <span class="side-brand" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 48 48"><path d="M7 28 L7 21 L24 9 L41 21 L41 28" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><rect x="32" y="5" width="4" height="12" fill="currentColor"/><rect x="20.5" y="18.5" width="3" height="3" rx=".6" fill="currentColor"/><rect x="24.5" y="18.5" width="3" height="3" rx=".6" fill="currentColor"/><rect x="20.5" y="22.5" width="3" height="3" rx=".6" fill="currentColor"/><rect x="24.5" y="22.5" width="3" height="3" rx=".6" fill="currentColor"/><path d="M4 32 L24 27 L44 32 L24 39 Z" fill="#4DA8FF"/></svg><b>우리동네 터놓고</b></span>
         <div class="side-tools">
+          <div class="placebar" id="map-place"></div>
           <form class="searchbox" id="map-search" role="search">
             <div class="field">
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
@@ -973,21 +1085,23 @@ button.nrow:hover .nk { color: var(--accent); }
 
 
   <!-- 지역 분석: 지역 통계와 장기 미진행 -->
-  <section class="screen" id="scr-analysis" aria-label="지역 분석" hidden>
+  <section class="screen" id="scr-analysis" aria-label="동네 정보" hidden>
     <div class="wrap narrow screen-pad">
+      <div class="grp-head" id="grp-head"></div>
+      <div class="placebar" id="grp-place"></div>
       <div class="subtabs" role="tablist" aria-label="분석 종류">
+        <button type="button" role="tab" id="sub-report" aria-controls="pane-report" data-sub="report" data-grp="town">동네 리포트</button>
+        <button type="button" role="tab" id="sub-livable" aria-controls="pane-livable" data-sub="livable" data-grp="town">살기 좋은 동네</button>
+        <button type="button" role="tab" id="sub-near" aria-controls="pane-near" data-sub="near" data-grp="town">생활권</button>
+        <button type="button" role="tab" id="sub-popu" aria-controls="pane-popu" data-sub="popu" data-grp="town">인구</button>
+        <button type="button" role="tab" id="sub-trade" aria-controls="pane-trade" data-sub="trade" data-grp="town">실거래</button>
+        <button type="button" role="tab" id="sub-aging" aria-controls="pane-aging" data-sub="aging" data-grp="town">노후도</button>
+        <button type="button" role="tab" id="sub-supply" aria-controls="pane-supply" data-sub="supply" data-grp="outlook">곧 들어서는 곳</button>
+        <button type="button" role="tab" id="sub-stall" aria-controls="pane-stall" data-sub="stall" data-grp="outlook">멈춰 있는 곳</button>
         <button type="button" role="tab" id="sub-flow" aria-controls="pane-flow" data-sub="flow" data-grp="outlook">진행 흐름</button>
-        <button type="button" role="tab" id="sub-supply" aria-controls="pane-supply" data-sub="supply" data-grp="outlook">완공 예상</button>
-        <button type="button" role="tab" id="sub-stall" aria-controls="pane-stall" data-sub="stall" data-grp="outlook">장기 미진행</button>
         <button type="button" role="tab" id="sub-stats" aria-controls="pane-stats" data-sub="stats" data-grp="analysis">지역 통계</button>
         <button type="button" role="tab" id="sub-compare" aria-controls="pane-compare" data-sub="compare" data-grp="analysis">지역 비교</button>
-        <button type="button" role="tab" id="sub-trade" aria-controls="pane-trade" data-sub="trade" data-grp="analysis">실거래</button>
-        <button type="button" role="tab" id="sub-popu" aria-controls="pane-popu" data-sub="popu" data-grp="analysis">인구</button>
-        <button type="button" role="tab" id="sub-report" aria-controls="pane-report" data-sub="report" data-grp="town">동네 리포트</button>
-        <button type="button" role="tab" id="sub-aging" aria-controls="pane-aging" data-sub="aging" data-grp="town">노후도</button>
-        <button type="button" role="tab" id="sub-near" aria-controls="pane-near" data-sub="near" data-grp="town">생활권</button>
-        <button type="button" role="tab" id="sub-livable" aria-controls="pane-livable" data-sub="livable" data-grp="town">살기 좋은 동네</button>
-        <button type="button" role="tab" id="sub-quality" aria-controls="pane-quality" data-sub="quality" data-grp="none" hidden>자료 상태</button>
+        <button type="button" role="tab" id="sub-quality" aria-controls="pane-quality" data-sub="quality" data-grp="analysis">자료 상태</button>
       </div>
 
       <div class="pane stats" id="pane-stats" role="tabpanel" aria-labelledby="sub-stats">
@@ -1099,7 +1213,7 @@ button.nrow:hover .nk { color: var(--accent); }
 
       <div class="pane" id="pane-trade" role="tabpanel" aria-labelledby="sub-trade" hidden>
         <div class="sec-head"><h2 class="sec" id="tr-h">실거래</h2><span id="tr-asof"></span></div>
-        <p class="panel-note">국토교통부 실거래가 공개 자료로 본 매매 거래입니다. 계약일 기준이고, 해제(취소)된 거래는 뺐습니다. 동네는 맨 위에서 바꿀 수 있습니다.</p>
+        <p class="panel-note">국토교통부 실거래가 공개 자료로 본 매매 거래입니다. 계약일 기준이고, 해제(취소)된 거래는 뺐습니다. 동네는 위의 '보는 곳'에서 바꿀 수 있습니다.</p>
         <form class="searchbox" id="tr-form" role="search" style="margin-bottom:14px">
           <div class="field">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
@@ -1314,15 +1428,15 @@ button.nrow:hover .nk { color: var(--accent); }
     </a>
     <a href="#outlook" data-nav="outlook">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 14h3M8 17h6"/></svg>
-      <span>공급 전망</span>
+      <span>변화</span>
     </a>
     <a href="#analysis" data-nav="analysis">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>
-      <span>지역 분석</span>
+      <span>자료실</span>
     </a>
     <a href="#town" data-nav="town">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 10 5.5l6.5 5.5"/><path d="M5.5 9.5V19h6"/><circle cx="16.5" cy="16" r="3"/><path d="m18.7 18.2 2 2"/></svg>
-      <span>동네 진단</span>
+      <span>이 동네</span>
     </a>
     <a href="#ask" data-nav="ask">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z"/><path d="M8.5 10.5h7"/></svg>
@@ -1801,25 +1915,267 @@ button.nrow:hover .nk { color: var(--accent); }
     t5.innerHTML = list.length ? list.map(function (r) { return itemHtml(r, md(latestIn(r))); }).join("") : '<p class="empty">이 기간에는 규모가 기록된 사업이 없습니다.</p>';
     bindItems(t5);
 
-    // 공급 예고: 가장 가까운 분기
-    var bq = {};
-    rows.forEach(function (r) {
-      if (!(NEW[r.gb] && r.known && r.stcns && !r.apr && !r.stall && placeOk(r))) return;
-      var k = forecast(r).bucket; if (k !== "soon" && k !== "late") bq[k] = (bq[k] || 0) + 1;
-    });
-    var qk = Object.keys(bq).sort();
-    document.getElementById("home-sup").textContent = qk.length ? qLabel(qk[0]) + " 사용승인 예상 " + nf(bq[qk[0]]) + "곳" : "예상되는 곳 없음";
-    document.getElementById("home-sup-why").textContent = qk.length ? "착공 기록이 있는 새 건물 기준, " + CITY.name + " 실적으로 추정" : "착공 기록이 있는 새 건물이 없습니다";
-
-    var ac = {};
-    rows.forEach(function (r) {
-      if (!(r.known && placeOk(r) && inR(r.pms))) return;
-      var a = state.place === "all" ? r.place.split(" ")[0] : r.place; ac[a] = (ac[a] || 0) + 1;
-    });
-    var top = Object.keys(ac).sort(function (a, b) { return ac[b] - ac[a]; })[0];
-    document.getElementById("home-ana").textContent = top ? "신규 허가 최다 " + top + " " + nf(ac[top]) + "건" : periodName() + " 신규 허가 없음";
     drawBrief();
     drawMini();
+    drawHomeMap();
+    drawMonthly();
+  }
+
+  // ---------- 홈 동네 지도: home-map.json(단순화 경계) + livable-score-bj.json(법정동 점수)
+  // 동네를 누르면 점수와 이웃 동네를 보여 주고, '이 동네 어때?'로 보낸다. 작은 동네는 이웃 목록에서 고를 수 있게 한다.
+  var HM = { geo: null, sc: null, loading: false, failed: false, sel: "", drawn: "" };
+  function loadHomeMap(cb) {
+    if ((HM.geo && HM.sc) || HM.failed) return cb();
+    if (HM.loading) return;
+    HM.loading = true;
+    Promise.all([
+      fetch("home-map.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }),
+      fetch("livable-score-bj.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }),
+      fetch("life-all-bj.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    ]).then(function (x) {
+      HM.geo = x[0]; HM.sc = x[1]; HM.places = (x[2] && x[2].places) || {}; HM.loading = false;
+      HM.by = {}; HM.sc.units.forEach(function (u) { HM.by[u.name] = u; });
+      // 도시 안 순위 (사이트 전체 순위가 아니라 이 도시 안에서)
+      HM.rank = {};
+      ["청주", "충주"].forEach(function (c) {
+        HM.sc.units.filter(function (u) { return u.city === c; }).sort(function (a, b) { return b.score - a.score; })
+          .forEach(function (u, i, arr) { HM.rank[u.name] = { r: i + 1, n: arr.length }; });
+      });
+      cb();
+    }).catch(function () { HM.loading = false; HM.failed = true; cb(); });
+  }
+  function hmColor(s) {
+    if (s == null) return "";
+    return s >= 75 ? "var(--m5)" : s >= 65 ? "var(--m4)" : s >= 55 ? "var(--m3)" : s >= 45 ? "var(--m2)" : "var(--m1)";
+  }
+  // 묶음 단위('성안동(일부)')나 행정동 이름으로는 동네 고르기에 없을 수 있어, 고를 수 있는 법정동 이름 하나를 찾는다
+  function hmPlaceFor(unit, bound) {
+    if (bound && validPlace(bound)) return bound;
+    if (validPlace(unit)) return unit;
+    var ks = Object.keys(HM.places || {});
+    for (var i = 0; i < ks.length; i++) { var k = ks[i].replace("(충주)", ""); if (HM.places[ks[i]] === unit && validPlace(k)) return k; }
+    return "";
+  }
+  function hmOpenUnit(unit, bound) {
+    var p = hmPlaceFor(unit, bound);
+    trackEv("homemap");
+    if (p) goPlace(p, "report");
+    else { LV.pick = unit; LV.pickFor = state.place; location.hash = "#livable"; }
+  }
+  function drawHomeMap() {
+    var box = document.getElementById("hmap");
+    if (!HM.geo || !HM.sc) {
+      if (HM.failed) { box.innerHTML = '<p class="empty">지도를 불러오지 못했어요. 아래 순위표로 볼 수 있어요.</p>'; return; }
+      loadHomeMap(function () { if (screen === "home") drawHomeMap(); });
+      return;
+    }
+    var C = HM.geo.cities[CITY.name];
+    if (!C) { box.innerHTML = '<p class="empty">이 도시 지도는 준비 중이에요.</p>'; return; }
+    if (HM.drawn !== CITY.name) {
+      box.innerHTML = '<svg viewBox="0 0 ' + C.w + " " + C.h + '" role="img" aria-label="' + esc(CITY.name) + ' 동네별 살기 좋은 동네 지수 지도">' + C.units.map(function (u, i) {
+        var s = HM.by[u.u], col = s ? hmColor(s.score) : "";
+        return '<path data-i="' + i + '" d="' + u.d + '"' + (col ? ' style="fill:' + col + '"' : ' class="nodata"') + "><title>" + esc(u.n + (u.u !== u.n ? " (" + u.u + ")" : "") + (s ? " · " + s.score + "점" : "")) + "</title></path>";
+      }).join("") + "</svg>";
+      HM.drawn = CITY.name;
+      // 도심(동 단위)은 읍·면보다 훨씬 작아서 휴대폰에서 누르기 어렵다 → 도심만 크게 보는 버튼
+      var core = [1e9, 1e9, -1e9, -1e9];
+      C.units.forEach(function (u) { if (/[읍면]$/.test(u.n)) return; var o = hmBox(u.d); core = [Math.min(core[0], o[0]), Math.min(core[1], o[1]), Math.max(core[2], o[2]), Math.max(core[3], o[3])]; });
+      var zb = document.getElementById("hmap-zoom"), sv = box.querySelector("svg");
+      zb.hidden = !(core[2] > core[0] && (core[2] - core[0]) < C.w * 0.7);
+      zb.setAttribute("aria-pressed", "false"); zb.textContent = "도심 크게 보기";
+      zb.onclick = function () {
+        var on = zb.getAttribute("aria-pressed") !== "true", m = 4;
+        sv.setAttribute("viewBox", on ? (core[0] - m) + " " + (core[1] - m) + " " + (core[2] - core[0] + 2 * m) + " " + (core[3] - core[1] + 2 * m) : "0 0 " + C.w + " " + C.h);
+        sv.classList.toggle("zoom", on);
+        zb.setAttribute("aria-pressed", String(on)); zb.textContent = on ? "전체 보기" : "도심 크게 보기";
+      };
+      box.querySelector("svg").addEventListener("click", function (e) {
+        var t = e.target.closest ? e.target.closest("path[data-i]") : null; if (!t) return;
+        HM.sel = C.units[+t.getAttribute("data-i")].n; hmPick();
+      });
+    }
+    hmPick();
+  }
+  // 고른 동네의 바깥 상자를 기준으로 가까운 이웃 동네(같은 단위는 하나로)를 찾는다
+  function hmBox(d) {
+    var n = d.match(/-?\d+(\.\d+)?/g).map(Number), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (var i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); }
+    return [x0, y0, x1, y1];
+  }
+  function hmPick() {
+    var el = document.getElementById("hmap-pick"), C = HM.geo && HM.geo.cities[CITY.name];
+    if (!C) return;
+    var svg = document.querySelector("#hmap svg");
+    if (svg) svg.querySelectorAll("path").forEach(function (p) { p.classList.remove("on"); p.classList.remove("nb"); });
+    var cur = C.units.filter(function (u) { return u.n === HM.sel; })[0];
+    if (!cur) { el.innerHTML = ""; return; }
+    if (!HM.box) HM.box = {};
+    var bx = function (u) { return HM.box[CITY.name + u.n] || (HM.box[CITY.name + u.n] = hmBox(u.d)); };
+    var b = bx(cur), pad = 2, seen = {}, nbs = [];
+    seen[cur.u] = 1;
+    C.units.forEach(function (u) {
+      var o = bx(u);
+      if (o[0] > b[2] + pad || o[2] < b[0] - pad || o[1] > b[3] + pad || o[3] < b[1] - pad) return;
+      if (seen[u.u]) return; seen[u.u] = 1;
+      nbs.push(u);
+    });
+    if (svg) C.units.forEach(function (u, i) {
+      var p = svg.querySelector('path[data-i="' + i + '"]'); if (!p) return;
+      if (u.u === cur.u) p.classList.add("on");
+    });
+    var s = HM.by[cur.u], rk = HM.rank[cur.u];
+    var grouped = cur.u !== cur.n;
+    el.innerHTML = '<div class="hp-top"><b>' + esc(cur.n) + ' <span class="meta" style="font-size:13px;font-weight:400;color:var(--ink-3)">' + esc(cur.gu) + (grouped ? " · " + esc(cur.u) + " 점수" : "") + "</span></b>" +
+      (s ? '<span class="hp-sc"><strong>' + s.score + "</strong>점 · " + esc(CITY.name) + " " + rk.n + "곳 중 " + rk.r + "위</span>" : '<span class="hp-sc">점수 없음</span>') + "</div>" +
+      (nbs.length ? '<p class="hp-nb">이웃 동네 ' + nbs.slice(0, 8).map(function (u) {
+        var t = HM.by[u.u]; return '<button type="button" data-nb="' + esc(u.n) + '">' + esc(u.u) + (t ? " " + t.score : "") + "</button>";
+      }).join("") + "</p>" : "") +
+      '<div class="hp-acts"><button type="button" id="hp-go">이 동네 어때?</button><button type="button" class="sub" id="hp-rank">순위표에서 보기</button></div>';
+    el.querySelectorAll("[data-nb]").forEach(function (x) { x.onclick = function () { HM.sel = x.getAttribute("data-nb"); hmPick(); }; });
+    document.getElementById("hp-go").onclick = function () { hmOpenUnit(cur.u, cur.n); };
+    document.getElementById("hp-rank").onclick = function () { openRank(cur.u); };
+  }
+
+  // ---------- 점수 순위표 (홈 위에 뜨는 창)
+  var RK = { sort: "score", gu: "", q: "" };
+  var RK_AX = ["생활 편의", "주거", "환경", "활력", "교통", "교육"];
+  function openRank(focus) {
+    trackEv("rankopen");
+    loadHomeMap(function () {
+      if (!HM.sc) { openSheet("rank", "점수 순위표", '<p class="empty">순위표를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'); return; }
+      var gus = []; HM.sc.units.forEach(function (u) { if (u.city === CITY.name && u.gu && gus.indexOf(u.gu) < 0) gus.push(u.gu); });
+      gus.sort(function (a, b) { return a.localeCompare(b, "ko"); });
+      if (RK.gu && gus.indexOf(RK.gu) < 0) RK.gu = "";
+      var html = '<p class="rk-note">살기 좋은 동네 지수는 생활 편의·주거·환경·활력·교통·교육 6개 분야를 합친 참고 점수예요. 취향과 생활 조건에 따라 맞는 동네는 달라요. <a href="#livable" id="rk-how">계산 방식 보기</a></p>' +
+        '<div class="rk-ctl"><select class="sel" id="rk-sort" aria-label="정렬 기준"><option value="score">종합 점수 순</option>' + RK_AX.map(function (a) { return '<option value="' + a + '">' + a + " 점수 순</option>"; }).join("") + '<option value="pop">인구 많은 순</option></select>' +
+        (gus.length > 1 ? '<select class="sel" id="rk-gu" aria-label="구"><option value="">' + esc(CITY.name) + " 전체</option>" + gus.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + "</option>"; }).join("") + "</select>" : "") +
+        '<input type="search" id="rk-q" placeholder="동네 이름" aria-label="동네 이름으로 찾기"></div>' +
+        '<table class="rk-table"><thead><tr><th class="num">순위</th><th>동네</th><th class="num" id="rk-col">점수</th><th class="num">인구</th></tr></thead><tbody id="rk-body"></tbody></table>' +
+        '<p class="rk-foot" id="rk-foot"></p>';
+      openSheet("rank", CITY.name + " 살기 좋은 동네 지수 순위", html);
+      var srt = document.getElementById("rk-sort"), gu = document.getElementById("rk-gu"), q = document.getElementById("rk-q");
+      srt.value = RK.sort; if (gu) gu.value = RK.gu; q.value = RK.q;
+      srt.onchange = function () { RK.sort = srt.value; trackEv("ranksort"); drawRankRows(); };
+      if (gu) gu.onchange = function () { RK.gu = gu.value; drawRankRows(); };
+      q.oninput = function () { RK.q = q.value.trim(); drawRankRows(); };
+      document.getElementById("rk-how").onclick = function () { closeSheet(); };
+      drawRankRows(focus);
+    });
+  }
+  function drawRankRows(focus) {
+    var body = document.getElementById("rk-body"); if (!body) return;
+    var key = RK.sort, val = function (u) { return key === "score" ? u.score : key === "pop" ? u.pop : (u.axes || {})[key]; };
+    var list = HM.sc.units.filter(function (u) { return u.city === CITY.name; });
+    var cityRank = {}; list.slice().sort(function (a, b) { return val(b) - val(a); }).forEach(function (u, i) { cityRank[u.name] = i + 1; });
+    if (RK.gu) list = list.filter(function (u) { return u.gu === RK.gu; });
+    if (RK.q) list = list.filter(function (u) { return u.name.indexOf(RK.q) >= 0 || Object.keys(HM.places || {}).some(function (k) { return HM.places[k] === u.name && k.indexOf(RK.q) >= 0; }); });
+    list.sort(function (a, b) { return val(b) - val(a); });
+    document.getElementById("rk-col").textContent = key === "score" ? "종합" : key === "pop" ? "종합" : key;
+    var showV = function (u) { return key === "pop" ? u.score : val(u); };
+    body.innerHTML = list.length ? list.map(function (u) {
+      var grouped = /\(일부\)|·/.test(u.name);
+      return '<tr data-u="' + esc(u.name) + '"' + (focus === u.name ? ' style="background:var(--accent-soft)"' : "") + '><td class="num">' + cityRank[u.name] + '</td><td class="nm"><b>' + esc(u.name) + "</b>" + (grouped ? '<span class="tag">묶음 단위</span>' : "") + "<small>" + esc(u.gu) + "</small></td>" +
+        '<td class="num">' + (showV(u) == null ? "–" : showV(u)) + '</td><td class="num">' + nf(u.pop) + "</td></tr>";
+    }).join("") : '<tr><td colspan="4" class="empty">맞는 동네가 없어요.</td></tr>';
+    var m = HM.sc.meta || {};
+    document.getElementById("rk-foot").textContent = "순위는 " + CITY.name + " " + HM.sc.units.filter(function (u) { return u.city === CITY.name; }).length + "곳 안에서 매겼어요. 인구는 법정동 주민등록 인구" + (m.asof ? " · 기준 " + m.asof : "") + ". 동네를 누르면 '이 동네 어때?'로 가요. 묶음 단위는 인구가 적은 동네를 이웃 동네와 합쳐 계산한 거예요.";
+    body.querySelectorAll("tr[data-u]").forEach(function (tr) {
+      tr.onclick = function () { var u = tr.getAttribute("data-u"); closeSheet(); trackEv("rankpick"); hmOpenUnit(u, ""); };
+    });
+    if (focus) { var f = body.querySelector('tr[data-u="' + focus.replace(/"/g, "") + '"]'); if (f && f.scrollIntoView) f.scrollIntoView({ block: "center" }); }
+  }
+  document.getElementById("rank-open").onclick = function () { openRank(); };
+  document.querySelectorAll(".qbtn").forEach(function (a) { a.addEventListener("click", function () { trackEv("homeq_" + a.getAttribute("data-q")); }); });
+  // ---------- 보는 동네 표시줄: 맨 위 동네 칸 대신, 화면마다 지금 보는 동네를 보여 주고 여기서 바꾼다
+  function drawPlacebar() {
+    ["grp-place", "map-place"].forEach(function (id) {
+      var el = document.getElementById(id); if (!el) return;
+      var all = state.place === "all";
+      el.innerHTML = '<span class="pb-l">보는 곳</span><button type="button" class="pb-pick" aria-haspopup="dialog">' + esc(placeLabel()) + ' <small>바꾸기</small></button>' +
+        (all || GU_LIST.indexOf(state.place) >= 0 ? "" : '<button type="button" class="pb-star" aria-pressed="' + (FAVP.indexOf(state.place) >= 0) + '">' + (FAVP.indexOf(state.place) >= 0 ? "★ 관심 동네" : "☆ 관심 동네로") + "</button>") +
+        (all ? "" : '<button type="button" class="pb-x" aria-label="' + esc(REGION) + ' 전체로 돌아가기">✕ ' + esc(REGION) + " 전체</button>");
+      el.querySelector(".pb-pick").onclick = function () { openPlacePicker(); };
+      var x = el.querySelector(".pb-x"); if (x) x.onclick = function () { state.place = "all"; changed(); };
+      var st = el.querySelector(".pb-star"); if (st) st.onclick = function () { toggleFavP(state.place); drawPlacebar(); };
+    });
+  }
+  function openPlacePicker() {
+    var other = CJ ? "cheongju" : "chungju", otherName = CJ ? "청주" : "충주";
+    var btn = function (v, t) { return '<button type="button" data-pp="' + esc(v) + '" aria-pressed="' + (state.place === v) + '">' + esc(t) + "</button>"; };
+    var html = '<div class="rk-ctl"><input type="search" id="pp-q" placeholder="동네 이름 (예: 오송읍, 율량동)" aria-label="동네 이름으로 찾기"></div>' +
+      '<div class="pp-list" id="pp-list"><div class="favbar inline">' + btn("all", REGION + " 전체") + (GU_LIST.length > 1 ? GU_LIST.map(function (g) { return btn(g, g + " 전체"); }).join("") : "") + "</div>" +
+      (FAVP.length ? '<p class="lfh4">관심 동네</p><div class="favbar inline">' + FAVP.map(function (p) { return btn(p, p); }).join("") + "</div>" : "") +
+      GU_LIST.map(function (g) { return (GU_LIST.length > 1 ? '<p class="lfh4">' + esc(g) + "</p>" : '<p class="lfh4">동네</p>') + '<div class="favbar inline">' + areasOf[g].map(function (a) { return btn(a, a); }).join("") + "</div>"; }).join("") + "</div>" +
+      '<p class="rk-foot"><button type="button" class="linkbtn" id="pp-city">' + otherName + " 동네 보기</button></p>";
+    openSheet("place", "어느 동네를 볼까요?", html);
+    var list = document.getElementById("pp-list");
+    list.querySelectorAll("[data-pp]").forEach(function (b) {
+      b.onclick = function () { var v = b.getAttribute("data-pp"); closeSheet(); if (state.place !== v) { state.place = v; changed(); } };
+    });
+    document.getElementById("pp-q").oninput = function () {
+      var q = this.value.trim();
+      list.querySelectorAll("[data-pp]").forEach(function (b) { b.hidden = !!q && b.textContent.indexOf(q) < 0; });
+      list.querySelectorAll(".lfh4").forEach(function (h) { h.hidden = !!q; });
+    };
+    document.getElementById("pp-city").onclick = function () {
+      try { localStorage.setItem("tn:city", other); } catch (e) {}
+      location.href = location.pathname + "?city=" + other + location.hash;
+    };
+  }
+  // 나한테 맞는 동네는?: 아직 준비 중이라 누르면 안내만 띄운다 (화면 이동 없음)
+  document.querySelectorAll('a[href="#fit"]').forEach(function (a) {
+    a.addEventListener("click", function (e) { e.preventDefault(); toast("나한테 맞는 동네 추천은 준비 중이에요"); });
+  });
+
+  // ---------- 이번 달 카드: 사람이 느는 곳 / 곧 완공이 몰린 곳 / 새 허가가 많은 곳 / 오래 멈춘 곳
+  var POPB = { data: null, loading: false };
+  function drawMonthly() {
+    var box = document.getElementById("mcards"), cards = [];
+    var dong = function (r) { return r.place.split(" ")[0]; };
+    // 1) 사람이 가장 빨리 느는 곳: 법정동 주민등록 인구, 처음 달 → 최근 달 (인구 1,000명 이상)
+    if (!POPB.data && !POPB.loading) {
+      POPB.loading = true;
+      fetch("bjdong-population.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { POPB.data = d || { units: {} }; if (screen === "home") drawMonthly(); }).catch(function () { POPB.data = { units: {} }; });
+    }
+    if (POPB.data && POPB.data.units) {
+      var d = POPB.data, best = null;
+      Object.keys(d.units).forEach(function (k) {
+        var u = d.units[k]; if (u.city !== CITY.name || !u.hist) return;
+        var a = u.hist[d.hist_from], b = u.hist[d.ym]; if (!a || !b || b < 1000) return;
+        var g = b - a; if (!best || g > best.g) best = { n: k.split(":")[1], g: g, a: a, b: b };
+      });
+      if (best && best.g > 0) cards.push({ k: "up", t: "사람이 가장 빨리 느는 곳", n: best.n, s: "4년 동안 " + nf(best.g) + "명 늘었어요 (" + nf(best.a) + " → " + nf(best.b) + "명)", go: "popu" });
+    }
+    // 2) 곧 완공이 몰린 곳: 착공한 새 건물 중 가까운 두 분기 안에 사용승인이 예상되는 곳 (추정)
+    var qs = {}, sup = {};
+    rows.forEach(function (r) {
+      if (!(NEW[r.gb] && r.known && r.stcns && !r.apr && !r.stall)) return;
+      var k = forecast(r).bucket; if (k === "soon" || k === "late") return;
+      qs[k] = 1; (sup[k] = sup[k] || {})[dong(r)] = (sup[k][dong(r)] || 0) + 1;
+    });
+    var qk = Object.keys(qs).sort().slice(0, 2), sc = {};
+    qk.forEach(function (q) { Object.keys(sup[q]).forEach(function (p) { sc[p] = (sc[p] || 0) + sup[q][p]; }); });
+    var sTop = Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a]; })[0];
+    if (sTop) cards.push({ k: "done", t: "곧 완공이 몰린 곳", n: sTop, s: qLabel(qk[0]) + (qk[1] ? "~" + qLabel(qk[1]).replace(qk[0].slice(0, 4) + "년 ", "") : "") + " 완공 예상 " + nf(sc[sTop]) + "곳 (추정)", go: "supply" });
+    // 3) 새 허가가 많은 곳: 자료가 다 들어온 가장 최근 한 달
+    var pc = {};
+    rows.forEach(function (r) { if (r.known && r.pms && r.pms.slice(0, 7) === BM) pc[dong(r)] = (pc[dong(r)] || 0) + 1; });
+    var pTop = Object.keys(pc).sort(function (a, b) { return pc[b] - pc[a]; })[0];
+    if (pTop) cards.push({ k: "new", t: "새 허가가 많은 곳", n: pTop, s: monthName(BM) + " 신규 허가 " + nf(pc[pTop]) + "건", go: "map" });
+    // 4) 오래 멈춘 곳이 많은 곳: 장기 미진행 (기준일 현재)
+    var stc = {};
+    rows.forEach(function (r) { if (r.stall) stc[dong(r)] = (stc[dong(r)] || 0) + 1; });
+    var tTop = Object.keys(stc).sort(function (a, b) { return stc[b] - stc[a]; })[0];
+    if (tTop) cards.push({ k: "stop", t: "오래 멈춘 곳이 많은 곳", n: tTop, s: "장기 미진행 " + nf(stc[tTop]) + "건 (기준일 현재)", go: "stall" });
+    box.innerHTML = cards.map(function (c, i) {
+      return '<button type="button" class="mcard k-' + c.k + '" data-i="' + i + '"><small>' + c.t + "</small><b>" + esc(c.n) + "</b><span>" + c.s + "</span></button>";
+    }).join("") || '<p class="empty">이번 달 자료를 준비하고 있어요.</p>';
+    box.querySelectorAll(".mcard").forEach(function (b) {
+      b.onclick = function () { var c = cards[+b.getAttribute("data-i")]; trackEv("monthly"); if (validPlace(c.n)) goPlace(c.n, c.go); else location.hash = "#" + c.go; };
+    });
+    document.getElementById("mon-meta").textContent = "기준 " + monthName(BM) + " 자료";
+    document.getElementById("mon-note").textContent = "완공 시기는 비슷한 건물의 공사 기간으로 낸 추정이에요. 카드를 누르면 그 동네 자료로 가요.";
   }
 
   // ---------- 월간 브리핑: 자료에 다 들어온 가장 최근 한 달을 전달·작년 같은 달과 비교한다
@@ -2934,8 +3290,8 @@ button.nrow:hover .nk { color: var(--accent); }
       b.setAttribute("aria-selected", String(k === sub));
       b.hidden = b.getAttribute("data-grp") !== grp;
     });
-    document.querySelector("#scr-analysis .subtabs").hidden = grp === "none";
-    document.getElementById("qlink").innerHTML = grp === "none" ? '<a href="#analysis">← 지역 분석으로</a>' : '<a href="#quality">자료 상태 보기</a> · 공공데이터에 빈칸이 얼마나 있는지 그대로 보여줍니다.';
+    document.getElementById("grp-head").innerHTML = "<h1>" + GRP_T[grp] + "</h1><p>" + (GRP_D[grp] || "") + "</p>";
+    document.getElementById("qlink").innerHTML = grp === "analysis" ? "" : '<a href="#quality">자료 상태 보기</a> · 공공데이터에 빈칸이 얼마나 있는지 그대로 보여줍니다.';
     drawNext();
     if (sub === "stats") drawStats(); else if (sub === "flow") drawFlow(); else if (sub === "compare") drawCompare(); else if (sub === "trade") drawTrade(); else if (sub === "quality") drawQuality(); else if (sub === "aging") drawAging(); else if (sub === "near") { drawNear(); drawLife(); } else if (sub === "livable") drawLivable(); else if (sub === "popu") drawPopu(); else if (sub === "supply") drawSupply(); else if (sub === "report") drawReport(); else drawStall();
   }
@@ -3453,7 +3809,7 @@ button.nrow:hover .nk { color: var(--accent); }
         (cur.cats ? '<p class="lfh4">분야별로 보면</p><div class="fbars" id="lf-cats"></div>' : "") +
         '<p class="lfh4">시설별로 보면</p><p class="card-desc" style="margin:0 0 6px">막대는 그 시설만 따로 본 점수예요. 흔한 시설은 면적당·인구당 개수, 드문 시설은 동네 대표 지점에서 가장 가까운 곳까지 직선거리로 봐요.</p><div class="fbars" id="lf-kinds"></div></article>';
     } else {
-      html += '<article class="card"><p class="result" style="margin:0">' + (isGu ? esc(p) + " 동네들의 점수예요. " : "") + "맨 위에서 동네를 고르거나, 아래 순위에서 동네를 누르면 시설별 점수가 나와요.</p></article>";
+      html += '<article class="card"><p class="result" style="margin:0">' + (isGu ? esc(p) + " 동네들의 점수예요. " : "") + "위에서 동네를 고르거나, 아래 순위에서 동네를 누르면 시설별 점수가 나와요.</p></article>";
     }
     html += '<article class="card"><div class="card-head"><h3>' + (LF.city ? LF.city + " 동네 순위" : (isGu ? esc(p) + " 동네 순위" : "청주·충주 동네 순위")) + '</h3><span class="meta">' + nf(scope.length) + "곳</span></div>" +
       '<p class="card-desc unitline">' + unitNote() + " " + unitToggle() + "</p>" +
@@ -3597,7 +3953,7 @@ button.nrow:hover .nk { color: var(--accent); }
         '<p class="lfh4">분야별로 보면</p><div class="fbars" id="lv-axes"></div>' +
         '<p class="lfh4">항목별로 보면</p><p class="card-desc" style="margin:0 0 6px">막대는 그 항목만 따로 본 ' + N + '곳 안 점수예요. 옆 숫자는 실제 값이에요.</p><div class="fbars" id="lv-items"></div></article>';
     } else {
-      html += '<article class="card"><p class="result" style="margin:0">' + (isGu ? esc(p) + " 동네들의 점수예요. " : "") + "맨 위에서 동네를 고르거나, 아래 순위에서 동네를 누르면 분야별 점수가 나와요.</p></article>";
+      html += '<article class="card"><p class="result" style="margin:0">' + (isGu ? esc(p) + " 동네들의 점수예요. " : "") + "위에서 동네를 고르거나, 아래 순위에서 동네를 누르면 분야별 점수가 나와요.</p></article>";
     }
     var tabs = [["", "전체 " + N + "곳"], ["청주", "청주만"], ["충주", "충주만"]];
     html += '<article class="card"><div class="card-head"><h3>' + (LV.city ? LV.city + " 동네 순위" : (isGu ? esc(p) + " 동네 순위" : "청주·충주 동네 순위")) + '</h3><span class="meta">' + nf(scope.length) + "곳</span></div>" +
@@ -4264,8 +4620,12 @@ button.nrow:hover .nk { color: var(--accent); }
   function drawReport() {
     var box = document.getElementById("rp-body"), p = state.place;
     if (p === "all") {
-      box.innerHTML = '<article class="card"><h3 style="margin:0 0 8px">어느 동네를 볼까요?</h3><p class="result" style="margin:0 0 12px">맨 위에서 동네를 고르면, 개발·공급·실거래·노후도·생활권을 한 화면에 모아 보여드려요.</p>' +
-        (FAVP.length ? '<div class="favbar inline">' + FAVP.map(function (x) { return '<button type="button" data-go="report" data-p="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" : "") + "</article>";
+      box.innerHTML = '<article class="card"><h3 style="margin:0 0 8px">어느 동네를 볼까요?</h3><p class="result" style="margin:0 0 12px">아래에서 동네를 고르면, 개발·공급·실거래·노후도·생활권을 한 화면에 모아 보여드려요.</p>' +
+        (FAVP.length ? '<p class="lfh4">관심 동네</p><div class="favbar inline">' + FAVP.map(function (x) { return '<button type="button" data-go="report" data-p="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" : "") +
+        // 구 → 동네 순서로 바로 고르기 (구가 없는 도시는 동네 목록만)
+        GU_LIST.map(function (g) {
+          return (GU_LIST.length > 1 ? '<p class="lfh4">' + esc(g) + "</p>" : "") + '<div class="favbar inline pickdong">' + areasOf[g].map(function (x) { return '<button type="button" data-go="report" data-p="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>";
+        }).join("") + "</article>";
       bindGo(box); return;
     }
     needExtra(function () { if (screen === "analysis" && sub === "report") drawReport(); });
@@ -4283,7 +4643,7 @@ button.nrow:hover .nk { color: var(--accent); }
         (o.big.length ? '<div class="group">' + o.big.map(function (r) { return itemHtml(r, md(r.pms)); }).join("") + "</div>" : '<p class="result">이 기간에 규모가 기록된 새 건물 허가는 없어요.</p>') +
         more("map", "개발지도에서 보기") + "</article>" +
       // 공급 전망
-      '<article class="card"><div class="card-head"><h3>공급 전망</h3><span class="badge est">추정</span></div>' +
+      '<article class="card"><div class="card-head"><h3>곧 들어서는 곳</h3><span class="badge est">추정</span></div>' +
         '<div class="rstats">' + stat(nf(o.building) + "곳", "공사 중인 새 건물") + stat(o.nextQ ? nf(o.bq[o.nextQ]) + "곳" : "–", o.nextQ ? qLabel(o.nextQ) + " 완공 예상" : "다음 분기 완공 예상") + stat(nf(o.stall) + "곳", "장기 미진행") + "</div>" +
         more("supply", "완공 예상 보기") + more("stall", "장기 미진행 보기") + "</article>" +
       // 용도
@@ -4527,7 +4887,7 @@ button.nrow:hover .nk { color: var(--accent); }
   function drawAsk() {
     document.getElementById("ask-asof").textContent = "자료 기준일 " + dot(END);
     if (!AG.data && !AG.loading) loadAging(function () {});
-    document.getElementById("chat-chips-h").textContent = "질문 버튼 · " + placeLabel() + " 기준 (맨 위에서 동네를 바꿀 수 있어요)";
+    document.getElementById("chat-chips-h").textContent = "질문 버튼 · " + placeLabel() + " 기준";
     var box = document.getElementById("chat-chips"); box.innerHTML = "";
     CHIPS.forEach(function (c) {
       var b = document.createElement("button");
@@ -4577,11 +4937,17 @@ button.nrow:hover .nk { color: var(--accent); }
 
   // ---------- 화면 전환: 주소(#home #map #supply #analysis #stall #p=번호)가 화면을 정한다. 뒤로 가기도 그대로 된다.
   var screen = "";
-  var TITLES = { home: "우리동네 터놓고", map: "개발지도", analysis: "지역 분석", ask: "AI 질문" };
-  // 공급 전망·지역 분석·동네 진단은 한 화면(scr-analysis)을 나눠 쓰고, 묶음마다 보이는 탭이 다르다
-  var GRP = { report: "town", flow: "outlook", supply: "outlook", stall: "outlook", stats: "analysis", compare: "analysis", trade: "analysis", popu: "analysis", aging: "town", near: "town", life: "town", livable: "town", quality: "none" };
-  var GRP_T = { outlook: "공급 전망", analysis: "지역 분석", town: "동네 진단", none: "자료 상태" };
-  var GRP_LAST = { outlook: "flow", analysis: "stats", town: "report" };
+  var TITLES = { home: "우리동네 터놓고", map: "개발지도", analysis: "자료실", ask: "AI 질문" };
+  // 이 동네 어때?·어디가 변하는 동네?·자료실은 한 화면(scr-analysis)을 나눠 쓰고, 묶음마다 보이는 탭이 다르다
+  var GRP = { report: "town", flow: "outlook", supply: "outlook", stall: "outlook", stats: "analysis", compare: "analysis", trade: "town", popu: "town", aging: "town", near: "town", life: "town", livable: "town", quality: "analysis" };
+  var GRP_T = { outlook: "어디가 변하는 동네?", analysis: "자료실", town: "이 동네 어때?" };
+  // 메뉴 묶음마다 화면 맨 위에 붙는 제목과 한 줄 설명
+  var GRP_D = {
+    town: "동네를 고르면, 점수·인구·생활권·실거래를 그 동네 기준으로 보여 줘요.",
+    outlook: "허가·착공·사용승인 기록으로 곧 들어서는 곳과 오래 멈춰 있는 곳을 추정해요. 위치는 <a href=\"#map\">개발지도</a>에서 볼 수 있어요.",
+    analysis: "가공하지 않은 원자료를 그대로 보여 줘요."
+  };
+  var GRP_LAST = { outlook: "supply", analysis: "stats", town: "report" };
   var grp = "analysis";
   function route() {
     var h = location.hash.slice(1), m = /^p=(.+)$/.exec(h), target = h, sharedItem = null;
@@ -4595,6 +4961,10 @@ button.nrow:hover .nk { color: var(--accent); }
       if (validPlace(want) && want !== state.place) { state.place = want; changed(); }
     }
     if (target === "life") target = "near";
+    // 새 메뉴 이름으로 들어와도 같은 화면 (예전 주소 #outlook #analysis #town도 그대로 동작)
+    if (target === "change") target = "outlook";
+    if (target === "data") target = "analysis";
+    if (target === "fit") { target = "home"; setTimeout(function () { toast("나한테 맞는 동네 추천은 준비 중이에요"); }, 300); try { history.replaceState(null, "", location.pathname + location.search + "#home"); } catch (e) {} }
     if (GRP[target]) { sub = target; grp = GRP[target]; if (GRP_LAST[grp]) GRP_LAST[grp] = sub; target = "analysis"; }
     else if (GRP_LAST[target]) { grp = target; sub = GRP_LAST[grp]; target = "analysis"; }
     if (!TITLES[target]) target = "home";
@@ -4622,6 +4992,7 @@ button.nrow:hover .nk { color: var(--accent); }
     }
     if (screen === "analysis") drawAnalysis();
     if (screen === "ask") drawAsk();
+    drawPlacebar();
     syncHash();
   }
   function validPlace(p) { return p === "all" || GU_LIST.indexOf(p) >= 0 || areas.indexOf(p) >= 0; }
@@ -4663,7 +5034,7 @@ button.nrow:hover .nk { color: var(--accent); }
   function changed() {
     state.shown = 40; state.openM = null; state.shownS = 40;
     remember(); R = range();
-    drawPlace(); drawPeriods(); filterSummary();
+    drawPlace(); drawPeriods(); filterSummary(); drawPlacebar();
     M.dirty = true;
     if (screen === "home") drawHome();
     if (screen === "map") { drawStagebar(); drawList(); drawMap(); }
