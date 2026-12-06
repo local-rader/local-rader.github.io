@@ -136,7 +136,7 @@ export default {
           method: "POST",
           headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
           body: JSON.stringify({
-            model: env.MODEL || "claude-haiku-5-5", max_tokens: 2000, system: SYSTEM, messages: msgs,
+            model: env.MODEL || "claude-haiku-5-5", max_tokens: 8000, system: SYSTEM, messages: msgs,
             ...(useWeb ? { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 2,
               user_location: { type: "approximate", region: "Chungcheongbuk-do", city: city === "chungju" ? "Chungju" : "Cheongju", country: "KR", timezone: "Asia/Seoul" } }] } : {}),
           }),
