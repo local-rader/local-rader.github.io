@@ -194,6 +194,16 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .bottomnav a svg { width: 23px; height: 23px; }
 .bottomnav a[aria-current="page"] { color: var(--brand); font-weight: 700; }
+/* 휴대폰·패드: 아래 메뉴 바를 보이고, 기능 화면의 AI 질문 칸은 메뉴 바 바로 위에 고정 */
+@media (max-width: 959px), (pointer: coarse) {
+  :root { --nav-h: 60px; }
+  .bottomnav { display: block; }
+  body[data-screen="analysis"] #scr-analysis { padding-bottom: 150px; }
+  body[data-screen="analysis"] .grp-ai {
+    position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); z-index: 26;
+    margin: 0; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--rule); box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.06);
+  }
+}
 
 /* ---------- 공통: 입력과 버튼 */
 .sel {
