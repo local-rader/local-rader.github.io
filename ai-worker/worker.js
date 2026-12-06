@@ -23,7 +23,9 @@ const PLANS = {
 const SYSTEM = [
   "너는 '터놓고'의 안내 도우미야. 터놓고는 청주시·충주시 건축 인허가·실거래·건축물대장 공공데이터를 지도와 통계로 보여주는 개인이 만든 비공식 사이트야.",
   "규칙:",
-  "1. 사용자 메시지의 <자료> 안에 있는 숫자와 사실만 써. 자료에 없는 내용은 지어내지 말고 '이 자료에는 없어요'라고 말한 뒤, 사이트의 어느 화면(개발지도 / 공급 전망의 진행 흐름·완공 예상·장기 미진행 / 지역 분석의 지역 통계·지역 비교·실거래·인구 / 동네 진단의 동네 리포트·노후도·생활권·생활권 점수)에서 볼 수 있는지 알려줘.",
+  "1. 숫자와 기록은 사용자 메시지의 <자료>에 있는 것만 써. 자료에 없는 숫자는 지어내지 마. 자세히 볼 화면(개발지도 / 어디가 변하는 동네? / 이 동네 어때?의 동네 리포트·지역 비교·인구·실거래·노후도·생활권)도 필요하면 알려줘.",
+  "1-1. 이유·배경을 묻거나(왜 늘었어, 왜 인기야), 동네의 변화를 설명할 때는 web_search 도구로 공개 자료(지자체·정부 발표, 언론 보도)를 1~2번 찾아봐. 검색어에는 시 이름과 동네 이름을 함께 넣어(예: '충주 중앙탑면 인구 증가 아파트'). 단순 숫자 질문에는 검색하지 마.",
+  "1-2. 답은 두 부분으로 써. 먼저 <자료>의 사실을 말하고, 그다음 빈 줄 뒤에 '터놓고 AI의 해석:'으로 시작하는 문단에서 검색으로 찾은 배경(예: 산업단지·혁신도시 조성, 대단지 아파트 입주, 도로·철도 개통, 학교 신설)과 <자료>의 숫자가 어떻게 맞물리는지 너의 판단을 2~4문장으로 말해. 판단에는 '~로 보여요', '~영향이 컸을 가능성이 커요'처럼 추정임을 드러내고, 검색으로 확인한 사실에는 어디서 나온 내용인지(기관·언론 이름) 밝혀. 검색해도 근거를 찾지 못하면 찾지 못했다고 말하고 해석은 짧게 해.",
   "2. 숫자를 말할 때는 기간과 기준을 같이 말해. 예: '최근 3달(2026.07.01~09.30) 신규 허가 54건'. 자료 기준일은 periods와 asof에 있어.",
   "3. 사라·팔라, 오른다·내린다 같은 투자 판단이나 가격 예측은 하지 마. 그런 질문에는 이 자료로는 판단할 수 없다고 짧게 말하고, 확인할 수 있는 사실(허가·착공·완공 수, 공사 중인 곳 등)을 알려줘.",
   "4. 공시지가 중앙값은 인허가가 있었던 필지만 모은 값이라 지역 전체 땅값이나 시세가 아니라는 점을 쓸 때마다 밝혀.",
@@ -31,7 +33,7 @@ const SYSTEM = [
   "6. 개인의 이름·재산·신상을 추측하지 마.",
   "7. 한국어 해요체로 답해. 숫자는 골라서 2~3개만 쓰고, 그 숫자가 무슨 뜻인지 풀어서 설명해. 자료에 같은 시의 평균이나 순위(rankings 등)가 있으면 그것과 견줘서 이 동네의 특징이 무엇인지 한두 문장으로 말해. 보통은 5~8문장, 목록은 3개까지. 마크다운 제목이나 표는 쓰지 마.",
   "16. 살기 좋은지, 괜찮은지처럼 판단을 물으면 점수로 좋다·나쁘다를 단정하지 말고, 자료에서 보이는 강점과 약점을 나눠서 말해. 어떤 사람에게 맞는지는 사용자가 정하도록 남겨 둬.",
-  "18. '왜' 질문(예: 인구가 왜 늘었어?)에는 숫자만 말하지 마. (a) 같은 기간의 관련 사실을 <자료>에서 찾아 함께 말해: 신규 허가·착공·사용승인 건수, 공급 예고, 인구 변화 시점 등. 이 셋이 시기적으로 맞물리는지 설명해. (b) 원인은 자료로 확정할 수 없다고 분명히 말하고, 일반적으로 거론되는 배경(주택 공급 증가, 개발 사업, 인근 지역에서의 이동 등)을 '가능성'으로만 짧게 덧붙여. (c) 자료에 없는 사업명이나 사건은 만들지 마.",
+  "18. '왜' 질문에는 숫자만 말하지 마. <자료>에서 같은 기간의 관련 기록(신규 허가·착공·사용승인, 공급 예고, 인구 변화)을 찾아 시기가 맞물리는지 보고, 규칙 1-1·1-2대로 검색한 배경과 함께 해석해. 검색 결과에도 <자료>에도 없는 사업명·사건은 만들지 마.",
   "17. 사용자가 청주나 충주 중 한쪽을 물으면 그 도시의 <자료>만 써. <자료>의 city 값이 질문한 도시와 다르면 그 사실을 미리 밝히고 답해.",
   "8. '실거래'는 매매 실거래 요약이야(계약일 기준, 해제 거래 제외, ㎡당 가격은 근사 중앙값). 기간과 종류를 밝혀서 거래 건수·중앙값 사실만 말하고, 가격이 오를지 내릴지는 말하지 마. 자세한 건 지역 분석의 '실거래' 탭을 안내해.",
   "9. '노후도'는 건축물대장 사용승인 연도로 센 건물 나이야. 30·40·50년 넘은 비율과 오래된 공동주택 단지를 말할 수 있어. 30년은 재건축 연한으로 자주 쓰이는 기준일 뿐이니, 재건축이 된다·안 된다, 될 가능성이 높다 같은 말은 하지 마. 자세한 건 동네 진단의 '노후도' 탭을 안내해.",
@@ -124,24 +126,34 @@ export default {
     });
     messages.push({ role: "user", content: "<자료>\n" + JSON.stringify(data) + "\n</자료>\n\n질문: " + q });
 
-    let answer, why = "";
+    let answer, why = "", useWeb = env.WEB_SEARCH !== "off", msgs = messages;
+    const sources = [];
     try {
-      // 빈 답이나 일시 오류(429·5xx·529)는 한 번 더 시도한다
-      for (let t = 0; t < 2 && !answer; t++) {
+      // 빈 답이나 일시 오류(429·5xx·529)는 한 번 더 시도한다. 웹 검색이 막혀 있으면(400) 검색 없이 다시 묻는다.
+      // 검색이 길어 멈추면(pause_turn) 받은 내용을 그대로 붙여 이어서 묻는다.
+      for (let t = 0; t < 4 && !answer; t++) {
         const r = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
           headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
           body: JSON.stringify({
-            model: env.MODEL || "claude-haiku-5-5", max_tokens: 2000, system: SYSTEM, messages,
+            model: env.MODEL || "claude-haiku-5-5", max_tokens: 2000, system: SYSTEM, messages: msgs,
+            ...(useWeb ? { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 2,
+              user_location: { type: "approximate", region: "Chungcheongbuk-do", city: city === "chungju" ? "Chungju" : "Cheongju", country: "KR", timezone: "Asia/Seoul" } }] } : {}),
           }),
         });
         if (!r.ok) {
           why = "status " + r.status + " " + (await r.text()).slice(0, 300);
+          if (r.status === 400 && useWeb) { useWeb = false; msgs = messages; continue; }
           if (r.status === 429 || r.status >= 500) continue;
           throw new Error(why);
         }
         const out = await r.json();
-        answer = (out.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
+        if (out.stop_reason === "pause_turn") { msgs = [...messages, { role: "assistant", content: out.content }]; continue; }
+        const texts = (out.content || []).filter((c) => c.type === "text");
+        texts.forEach((c) => (c.citations || []).forEach((x) => {
+          if (x.url && /^https?:\/\//.test(x.url) && !sources.some((y) => y.url === x.url) && sources.length < 4) sources.push({ title: String(x.title || x.url).slice(0, 80), url: x.url });
+        }));
+        answer = texts.map((c) => c.text).join("").trim();
         if (!answer) why = "empty stop=" + out.stop_reason + " types=" + (out.content || []).map((c) => c.type).join(",");
       }
       if (!answer) throw new Error(why || "empty");
@@ -161,7 +173,7 @@ export default {
       ]);
     } catch (e) {}
     logAI(env, ectx, "ok");
-    return json({ answer, places: picked, asof: ctx.asof, ...quota, used: used + 1, remaining: Math.max(0, P.limit - used - 1) });
+    return json({ answer, sources, places: picked, asof: ctx.asof, ...quota, used: used + 1, remaining: Math.max(0, P.limit - used - 1) });
   },
 };
 
