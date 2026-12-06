@@ -126,17 +126,25 @@ export default {
 
     let answer, why = "";
     try {
-      const r = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({
-          model: env.MODEL || "claude-haiku-5-5", max_tokens: 2000, system: SYSTEM, messages,
-        }),
-      });
-      if (!r.ok) { why = "status " + r.status + " " + (await r.text()).slice(0, 300); throw new Error(why); }
-      const out = await r.json();
-      answer = (out.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
-      if (!answer) throw new Error("empty stop=" + out.stop_reason + " types=" + (out.content || []).map((c) => c.type).join(",") + " " + JSON.stringify(out.stop_details || out.usage || {}).slice(0, 200));
+      // 빈 답이나 일시 오류(429·5xx·529)는 한 번 더 시도한다
+      for (let t = 0; t < 2 && !answer; t++) {
+        const r = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+          body: JSON.stringify({
+            model: env.MODEL || "claude-haiku-5-5", max_tokens: 2000, system: SYSTEM, messages,
+          }),
+        });
+        if (!r.ok) {
+          why = "status " + r.status + " " + (await r.text()).slice(0, 300);
+          if (r.status === 429 || r.status >= 500) continue;
+          throw new Error(why);
+        }
+        const out = await r.json();
+        answer = (out.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
+        if (!answer) why = "empty stop=" + out.stop_reason + " types=" + (out.content || []).map((c) => c.type).join(",");
+      }
+      if (!answer) throw new Error(why || "empty");
     } catch (e) {
       if (!why) why = String(e && e.message || e).slice(0, 300);
       console.log("ai fail:", why);
