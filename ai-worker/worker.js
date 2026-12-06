@@ -124,7 +124,7 @@ export default {
     });
     messages.push({ role: "user", content: "<자료>\n" + JSON.stringify(data) + "\n</자료>\n\n질문: " + q });
 
-    let answer;
+    let answer, why = "";
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
@@ -133,13 +133,15 @@ export default {
           model: env.MODEL || "claude-haiku-5-5", max_tokens: 2000, system: SYSTEM, messages,
         }),
       });
-      if (!r.ok) throw new Error("status " + r.status);
+      if (!r.ok) { why = "status " + r.status + " " + (await r.text()).slice(0, 300); throw new Error(why); }
       const out = await r.json();
       answer = (out.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
       if (!answer) throw new Error("empty");
     } catch (e) {
+      if (!why) why = String(e && e.message || e).slice(0, 300);
+      console.log("ai fail:", why);
       logAI(env, ectx, "fail");
-      return json({ error: "ai", message: "AI가 지금 답하지 못했어요. 횟수는 줄지 않았어요. 잠시 뒤 다시 시도해 주세요.", ...quota }, 502);
+      return json({ error: "ai", message: "AI가 지금 답하지 못했어요. 횟수는 줄지 않았어요. 잠시 뒤 다시 시도해 주세요.", detail: why, ...quota }, 502);
     }
 
     // ---- 답을 받은 경우에만 횟수를 센다 (저장이 잠깐 실패해도 답은 돌려준다)
