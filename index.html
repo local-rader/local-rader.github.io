@@ -862,6 +862,8 @@ button.nrow:hover .nk { color: var(--accent); }
 .grp-ai button { flex: none; border: 0; border-radius: var(--r-ctl); background: var(--navy); color: #fff; padding: 0 14px; font-size: 14.5px; font-weight: 500; cursor: pointer; min-height: 44px; }
 .grp-ex { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .grp-ex:empty { display: none; }
+.sitenav { display: flex; justify-content: center; gap: 18px; padding: 22px 16px 96px; font-size: 14px; border-top: 1px solid var(--rule); margin-top: 24px; }
+.sitenav a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
 .grp-chip { border: 1px solid var(--rule-2); background: var(--surface); border-radius: var(--r-pill); padding: 4px 11px; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; }
 .grp-head:empty { display: none; }
 .grp-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
@@ -1433,6 +1435,10 @@ button.nrow:hover .nk { color: var(--accent); }
 
 <button type="button" class="totop" id="totop" hidden>↑ 위로</button>
 
+<footer class="sitenav" aria-label="더 보기">
+    <a href="#map">개발지도</a>
+    <a href="#analysis">자료실</a>
+  </footer>
 <nav class="bottomnav" aria-label="메뉴">
   <div class="wrap">
     <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg><span>홈</span></a>
