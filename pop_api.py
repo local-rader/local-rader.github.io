@@ -93,9 +93,20 @@ def month(ym, reg=None):
                 k = f"{gu}|{nm}"
                 rows[cd] = [names.get(k.replace("·", ""), k), int(it.get("totNmprCnt") or 0), 0]
             # 세대수: 통·반 단위(lv4)는 법정동 코드로만 조회된다 → 법정동마다 받아 행정동 코드로 더함 (같은 통·반은 한 번만)
-            seen = set()
-            bj = sorted({str(it.get("stdgCd")) for it in call("stdgPpltnHhStus/selectStdgPpltnHhStus", "stdgCd", sg, ym, 3, reg)
-                         if re.fullmatch(r"\d{10}", str(it.get("stdgCd") or ""))})
+            # 읍·면의 리(코드 끝 두 자리가 00이 아님)는 행정동(읍·면) 하나에만 속해 lv3 값을 그대로 더하고,
+            # 여러 행정동으로 나뉠 수 있는 동 지역 법정동만 lv4(통·반)로 받아 행정동 코드별로 더한다 (호출 수를 줄임)
+            seen, bj, t0 = set(), [], time.time()
+            for it in call("stdgPpltnHhStus/selectStdgPpltnHhStus", "stdgCd", sg, ym, 3, reg):
+                b = str(it.get("stdgCd") or "")
+                if not re.fullmatch(r"\d{10}", b):
+                    continue
+                if b.endswith("00"):
+                    if b[5:7] < "25":          # 동 (읍·면 자체 줄은 리 줄과 겹쳐 건너뜀)
+                        bj.append(b)
+                elif b[:8] + "00" in rows:      # 리 → 그 읍·면 행정동
+                    rows[b[:8] + "00"][2] += int(it.get("hhCnt") or 0)
+                else:
+                    bj.append(b)
             for b in bj:
                 for it in call("stdgPpltnHhStus/selectStdgPpltnHhStus", "stdgCd", b, ym, 4, reg):
                     cd = str(it.get("admmCd") or "")
@@ -103,6 +114,7 @@ def month(ym, reg=None):
                     if cd in rows and k not in seen:
                         seen.add(k)
                         rows[cd][2] += int(it.get("hhCnt") or 0)
+            print(f"  {sg} {ym}: 동 지역 법정동 {len(bj)}곳 통·반 조회 ({int(time.time() - t0)}초)", flush=True)
         if not rows or sum(v[1] for v in rows.values()) <= 0:
             return None
         out[city] = rows
