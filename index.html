@@ -3265,7 +3265,20 @@ button.nrow:hover .nk { color: var(--accent); }
     s.onerror = function () { RT.loading = false; RT.failed = true; cb(); };
     document.head.appendChild(s);
   }
+  // 아파트 단지 좌표·가까운 초등학교 (apt_points.py → apts.json)
+  var APTS = null, aptsLoading = false;
+  function loadApts() {
+    if (APTS || aptsLoading) return;
+    aptsLoading = true;
+    fetch(CITY.dir + "apts.json").then(function (r) { return r.ok ? r.json() : { apts: {} }; }).catch(function () { return { apts: {} }; })
+      .then(function (j) { APTS = j.apts || {}; aptsLoading = false; if (sub === "trade") drawTrade(); });
+  }
+  function aptSchool(key, nm) {
+    var a = APTS && nm && APTS[key + "|" + nm];
+    return a && a[2] ? a[2].replace(/등학교$/, "") + " " + (a[3] >= 1000 ? (Math.round(a[3] / 100) / 10) + "km" : Math.round(a[3] / 10) * 10 + "m") : "";
+  }
   function drawMode() {
+    loadApts();
     document.querySelectorAll("#tr-mode [data-tm]").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-tm") === TR.mode));
       b.onclick = function () { TR.mode = b.getAttribute("data-tm"); try { localStorage.setItem("dr:tm", TR.mode); } catch (e) {} if (TR.mode === "rent") trackEv("traderent"); drawTrade(); };
@@ -3328,7 +3341,7 @@ button.nrow:hover .nk { color: var(--accent); }
       h += '<div class="tlist">' + rows.map(function (r) {
         var key = places[r[1]], place = key.slice(key.indexOf("|") + 1), nm = names[r[6]], ex = extras[r[9]];
         var sub2 = [place, r[5] > 0 ? nf(r[5]) + "㎡" + (housing ? " (" + nf(Math.round(r[5] / 3.3058 * 10) / 10) + "평)" : "") : "",
-          r[7] ? r[7] + "층" : "", r[8] ? r[8] + "년 지음" : "", nm && ex ? ex : ""].filter(Boolean).join(" · ");
+          r[7] ? r[7] + "층" : "", r[8] ? r[8] + "년 지음" : "", nm && ex ? ex : "", RT.kind === "apt" ? aptSchool(key, nm) : ""].filter(Boolean).join(" · ");
         var d = r[2];
         return '<div class="ti"><span class="td">' + (+d.slice(2, 4)) + "." + d.slice(4, 6) + '</span><span class="tn">' + esc(nm || ex || place || K[1]) + "</span>" +
           '<span class="ta">' + rentLabel(r[3], r[4]) + "</span>" + '<span class="ts">' + esc(sub2) + (r[10] === 2 ? '<span class="tag">갱신</span>' : r[10] === 1 ? '<span class="tag">신규</span>' : "") + (r[11] ? '<span class="tag">갱신요구권</span>' : "") + "</span></div>";
@@ -3337,7 +3350,7 @@ button.nrow:hover .nk { color: var(--accent); }
     }
     h += "</article>";
     h += '<p class="disclaimer">출처: 국토교통부 전월세 실거래가 공개 자료(공공데이터포털), ' + esc(meta.fetched || "") + " 받음. 계약일 기준이며 신고 기한(30일)이 지나지 않은 최근 달은 아직 다 들어오지 않았습니다. 월세 금액은 ‘보증금/월세’(만 원)입니다. " +
-      "전월세 신고는 보증금 6천만 원 또는 월세 30만 원을 넘는 계약 등이 대상이라 작은 계약은 빠져 있을 수 있습니다. 중앙값은 시세나 감정가가 아닙니다.</p>";
+      "아파트 옆 초등학교는 단지 필지 가운데에서 가장 가까운 초등학교까지의 직선거리이고, 배정 학교(학구)와 다를 수 있습니다. 전월세 신고는 보증금 6천만 원 또는 월세 30만 원을 넘는 계약 등이 대상이라 작은 계약은 빠져 있을 수 있습니다. 중앙값은 시세나 감정가가 아닙니다.</p>";
     body.innerHTML = h;
     var more = document.getElementById("rt-more");
     if (more) more.onclick = function () { RT.shown += 20; drawTrade(); };
@@ -3410,7 +3423,7 @@ button.nrow:hover .nk { color: var(--accent); }
         var key = places[r[1]], place = key.slice(key.indexOf("|") + 1), nm = names[r[5]], ex = extras[r[8]];
         var title = nm || ex || place || K[1];
         var sub = [place, r[4] > 0 ? nf(r[4]) + "㎡" + (housing ? " (" + nf(Math.round(r[4] / 3.3058 * 10) / 10) + "평)" : "") : "",
-          r[6] ? r[6] + "층" : "", r[7] ? r[7] + "년 지음" : "", nm && ex ? ex : "", r[9] && !housing ? "지번 " + r[9] : ""].filter(Boolean).join(" · ");
+          r[6] ? r[6] + "층" : "", r[7] ? r[7] + "년 지음" : "", nm && ex ? ex : "", r[9] && !housing ? "지번 " + r[9] : "", TR.kind === "apt" ? aptSchool(key, nm) : ""].filter(Boolean).join(" · ");
         var d = r[2];
         return '<div class="ti"><span class="td">' + (+d.slice(2, 4)) + "." + d.slice(4, 6) + '</span><span class="tn">' + esc(title) + "</span>" +
           '<span class="ta">' + won(r[3]) + "</span>" + '<span class="ts">' + esc(sub) + (r[10] ? '<span class="tag">직거래</span>' : "") + (r[11] ? '<span class="tag">지분</span>' : "") + "</span></div>";
@@ -3419,7 +3432,7 @@ button.nrow:hover .nk { color: var(--accent); }
     }
     h += "</article>";
     h += '<p class="disclaimer">출처: 국토교통부 실거래가 공개 자료(공공데이터포털), ' + esc(meta.fetched || "") + " 받음. 계약일 기준이며 거래 신고 기한(30일)이 지나지 않은 최근 달은 아직 다 들어오지 않았습니다. " +
-      (housing ? "" : "개인정보 보호를 위해 지번 일부가 가려져 나옵니다. ") + "중앙값은 그 기간 거래를 줄 세웠을 때 가운데 값이고, 시세나 감정가가 아닙니다. 투자 판단의 근거로 쓰지 마세요.</p>";
+      (housing ? "" : "개인정보 보호를 위해 지번 일부가 가려져 나옵니다. ") + "중앙값은 그 기간 거래를 줄 세웠을 때 가운데 값이고, 시세나 감정가가 아닙니다. 투자 판단의 근거로 쓰지 마세요." + (TR.kind === "apt" ? " 단지 옆 초등학교는 가장 가까운 초등학교까지의 직선거리이고, 배정 학교(학구)와 다를 수 있습니다." : "") + "</p>";
     body.innerHTML = h;
     var more = document.getElementById("tr-more");
     if (more) more.onclick = function () { TR.shown += 20; drawTrade(); };
