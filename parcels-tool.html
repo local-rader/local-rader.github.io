@@ -72,7 +72,8 @@ ol { padding-left: 20px; color: var(--ink-2); }
 <script>
 (function () {
   "use strict";
-  var DOMAIN = "https://local-rader.github.io";
+  // 브이월드는 인증키에 등록한 서비스 URL과 이 페이지 주소(도메인)가 같아야 받아 준다 → 지금 연 주소를 그대로 쓴다
+  var DOMAIN = location.origin && location.origin.indexOf("http") === 0 ? location.origin : "https://turnoko.kr";
   var API = "https://api.vworld.kr/req/data";
   // 도시: 주소 끝에 ?city=chungju 를 붙이면 충주 필지 (chungju/ 폴더)
   var CJ = /[?&]city=(chungju|%EC%B6%A9%EC%A3%BC|충주)/i.test(location.search);
@@ -190,7 +191,7 @@ ol { padding-left: 20px; color: var(--ink-2); }
     running = false; $("start").disabled = false; $("stop").disabled = true;
     if (lock) { try { lock.release(); } catch (e) {} lock = null; }
     var total = Object.keys(have).length;
-    if (fatal) { $("status").innerHTML = '<span class="bad">멈췄어요: ' + fatal + "</span> 인증키와 브이월드에 등록한 서비스 URL(https://local-rader.github.io)을 확인해 주세요."; }
+    if (fatal) { $("status").innerHTML = '<span class="bad">멈췄어요: ' + fatal + "</span> 인증키와, 브이월드 인증키 관리에 등록한 서비스 URL이 지금 주소(" + DOMAIN + ")와 같은지 확인해 주세요."; }
     else $("status").textContent = stopFlag ? "멈췄어요. 다시 누르면 이어서 받아요." : "다 받았어요.";
     $("done").hidden = !total;
     $("done-msg").textContent = "위치가 있는 필지 " + total.toLocaleString("ko-KR") + "개 (전체 " + pnus.length.toLocaleString("ko-KR") + "개 중)";
