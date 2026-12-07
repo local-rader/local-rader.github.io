@@ -3326,7 +3326,7 @@ button.nrow:hover .nk { color: var(--accent); }
       '<div class="kpi"><span class="kl">월세 (중앙값)</span><span class="kv">' + (mW != null ? nf(mW) + "<small>만 원</small>" : "–") + '</span><span class="kd">' + (mWd != null ? "보증금 " + won(mWd) + " · " : "") + "최근 6달 " + nf(wol.length) + "건</span></div>";
     var ratio = RT.kind === "apt" ? (D.ratio || {})[pl === "all" ? "all" : pl] : null;
     h += '<div class="kpi"><span class="kl">아파트 전세가율</span><span class="kv">' + (ratio ? ratio[0] + "<small>%</small>" : "–") + '</span><span class="kd">' +
-      (RT.kind !== "apt" ? "아파트에서만 계산합니다" : ratio ? "전세 ㎡당 ÷ 매매 ㎡당 (중앙값, 최근 12달 전세 " + nf(ratio[1]) + "건·매매 " + nf(ratio[2]) + "건)" : "거래가 적어 계산하지 않았습니다 (각 10건 이상일 때만)") + "</span></div></div>";
+      (RT.kind !== "apt" ? "아파트에서만 계산합니다" : ratio ? "같은 단지·비슷한 면적의 전세 ÷ 매매, 최근 12달 단지·면적 " + nf(ratio[1]) + "묶음의 중앙값" : "전세·매매가 함께 있는 단지·면적 묶음이 5개 미만이라 계산하지 않았습니다") + "</span></div></div>";
     var partial = months.filter(function (m) { return m > full; }).map(function (m) { return (+m.slice(5)) + "월"; });
     h += '<article class="card" style="margin-top:16px"><div class="card-head"><h3>월별 전월세 계약 수</h3><span class="meta">' + esc(plName) + " · " + esc(K[1]) + "</span></div>" +
       '<div class="tchart">' + tChart(months, cnt, full, "bar", "건", cw) + "</div>" +

@@ -8,7 +8,7 @@
 
 - 계약일 기준. 신고 기한이 30일이라 최근 한 달은 덜 들어와 있다 → '집계 중'.
 - 전세 = 월세 0원인 계약. 월세 = 월세가 있는 계약(반전세 포함).
-- 아파트 전세가율 = 최근 12달 아파트 전세 보증금 ㎡당 중앙값 ÷ 같은 기간 매매 ㎡당 중앙값 (trades.json).
+- 아파트 전세가율 = 최근 12달, 같은 단지·비슷한 면적(10㎡ 단위)에서 전세 ㎡당 중앙값 ÷ 매매 ㎡당 중앙값을 구하고, 지역 안 단지들의 중앙값 (trades.json).
 """
 import json, os, re, statistics, sys, time
 
@@ -127,7 +127,7 @@ def build(store=None):
     asof = max((r[0] for _, _, r in flat), default="")
 
     # 월별 합계: 종류 → 지역 → 'YYMM' → [전세 건수, 전세 보증금 ㎡당 중앙값, 전세 보증금 중앙값, 월세 건수, 월세 중앙값, 월세 보증금 중앙값]
-    B, J12 = {}, {}
+    B = {}
     for kind, sg, r in flat:
         ym = r[0][:7]
         for p in ("all", gu_of.get(sg, sg), T._area1(r[1])):
@@ -138,8 +138,6 @@ def build(store=None):
                 b[0].append(r[2])
                 if r[4] > 0:
                     b[1].append(r[2] / r[4])
-                    if kind == "apt" and ym in last12:
-                        J12.setdefault(p, []).append(r[2] / r[4])
             else:
                 b[2].append(r[3])
                 b[3].append(r[2])
@@ -152,23 +150,34 @@ def build(store=None):
                     len(jd), round(m1, 1) if m1 else None, round(_med(jd)) if jd else None,
                     len(wm), round(_med(wm)) if wm else None, round(_med(wd)) if wd else None]
 
-    # 아파트 전세가율 (최근 12달, 다 들어온 달까지)
-    ratio = {}
+    # 아파트 전세가율 (최근 12달, 다 들어온 달까지): 같은 단지·비슷한 면적끼리 비교한다.
+    # 단지마다 (전세 ㎡당 중앙값 ÷ 매매 ㎡당 중앙값)을 구하고, 지역 안 단지들의 중앙값을 쓴다.
+    # (지역 전체 중앙값끼리 나누면 전세가 많은 단지와 매매가 많은 단지가 달라 치우친다)
+    def ab(a):
+        return int(a // 10)   # 면적 10㎡ 단위로 묶음
+    JC, SC = {}, {}
+    for kind, sg, r in flat:
+        if kind == "apt" and r[3] == 0 and r[4] > 0 and r[0][:7] in last12:
+            JC.setdefault((sg, r[1], r[5], ab(r[4])), []).append(r[2] / r[4])
     tstore = T.load(os.path.join(HERE, CITY_DIR, "trades.json"), {"data": {}})
-    S12 = {}
     for k, rows in tstore.get("data", {}).items():
         kind, sg, ym = k.split("|")
         if kind != "apt" or ym not in last12:
             continue
         for r in rows:
             if r[3] > 0 and not r[10]:
-                for p in ("all", gu_of.get(sg, sg), T._area1(r[1])):
-                    if p:
-                        S12.setdefault(p, []).append(r[2] / r[3])
-    for p, js in J12.items():
-        ss = S12.get(p, [])
-        if len(js) >= 10 and len(ss) >= 10:
-            ratio[p] = [round(100 * _med(js) / _med(ss), 1), len(js), len(ss)]
+                SC.setdefault((sg, r[1], r[4], ab(r[3])), []).append(r[2] / r[3])
+    per_place = {}
+    for ck, js in JC.items():
+        ss = SC.get(ck)
+        if not ss:
+            continue
+        rr = _med(js) / _med(ss)
+        if 0.2 <= rr <= 1.5:
+            for p in ("all", gu_of.get(ck[0], ck[0]), T._area1(ck[1])):
+                if p:
+                    per_place.setdefault(p, []).append(rr)
+    ratio = {p: [round(100 * _med(v), 1), len(v)] for p, v in per_place.items() if len(v) >= 5}
 
     pdict, ndict, edict = {}, {}, {}
 
