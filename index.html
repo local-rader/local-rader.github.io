@@ -1265,7 +1265,7 @@ button.nrow:hover .nk { color: var(--accent); }
 
       <div class="pane" id="pane-trade" role="tabpanel" aria-labelledby="sub-trade" hidden>
         <div class="sec-head"><h2 class="sec" id="tr-h">실거래</h2><span id="tr-asof"></span></div>
-        <p class="panel-note">국토교통부 실거래가 공개 자료로 본 매매 거래입니다. 계약일 기준이고, 해제(취소)된 거래는 뺐습니다. 동네는 위의 '보는 곳'에서 바꿀 수 있습니다.</p>
+        <p class="panel-note">국토교통부 실거래가 공개 자료로 본 매매·전월세 거래입니다. 계약일 기준이고, 해제(취소)된 거래는 뺐습니다. 동네는 위의 '보는 곳'에서 바꿀 수 있습니다.</p>
         <form class="searchbox" id="tr-form" role="search" style="margin-bottom:14px">
           <div class="field">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
@@ -1273,6 +1273,10 @@ button.nrow:hover .nk { color: var(--accent); }
           </div>
           <button type="submit">보기</button>
         </form>
+        <div class="hscroll tkinds" id="tr-mode" role="group" aria-label="거래 방식" style="margin-bottom:8px">
+          <button type="button" class="chip" data-tm="sale" aria-pressed="true">매매</button>
+          <button type="button" class="chip" data-tm="rent" aria-pressed="false">전월세</button>
+        </div>
         <div class="hscroll tkinds" id="tr-kinds" role="group" aria-label="부동산 종류"></div>
         <div id="tr-body"><p class="result">실거래 자료를 불러오는 중입니다…</p></div>
       </div>
@@ -3248,7 +3252,99 @@ button.nrow:hover .nk { color: var(--accent); }
     });
     return h + "</svg>";
   }
+  // ---------- 전월세: 국토교통부 전월세 실거래 (rents.js는 전월세를 고를 때만 받는다)
+  var RT = { loading: false, failed: false, kind: null, shown: 20 };
+  try { TR.mode = localStorage.getItem("dr:tm") === "rent" ? "rent" : "sale"; RT.kind = localStorage.getItem("dr:rk") || null; } catch (e) { TR.mode = "sale"; }
+  function loadRents(cb) {
+    if (window.RENTS) return cb();
+    if (RT.loading) return;
+    RT.loading = true; RT.failed = false;
+    var s = document.createElement("script");
+    s.src = CITY.dir + "rents.js";
+    s.onload = function () { RT.loading = false; cb(); };
+    s.onerror = function () { RT.loading = false; RT.failed = true; cb(); };
+    document.head.appendChild(s);
+  }
+  function drawMode() {
+    document.querySelectorAll("#tr-mode [data-tm]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-tm") === TR.mode));
+      b.onclick = function () { TR.mode = b.getAttribute("data-tm"); try { localStorage.setItem("dr:tm", TR.mode); } catch (e) {} if (TR.mode === "rent") trackEv("traderent"); drawTrade(); };
+    });
+  }
+  function rentLabel(dep, mon) { return mon > 0 ? "월세 " + won(dep).replace(/만$/, "") + "/" + nf(mon) : "전세 " + won(dep); }
+  function drawRent() {
+    var body = document.getElementById("tr-body");
+    if (!window.RENTS) {
+      body.innerHTML = '<p class="result">' + (RT.failed ? "전월세 자료를 아직 불러올 수 없습니다. 잠시 뒤 다시 열어 주세요." : "전월세 자료를 불러오는 중입니다…") + "</p>";
+      document.getElementById("tr-kinds").innerHTML = "";
+      if (!RT.failed) loadRents(function () { if (sub === "trade" && TR.mode === "rent") drawTrade(); });
+      return;
+    }
+    var D = window.RENTS, meta = D.meta || {}, kinds = meta.kinds || [];
+    if (!kinds.length) { body.innerHTML = '<p class="result">전월세 자료가 아직 없습니다.</p>'; return; }
+    if (!RT.kind || !kinds.some(function (k) { return k[0] === RT.kind; })) RT.kind = kinds[0][0];
+    var K = kinds.filter(function (k) { return k[0] === RT.kind; })[0];
+    var ALL = ["apt", "rh", "sh", "offi"], kIdx = ALL.indexOf(RT.kind);
+    document.getElementById("tr-kinds").innerHTML = kinds.map(function (k) {
+      return '<button type="button" class="chip" data-rk="' + k[0] + '" aria-pressed="' + (k[0] === RT.kind) + '">' + esc(k[1]) + "</button>";
+    }).join("");
+    document.querySelectorAll("#tr-kinds [data-rk]").forEach(function (b) {
+      b.onclick = function () { RT.kind = b.getAttribute("data-rk"); RT.shown = 20; try { localStorage.setItem("dr:rk", RT.kind); } catch (e) {} drawTrade(); };
+    });
+    var pl = state.place, plName = pl === "all" ? REGION + " 전체" : pl, full = meta.complete || "";
+    document.getElementById("tr-asof").textContent = meta.asof ? "계약일 " + dot(meta.asof) + "까지" : "";
+    var places = D.places, names = D.names, extras = D.extras;
+    var okp = places.map(function (k) { return tPlaceOk(k, pl); });
+    var list = D.rows.filter(function (r) { return r[0] === kIdx && okp[r[1]]; });
+    var jeon = list.filter(function (r) { return !r[4]; }), wol = list.filter(function (r) { return r[4] > 0; });
+    var mJ = tMedian(jeon.map(function (r) { return r[3]; })), mJper = tMedian(jeon.filter(function (r) { return r[5] > 0; }).map(function (r) { return r[3] / r[5]; }));
+    var mW = tMedian(wol.map(function (r) { return r[4]; })), mWd = tMedian(wol.map(function (r) { return r[3]; }));
+    var aggP = ((D.agg || {})[RT.kind] || {})[pl === "all" ? "all" : pl] || {};
+    var months = tMonths((meta.window || [])[0] || full, (meta.window || [])[1] || full);
+    var cnt = months.map(function (m) { var v = aggP[yymmOf(m)]; return v ? v[0] + v[3] : 0; });
+    var med = months.map(function (m) { var v = aggP[yymmOf(m)]; return m <= full && v && v[0] >= 3 && v[1] != null ? v[1] : null; });
+    var last3 = [addMonths(full, -2), addMonths(full, -1), full];
+    var j3 = 0, w3 = 0; last3.forEach(function (m) { var v = aggP[yymmOf(m)]; if (v) { j3 += v[0]; w3 += v[3]; } });
+    var range3 = (+last3[0].slice(5)) + "~" + (+full.slice(5)) + "월", cw = Math.round(Math.min(640, Math.max(300, (body.clientWidth || 600) - 36)));
+    var housing = RT.kind !== "sh", areaLabel = K[2];
+    var h = '<div class="tkpis">' +
+      '<div class="kpi"><span class="kl">최근 3달 계약 (' + range3 + ')</span><span class="kv">' + nf(j3 + w3) + '<small>건</small></span><span class="kd">전세 ' + nf(j3) + "건 · 월세 " + nf(w3) + "건" + (j3 + w3 ? " (월세 " + Math.round(100 * w3 / (j3 + w3)) + "%)" : "") + "</span></div>" +
+      '<div class="kpi"><span class="kl">전세 보증금 (중앙값)</span><span class="kv">' + (mJ != null ? won(mJ) + "<small>원</small>" : "–") + '</span><span class="kd">' + (mJper != null ? areaLabel + " ㎡당 " + nf(Math.round(mJper * 10) / 10) + "만 원 · " : "") + "최근 6달 " + nf(jeon.length) + "건</span></div>" +
+      '<div class="kpi"><span class="kl">월세 (중앙값)</span><span class="kv">' + (mW != null ? nf(mW) + "<small>만 원</small>" : "–") + '</span><span class="kd">' + (mWd != null ? "보증금 " + won(mWd) + " · " : "") + "최근 6달 " + nf(wol.length) + "건</span></div>";
+    var ratio = RT.kind === "apt" ? (D.ratio || {})[pl === "all" ? "all" : pl] : null;
+    h += '<div class="kpi"><span class="kl">아파트 전세가율</span><span class="kv">' + (ratio ? ratio[0] + "<small>%</small>" : "–") + '</span><span class="kd">' +
+      (RT.kind !== "apt" ? "아파트에서만 계산합니다" : ratio ? "전세 ㎡당 ÷ 매매 ㎡당 (중앙값, 최근 12달 전세 " + nf(ratio[1]) + "건·매매 " + nf(ratio[2]) + "건)" : "거래가 적어 계산하지 않았습니다 (각 10건 이상일 때만)") + "</span></div></div>";
+    var partial = months.filter(function (m) { return m > full; }).map(function (m) { return (+m.slice(5)) + "월"; });
+    h += '<article class="card" style="margin-top:16px"><div class="card-head"><h3>월별 전월세 계약 수</h3><span class="meta">' + esc(plName) + " · " + esc(K[1]) + "</span></div>" +
+      '<div class="tchart">' + tChart(months, cnt, full, "bar", "건", cw) + "</div>" +
+      '<div class="tkey"><span><i style="background:var(--brand)"></i>다 들어온 달</span>' + (partial.length ? '<span><i style="background:repeating-linear-gradient(135deg, var(--rule-2) 0 3px, transparent 3px 6px)"></i>집계 중 (' + partial.join("·") + ", 신고 기한 30일)</span>" : "") + "</div></article>";
+    h += '<article class="card"><div class="card-head"><h3>전세 보증금 ' + areaLabel + ' ㎡당 중앙값</h3><span class="meta">달마다, 전세 3건 이상이고 다 들어온 달만</span></div>' +
+      '<div class="tchart">' + tChart(months, med, full, "line", "", cw) + "</div>" +
+      '<p class="panel-note" style="margin:8px 0 0">그달에 계약된 집의 크기·연식·위치에 따라 중앙값이 흔들릴 수 있습니다. 월세가 조금이라도 있는 계약(반전세)은 전세에서 뺐습니다.</p></article>';
+    var rows = list.slice(0, RT.shown);
+    h += '<article class="card"><div class="card-head"><h3>최근 계약</h3><span class="meta">최근 6달 ' + nf(list.length) + "건</span></div>";
+    if (!rows.length) h += '<p class="result">이 동네에는 최근 6달 전월세 계약 기록이 없습니다.</p>';
+    else {
+      h += '<div class="tlist">' + rows.map(function (r) {
+        var key = places[r[1]], place = key.slice(key.indexOf("|") + 1), nm = names[r[6]], ex = extras[r[9]];
+        var sub2 = [place, r[5] > 0 ? nf(r[5]) + "㎡" + (housing ? " (" + nf(Math.round(r[5] / 3.3058 * 10) / 10) + "평)" : "") : "",
+          r[7] ? r[7] + "층" : "", r[8] ? r[8] + "년 지음" : "", nm && ex ? ex : ""].filter(Boolean).join(" · ");
+        var d = r[2];
+        return '<div class="ti"><span class="td">' + (+d.slice(2, 4)) + "." + d.slice(4, 6) + '</span><span class="tn">' + esc(nm || ex || place || K[1]) + "</span>" +
+          '<span class="ta">' + rentLabel(r[3], r[4]) + "</span>" + '<span class="ts">' + esc(sub2) + (r[10] === 2 ? '<span class="tag">갱신</span>' : r[10] === 1 ? '<span class="tag">신규</span>' : "") + (r[11] ? '<span class="tag">갱신요구권</span>' : "") + "</span></div>";
+      }).join("") + "</div>";
+      if (list.length > RT.shown) h += '<button type="button" class="more" id="rt-more">' + nf(Math.min(20, list.length - RT.shown)) + "건 더 보기</button>";
+    }
+    h += "</article>";
+    h += '<p class="disclaimer">출처: 국토교통부 전월세 실거래가 공개 자료(공공데이터포털), ' + esc(meta.fetched || "") + " 받음. 계약일 기준이며 신고 기한(30일)이 지나지 않은 최근 달은 아직 다 들어오지 않았습니다. 월세 금액은 ‘보증금/월세’(만 원)입니다. " +
+      "전월세 신고는 보증금 6천만 원 또는 월세 30만 원을 넘는 계약 등이 대상이라 작은 계약은 빠져 있을 수 있습니다. 중앙값은 시세나 감정가가 아닙니다.</p>";
+    body.innerHTML = h;
+    var more = document.getElementById("rt-more");
+    if (more) more.onclick = function () { RT.shown += 20; drawTrade(); };
+  }
   function drawTrade() {
+    drawMode();
+    if (TR.mode === "rent") return drawRent();
     var body = document.getElementById("tr-body");
     if (!window.TRADES) {
       body.innerHTML = '<p class="result">' + (TR.failed ? "실거래 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요." : "실거래 자료를 불러오는 중입니다…") + "</p>";
