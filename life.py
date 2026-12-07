@@ -139,31 +139,34 @@ def pop(paths):
     build_hist(H)
 
 
-def build_hist(H=None):
-    """월별 행정동 인구 → 동네(합친 행정동)별 시계열. 사이트의 '인구' 화면이 읽는다."""
-    H = H or load("population-history.json", {"raw": {}})
-    months = sorted(m for m in H["raw"] if m >= "2014-07")  # 청주·청원 통합 이후만
+def build_hist(H=None, city="청주"):
+    """월별 행정동 인구 → 동네(합친 행정동)별 시계열. 사이트의 '인구' 화면이 읽는다. city=충주면 chungju/ 폴더."""
+    d = "" if city == "청주" else "chungju/"
+    merge = MERGE if city == "청주" else MERGE_CJ
+    H = H or load(d + "population-history.json", {"raw": {}})
+    months = sorted(m for m in H["raw"] if m >= ("2014-07" if city == "청주" else "2014-10"))  # 청주·청원 통합 이후만
     units = {}
     for i, mo in enumerate(months):
         for key, (pv, hv) in H["raw"][mo].items():
             gu, dong = key.split("|")
-            nm = MERGE.get(dong, dong)
+            nm = merge.get(dong, dong)
             u = units.setdefault(nm, {"gu": gu, "pop": [0] * len(months), "hh": [0] * len(months)})
             if pv:
                 u["gu"] = gu  # 구가 바뀐 동네(2014년 구 개편)는 가장 최근 구로
             u["pop"][i] += pv
             u["hh"][i] += hv
     H["meta"] = {"source": "행정안전부 행정동별 주민등록 인구 및 세대현황 (매월 말일)", "from": months[0], "to": months[-1],
-                 "note": "2014년 7월 청주·청원 통합 이후. 한 법정동이 나뉜 행정동(복대1·2동 등)은 합침"}
+                 "note": "2014년 7월 청주·청원 통합 이후. 한 법정동이 나뉜 행정동(복대1·2동 등)은 합침" if city == "청주"
+                 else "충주 교현2동은 교현·안림동에 합침 (한 법정동이 나뉜 행정동)"}
     H["months"] = months
     H["units"] = units
     H["city"] = {"pop": [sum(u["pop"][i] for u in units.values()) for i in range(len(months))],
                  "hh": [sum(u["hh"][i] for u in units.values()) for i in range(len(months))]}
-    save("population-history.json", H)
+    save(d + "population-history.json", H)
     # 사이트가 읽는 가벼운 파일 (원자료 없이 동네별 시계열만)
-    save("population-trend.json", {k: H[k] for k in ("meta", "months", "units", "city")})
+    save(d + "population-trend.json", {k: H[k] for k in ("meta", "months", "units", "city")})
     c = H["city"]["pop"]
-    print(f"population-history.json: {months[0]}~{months[-1]} ({len(months)}달), 동네 {len(units)}곳, 청주 {c[0]:,} → {c[-1]:,}명")
+    print(f"{d}population-history.json: {months[0]}~{months[-1]} ({len(months)}달), 동네 {len(units)}곳, {city} {c[0]:,} → {c[-1]:,}명")
 
 
 def in_ring(x, y, ring):

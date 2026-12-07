@@ -1,0 +1,61 @@
+# API로 받는 자료: 행정동 인구(매월), 전월세(매주). 작업 브랜치에 올리면 시험으로 한 번 돈다.
+name: API 자료 (인구·전월세)
+
+on:
+  schedule:
+    - cron: "37 19 7 * *"    # 매월 8일 한국시간 04:37 (인구)
+    - cron: "47 19 * * 1"    # 매주 화요일 한국시간 04:47 (전월세)
+  workflow_dispatch:
+  push:
+    branches: [api-connect]
+    paths: [pop_api.py, rents.py, .github/workflows/api-data.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: api-data
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+      RTMS_KEY: ${{ secrets.RTMS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 인구 (엑셀 값과 비교)
+        continue-on-error: true
+        run: python pop_api.py check
+      - name: 인구 받기
+        continue-on-error: true
+        run: python pop_api.py update
+      - name: 생활권 점수 다시 계산 (청주 행정동)
+        continue-on-error: true
+        run: python life.py build
+      - name: 전월세 청주
+        continue-on-error: true
+        run: python rents.py update
+      - name: 전월세 충주
+        continue-on-error: true
+        env:
+          TURNOKO_CITY: 충주
+        run: python rents.py update
+      - name: 저장
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "dongne-radar-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in population.json population-history.json population-trend.json life.json \
+                   chungju/population.json chungju/population-history.json chungju/population-trend.json \
+                   rents.json rents.js chungju/rents.json chungju/rents.js; do [ -f "$f" ] && git add "$f"; done
+          if git diff --cached --quiet; then echo "바뀐 자료가 없습니다."; else
+            git commit -m "API 자료 $(TZ=Asia/Seoul date +%F)"
+            git pull --rebase -X theirs origin "$GITHUB_REF_NAME"
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
