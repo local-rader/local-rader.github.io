@@ -7,9 +7,10 @@
 
 인증키: DATA_GO_KR_KEY
   인구:  행정안전부_행정동 기준 성/연령별 주민등록 인구수 (15108072)  admmSexdAgePpltn, lv=3
-  세대:  행정안전부_법정동별(행정동 통반단위) 주민등록 인구 및 세대현황 (15108071)  stdgPpltnHhStus, lv=4
-         → 통·반마다 행정동 코드가 붙어 있어 행정동별로 더한다
-등록구분 REG(기본 1=전체)는 check 결과로 엑셀 값과 맞는 쪽을 고른다.
+  세대:  행정안전부_법정동별(행정동 통반단위) 주민등록 인구 및 세대현황 (15108071)  stdgPpltnHhStus
+         → lv=3으로 법정동 코드 목록을 받고, 법정동마다 lv=4(통·반)로 받아 행정동 코드별로 더한다
+등록구분 REG = 2(거주자). 2026-10 엑셀 값과 비교해 인구가 모두 같았다 (1=전체는 거주불명·재외국민 포함이라 조금 많음).
+API 동 이름은 가운뎃점이 없어서('율량사천동') 기존 자료의 이름('율량·사천동')에 맞춘다.
 """
 import json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -19,7 +20,7 @@ import life
 KST = timezone(timedelta(hours=9))
 API = "https://apis.data.go.kr/1741000/"
 CITIES = {"청주": ["4311100000", "4311200000", "4311300000", "4311400000"], "충주": ["4313000000"]}
-REG = os.environ.get("POP_REG", "1")
+REG = os.environ.get("POP_REG", "2")   # 2 = 거주자 (엑셀로 받던 값과 같음, 2026-10 검증)
 
 
 def key():
@@ -68,22 +69,40 @@ def dong_name(nm):
     return "탑·대성동" if nm == "탑대성동" else nm
 
 
+def known_names(city):
+    """기존 자료의 동 이름 (가운뎃점 뺀 이름 → 원래 이름)"""
+    H = life.load(hist_path(city), {"raw": {}})
+    out = {}
+    for mo in sorted(H["raw"])[-24:]:
+        for k in H["raw"][mo]:
+            out[k.replace("·", "")] = k
+    return out
+
+
 def month(ym, reg=None):
     """{도시: {행정동코드: [키 '구|동', 인구, 세대]}} — 한 달치. 자료가 없으면 None"""
     out = {}
     for city, codes in CITIES.items():
-        rows = {}
+        rows, names = {}, known_names(city)
         for sg in codes:
             for it in call("admmSexdAgePpltn/selectAdmmSexdAgePpltn", "admmCd", sg, ym, 3, reg):
                 cd, nm = str(it.get("admmCd") or ""), dong_name(it.get("dongNm"))
                 if not re.fullmatch(r"\d{10}", cd) or cd.endswith("00000") or not nm:
                     continue
                 gu = str(it.get("sggNm") or "").split()[-1] if city == "청주" else "충주시"
-                rows[cd] = [f"{gu}|{nm}", int(it.get("totNmprCnt") or 0), 0]
-            for it in call("stdgPpltnHhStus/selectStdgPpltnHhStus", "stdgCd", sg, ym, 4, reg):
-                cd = str(it.get("admmCd") or "")
-                if cd in rows:
-                    rows[cd][2] += int(it.get("hhCnt") or 0)
+                k = f"{gu}|{nm}"
+                rows[cd] = [names.get(k.replace("·", ""), k), int(it.get("totNmprCnt") or 0), 0]
+            # 세대수: 통·반 단위(lv4)는 법정동 코드로만 조회된다 → 법정동마다 받아 행정동 코드로 더함 (같은 통·반은 한 번만)
+            seen = set()
+            bj = sorted({str(it.get("stdgCd")) for it in call("stdgPpltnHhStus/selectStdgPpltnHhStus", "stdgCd", sg, ym, 3, reg)
+                         if re.fullmatch(r"\d{10}", str(it.get("stdgCd") or ""))})
+            for b in bj:
+                for it in call("stdgPpltnHhStus/selectStdgPpltnHhStus", "stdgCd", b, ym, 4, reg):
+                    cd = str(it.get("admmCd") or "")
+                    k = (str(it.get("stdgCd")), cd, str(it.get("tong")), str(it.get("ban")), str(it.get("stdgNm")))
+                    if cd in rows and k not in seen:
+                        seen.add(k)
+                        rows[cd][2] += int(it.get("hhCnt") or 0)
         if not rows or sum(v[1] for v in rows.values()) <= 0:
             return None
         out[city] = rows
@@ -98,7 +117,7 @@ def check():
     H = life.load("population-history.json", {"raw": {}})
     last = max(H["raw"])
     ym = last.replace("-", "")
-    for reg in ("1", "2"):
+    for reg in (REG,):
         got = month(ym, reg)
         if not got:
             print(f"등록구분 {reg}: {last} 자료 없음")
@@ -131,7 +150,7 @@ def update():
             if ym > want_to:
                 break
             todo.append(ym)
-        if os.environ.get("POP_REFRESH_LAST"):
+        if os.environ.get("POP_REFRESH_LAST") or (H["raw"] and sum(v[1] for v in H["raw"][start].values()) == 0):   # 세대가 비어 있으면 다시
             todo = [start] + todo
         print(f"{city}: 저장된 마지막 달 {start}, 받을 달 {todo or '없음'}")
         H["_got"] = {}

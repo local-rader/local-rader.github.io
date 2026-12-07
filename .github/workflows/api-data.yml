@@ -73,7 +73,7 @@ jobs:
                    chungju/population.json chungju/population-history.json chungju/population-trend.json \
                    rents.json rents.js chungju/rents.json chungju/rents.js \
                    facilities.json extra.json schools.json chungju/facilities.json chungju/extra.json chungju/schools.json culture.json chungju/culture.json \
-                   apts.json apt-pnus.json chungju/apts.json chungju/apt-pnus.json; do [ -f "$f" ] && git add "$f"; done
+                   apts.json apt-pnus.json kapt.json chungju/apts.json chungju/apt-pnus.json chungju/kapt.json; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then echo "바뀐 자료가 없습니다."; else
             git commit -m "API 자료 $(TZ=Asia/Seoul date +%F)"
             git pull --rebase -X theirs origin "$GITHUB_REF_NAME"
