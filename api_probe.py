@@ -18,38 +18,26 @@ T = []
 def t(name, url, q, k=D, keyname="serviceKey"):
     T.append((name, url, dict(q), k, keyname))
 
-# 인구
-for op in ["admmSexdAgePpltn/selectAdmmSexdAgePpltn", "admmPpltnHhStus/selectAdmmPpltnHhStus",
-           "stdgPpltnHhStus/selectStdgPpltnHhStus", "stdgSexdAgePpltn/selectStdgSexdAgePpltn"]:
-    q = dict(POP); q["admmCd" if op.startswith("admm") else "stdgCd"] = "4311100000"
-    t("인구 " + op.split("/")[0], "https://apis.data.go.kr/1741000/" + op, q)
-t("인구이동(참고)", "https://apis.data.go.kr/1741000/admmPpltnMvmn/selectAdmmPpltnMvmn", dict(POP, admmCd="4311100000"))
-# 전월세
-for k, op in [("아파트", "RTMSDataSvcAptRent/getRTMSDataSvcAptRent"), ("연립다세대", "RTMSDataSvcRHRent/getRTMSDataSvcRHRent"),
-              ("단독다가구", "RTMSDataSvcSHRent/getRTMSDataSvcSHRent"), ("오피스텔", "RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent")]:
-    t("전월세 " + k, "https://apis.data.go.kr/1613000/" + op, {"LAWD_CD": "43111", "DEAL_YMD": ym, "pageNo": 1, "numOfRows": 3}, R)
-# 학교·박물관 표준데이터
-t("학교 위치", "https://api.data.go.kr/openapi/tn_pubr_public_elesch_mskul_lc_api", STD)
+# 2차: 문화시설 필수 변수 찾기, 전월세 키 둘 다, 박물관 재시도, 브이월드 필지
+for tk in ["type", "returnType", "dataType", "_type", None]:
+    for rk, rv in [(None, None), ("ctprvnNm", "충청북도"), ("ctpvNm", "충청북도"), ("sidoNm", "충청북도"),
+                   ("signguNm", "청주시"), ("keyword", "청주"), ("fcltyNm", "청주"), ("addr", "청주")]:
+        q = {"pageNo": 1, "numOfRows": 3}
+        if tk: q[tk] = "json"
+        if rk: q[rk] = rv
+        t(f"문화 {tk}/{rk}", CL + "clifMsmv1", q)
+for kn, kk in [("RTMS", R), ("DATA", D)]:
+    for k, op in [("아파트", "RTMSDataSvcAptRent/getRTMSDataSvcAptRent"), ("연립다세대", "RTMSDataSvcRHRent/getRTMSDataSvcRHRent"),
+                  ("단독다가구", "RTMSDataSvcSHRent/getRTMSDataSvcSHRent"), ("오피스텔", "RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent"),
+                  ("연립매매", "RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade")]:
+        t(f"{kn} 전월세 {k}", "https://apis.data.go.kr/1613000/" + op, {"LAWD_CD": "43111", "DEAL_YMD": ym, "pageNo": 1, "numOfRows": 3}, kk)
 t("박물관·미술관", "https://api.data.go.kr/openapi/tn_pubr_public_museum_artgr_info_api", STD)
-t("도서관", "https://api.data.go.kr/openapi/tn_pubr_public_lbrry_api", STD)
-t("주요상권", "https://api.data.go.kr/openapi/tn_pubr_public_mjr_cmrcl_area_api", STD)
-# 문화기반시설
-for op in ["clifNtnLbrryv1", "clifLbrryv1", "clifMsmv1", "clifArglv1", "clifLvclCntrv1", "clifClcnv1",
-           "clifLclcv1", "clifClhsv1", "clifLcclFndtv1", "clifLtrm1"]:
-    t("문화 " + op, CL + op, {"pageNo": 1, "numOfRows": 3, "type": "json"})
-# 상가
-SD = "https://apis.data.go.kr/B553077/api/open/sdsc2/"
-t("상가 시군구", SD + "storeListInDong", {"divId": "signguCd", "key": "43111", "numOfRows": 3, "pageNo": 1, "type": "json"})
-t("상가 반경", SD + "storeListInRadius", {"radius": 300, "cx": 127.4890, "cy": 36.6358, "numOfRows": 3, "pageNo": 1, "type": "json"})
-# 지오코더
+t("브이월드 필지", "https://api.vworld.kr/req/data",
+  {"service": "data", "request": "GetFeature", "data": "LP_PA_CBND_BUBUN", "domain": DOM, "attrFilter": "pnu:=:4311110100100100003",
+   "geometry": "true", "attribute": "true", "crs": "EPSG:4326", "format": "json", "size": "1", "page": "1"}, V, "key")
 t("브이월드 지번→좌표", "https://api.vworld.kr/req/address",
   {"service": "address", "request": "getcoord", "version": "2.0", "crs": "epsg:4326", "type": "parcel", "refine": "true",
    "format": "json", "address": "충청북도 청주시 흥덕구 복대동 3376", "domain": DOM}, V, "key")
-t("브이월드 도로명→좌표", "https://api.vworld.kr/req/address",
-  {"service": "address", "request": "getcoord", "version": "2.0", "crs": "epsg:4326", "type": "road", "refine": "true",
-   "format": "json", "address": "충청북도 청주시 상당구 상당로 155", "domain": DOM}, V, "key")
-t("국토부 지오코더(미신청)", "https://apis.data.go.kr/1611000/nsdi/GeocoderService/attr/getGeocoder",
-  {"address": "충청북도 청주시 상당구 상당로 155", "type": "json"})
 
 def mask(s):
     for k in (D, R, V):
@@ -78,7 +66,7 @@ for name, url, q, k, kn in T:
     full = url + "?" + urllib.parse.urlencode(q)
     rec = {"name": name, "url": url}
     try:
-        req = urllib.request.Request(full, headers={"User-Agent": "turnoko-probe"})
+        req = urllib.request.Request(full, headers={"User-Agent": "turnoko-probe", "Referer": DOM})
         with urllib.request.urlopen(req, timeout=30) as r:
             rec["http"] = r.status
             body = r.read().decode("utf-8", errors="replace")
