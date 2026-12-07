@@ -1,0 +1,1 @@
+{"meta":{"fields":["lat","lng","school","meters"],"note":"단지 필지 무게중심에서 가장 가까운 초등학교까지 직선거리","sources":["국토교통부 실거래·전월세 자료의 지번","브이월드 연속지적도(필지 좌표)","전국초중등학교위치표준데이터"]},"apts":{},"kaptFields":["name","households","useDate","gu","place","lat","lng","school","meters"],"kapt":[]}

@@ -1,0 +1,277 @@
+{
+ "ran": "2026-12-07T11:51:40.806866+09:00",
+ "ym": "202610",
+ "results": [
+  {
+   "name": "세대 lv4 영동",
+   "url": "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus",
+   "http": 200,
+   "head": "{\"Response\": {\n    \"head\": {\n        \"pageNo\": \"1\",\n        \"resultCode\": \"0\",\n        \"totalCount\": \"10\",\n        \"numOfRows\": \"5\",\n        \"resultMsg\": \"NORMAL_SERVICE\"\n    },\n    \"items\": {\"item\": [\n        {\n            \"hhCnt\": \"35\",\n            \"tong\": \"1\",\n            \"femlNmprCnt\": \"23\",\n            \"stdgCd\": \"4311110100\",\n            \"maleFemlRate\": \"1.48\",\n            \"stdgNm\": \"영동\",\n   ",
+   "ok_items": 5,
+   "fields": [
+    "hhCnt",
+    "tong",
+    "femlNmprCnt",
+    "stdgCd",
+    "maleFemlRate",
+    "stdgNm",
+    "ban",
+    "totNmprCnt",
+    "ctpvNm",
+    "maleNmprCnt",
+    "sggNm",
+    "dongNm",
+    "hhNmpr",
+    "admmCd",
+    "statsYm"
+   ],
+   "sample": {
+    "hhCnt": "35",
+    "tong": "1",
+    "femlNmprCnt": "23",
+    "stdgCd": "4311110100",
+    "maleFemlRate": "1.48",
+    "stdgNm": "영동",
+    "ban": "1",
+    "totNmprCnt": "57",
+    "ctpvNm": "충청북도",
+    "maleNmprCnt": "34",
+    "sggNm": "청주시 상당구",
+    "dongNm": "중앙동",
+    "hhNmpr": "1.63",
+    "admmCd": "4311152500",
+    "statsYm": "202610"
+   },
+   "total": 10
+  },
+  {
+   "name": "세대 lv4 용암",
+   "url": "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus",
+   "http": 200,
+   "head": "{\"Response\": {\n    \"head\": {\n        \"pageNo\": \"1\",\n        \"resultCode\": \"0\",\n        \"totalCount\": \"7\",\n        \"numOfRows\": \"5\",\n        \"resultMsg\": \"NORMAL_SERVICE\"\n    },\n    \"items\": {\"item\": [\n        {\n            \"hhCnt\": \"2\",\n            \"tong\": \"\",\n            \"femlNmprCnt\": \"0\",\n            \"stdgCd\": \"4311112900\",\n            \"maleFemlRate\": \"2.00\",\n            \"stdgNm\": \"운동동\",\n      ",
+   "ok_items": 5,
+   "fields": [
+    "hhCnt",
+    "tong",
+    "femlNmprCnt",
+    "stdgCd",
+    "maleFemlRate",
+    "stdgNm",
+    "ban",
+    "totNmprCnt",
+    "ctpvNm",
+    "maleNmprCnt",
+    "sggNm",
+    "dongNm",
+    "hhNmpr",
+    "admmCd",
+    "statsYm"
+   ],
+   "sample": {
+    "hhCnt": "2",
+    "tong": "",
+    "femlNmprCnt": "0",
+    "stdgCd": "4311112900",
+    "maleFemlRate": "2.00",
+    "stdgNm": "운동동",
+    "ban": "",
+    "totNmprCnt": "2",
+    "ctpvNm": "충청북도",
+    "maleNmprCnt": "2",
+    "sggNm": "청주시 상당구",
+    "dongNm": "용암2동",
+    "hhNmpr": "1.00",
+    "admmCd": "4311173000",
+    "statsYm": "202610"
+   },
+   "total": 7
+  },
+  {
+   "name": "단지목록 AptListService4/getSigunguAptList4",
+   "url": "https://apis.data.go.kr/1613000/AptListService4/getSigunguAptList4",
+   "http": 200,
+   "head": "{\"response\":{\"body\":{\"items\":[{\"kaptCode\":\"A10026253\",\"kaptName\":\"아트에비뉴198\",\"bjdCode\":\"4311110300\",\"as1\":\"충청북도\",\"as2\":\"청주상당구\",\"as3\":\"북문로2가\",\"as4\":null},{\"kaptCode\":\"A10024536\",\"kaptName\":\"청주행정타운 코아루휴티스\",\"bjdCode\":\"4311110400\",\"as1\":\"충청북도\",\"as2\":\"청주상당구\",\"as3\":\"북문로3가\",\"as4\":null},{\"kaptCode\":\"A36071401\",\"kaptName\":\"청주북문로한신휴플러스\",\"bjdCode\":\"4311110400\",\"as1\":\"충청북도\",\"as2\":\"청주상당구\",\"as3\":\"북문로3가\",\"as4\":nu",
+   "ok_items": 3,
+   "fields": [
+    "kaptCode",
+    "kaptName",
+    "bjdCode",
+    "as1",
+    "as2",
+    "as3",
+    "as4"
+   ],
+   "sample": {
+    "kaptCode": "A10026253",
+    "kaptName": "아트에비뉴198",
+    "bjdCode": "4311110300",
+    "as1": "충청북도",
+    "as2": "청주상당구",
+    "as3": "북문로2가",
+    "as4": null
+   },
+   "total": 97
+  },
+  {
+   "name": "단지목록 AptListService4/getSigunguAptListV4",
+   "url": "https://apis.data.go.kr/1613000/AptListService4/getSigunguAptListV4",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService4/getSigunguAptList",
+   "url": "https://apis.data.go.kr/1613000/AptListService4/getSigunguAptList",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService4/getSigunguAptListe4",
+   "url": "https://apis.data.go.kr/1613000/AptListService4/getSigunguAptListe4",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService5/getSigunguAptList5",
+   "url": "https://apis.data.go.kr/1613000/AptListService5/getSigunguAptList5",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService5/getSigunguAptListV5",
+   "url": "https://apis.data.go.kr/1613000/AptListService5/getSigunguAptListV5",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService5/getSigunguAptList",
+   "url": "https://apis.data.go.kr/1613000/AptListService5/getSigunguAptList",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService5/getSigunguAptListe5",
+   "url": "https://apis.data.go.kr/1613000/AptListService5/getSigunguAptListe5",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListServiceV4/getSigunguAptList4",
+   "url": "https://apis.data.go.kr/1613000/AptListServiceV4/getSigunguAptList4",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListServiceV4/getSigunguAptListV4",
+   "url": "https://apis.data.go.kr/1613000/AptListServiceV4/getSigunguAptListV4",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListServiceV4/getSigunguAptList",
+   "url": "https://apis.data.go.kr/1613000/AptListServiceV4/getSigunguAptList",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListServiceV5/getSigunguAptList5",
+   "url": "https://apis.data.go.kr/1613000/AptListServiceV5/getSigunguAptList5",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListServiceV5/getSigunguAptListV5",
+   "url": "https://apis.data.go.kr/1613000/AptListServiceV5/getSigunguAptListV5",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListServiceV5/getSigunguAptList",
+   "url": "https://apis.data.go.kr/1613000/AptListServiceV5/getSigunguAptList",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListServiceV3/getSigunguAptList3",
+   "url": "https://apis.data.go.kr/1613000/AptListServiceV3/getSigunguAptList3",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListServiceV3/getSigunguAptListV3",
+   "url": "https://apis.data.go.kr/1613000/AptListServiceV3/getSigunguAptListV3",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListServiceV3/getSigunguAptList",
+   "url": "https://apis.data.go.kr/1613000/AptListServiceV3/getSigunguAptList",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService3/getSigunguAptList3",
+   "url": "https://apis.data.go.kr/1613000/AptListService3/getSigunguAptList3",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService3/getSigunguAptListV3",
+   "url": "https://apis.data.go.kr/1613000/AptListService3/getSigunguAptListV3",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService3/getSigunguAptList",
+   "url": "https://apis.data.go.kr/1613000/AptListService3/getSigunguAptList",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService3/getSigunguAptListe3",
+   "url": "https://apis.data.go.kr/1613000/AptListService3/getSigunguAptListe3",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService/getSigunguAptList",
+   "url": "https://apis.data.go.kr/1613000/AptListService/getSigunguAptList",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService/getSigunguAptListV",
+   "url": "https://apis.data.go.kr/1613000/AptListService/getSigunguAptListV",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  },
+  {
+   "name": "단지목록 AptListService/getSigunguAptListce",
+   "url": "https://apis.data.go.kr/1613000/AptListService/getSigunguAptListce",
+   "http": 400,
+   "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n",
+   "ok_items": 0
+  }
+ ]
+}
