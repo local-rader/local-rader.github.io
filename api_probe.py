@@ -18,15 +18,13 @@ T = []
 def t(name, url, q, k=D, keyname="serviceKey"):
     T.append((name, url, dict(q), k, keyname))
 
-# 3차: 문화기반시설 총람 필수 변수 (instNm, pblshYr)
-for op in ["clifLbrryv1", "clifMsmv1"]:
-    for yr in ["2025", "2024"]:
-        for inst in ["", "청주", "충청북도", "문화체육관광부"]:
-            for sgg in [None, "43111"]:
-                q = {"pageNo": 1, "numOfRows": 3, "resultType": "json", "pblshYr": yr, "instNm": inst}
-                if sgg: q["sggCd"] = sgg
-                t(f"문화 {op[4:8]} {yr} [{inst}] {sgg}", CL + op, q)
-t("박물관·미술관", "https://api.data.go.kr/openapi/tn_pubr_public_museum_artgr_info_api", STD)
+# 4차: 세대수(통반 단위) 응답 모양, 공동주택 단지 목록·기본정보
+t("세대 lv4", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", dict(POP, stdgCd="4311100000", lv=4, regSeCd=2))
+t("성연령 행정동 lv4", "https://apis.data.go.kr/1741000/admmSexdAgePpltn/selectAdmmSexdAgePpltn", dict(POP, admmCd="4311100000", lv=4, regSeCd=2))
+for op in ["AptListService3/getSigunguAptList3", "AptListService2/getSigunguAptList", "AptListServiceV3/getSigunguAptListV3"]:
+    t("단지목록 " + op.split("/")[0], "https://apis.data.go.kr/1613000/" + op, {"sigunguCode": "43111", "pageNo": 1, "numOfRows": 3, "type": "json"})
+for op in ["AptBasisInfoServiceV5/getAphusBassInfoV5", "AptBasisInfoServiceV4/getAphusBassInfoV4", "AptBasisInfoServiceV3/getAphusBassInfoV3"]:
+    t("단지기본 " + op.split("/")[0], "https://apis.data.go.kr/1613000/" + op, {"kaptCode": "KAPTCODE", "type": "json"})
 
 def mask(s):
     for k in (D, R, V):
@@ -50,8 +48,11 @@ def first_items(o):
     return None
 
 out = {"ran": now.isoformat(), "ym": ym, "results": []}
+KAPT = {}
 for name, url, q, k, kn in T:
     q[kn] = k
+    if q.get("kaptCode") == "KAPTCODE":
+        q["kaptCode"] = KAPT.get("code", "A10027875")
     full = url + "?" + urllib.parse.urlencode(q)
     rec = {"name": name, "url": url}
     try:
@@ -72,6 +73,7 @@ for name, url, q, k, kn in T:
         its = first_items(j) or []
         rec["ok_items"] = len(its)
         if its:
+            if its[0].get("kaptCode") and not KAPT: KAPT["code"] = its[0]["kaptCode"]
             rec["fields"] = list(its[0].keys())
             rec["sample"] = its[0]
         m = re.search(r'"totalCount"\s*:\s*"?(\d+)', body)
