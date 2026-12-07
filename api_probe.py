@@ -18,13 +18,16 @@ T = []
 def t(name, url, q, k=D, keyname="serviceKey"):
     T.append((name, url, dict(q), k, keyname))
 
-# 4차: 세대수(통반 단위) 응답 모양, 공동주택 단지 목록·기본정보
-t("세대 lv4", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", dict(POP, stdgCd="4311100000", lv=4, regSeCd=2))
-t("성연령 행정동 lv4", "https://apis.data.go.kr/1741000/admmSexdAgePpltn/selectAdmmSexdAgePpltn", dict(POP, admmCd="4311100000", lv=4, regSeCd=2))
-for op in ["AptListService3/getSigunguAptList3", "AptListService2/getSigunguAptList", "AptListServiceV3/getSigunguAptListV3"]:
-    t("단지목록 " + op.split("/")[0], "https://apis.data.go.kr/1613000/" + op, {"sigunguCode": "43111", "pageNo": 1, "numOfRows": 3, "type": "json"})
-for op in ["AptBasisInfoServiceV5/getAphusBassInfoV5", "AptBasisInfoServiceV4/getAphusBassInfoV4", "AptBasisInfoServiceV3/getAphusBassInfoV3"]:
-    t("단지기본 " + op.split("/")[0], "https://apis.data.go.kr/1613000/" + op, {"kaptCode": "KAPTCODE", "type": "json"})
+# 5차: 세대수 통반(법정동 코드로), 단지 목록 주소 찾기
+t("세대 lv4 영동", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", dict(POP, stdgCd="4311110100", lv=4, regSeCd=2))
+t("세대 lv4 용암", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", dict(POP, stdgCd="4311112900", lv=4, regSeCd=2))
+seen = set()
+for svc in ["AptListService4", "AptListService5", "AptListServiceV4", "AptListServiceV5", "AptListServiceV3", "AptListService3", "AptListService"]:
+    n = re.sub(r"\D", "", svc)
+    for op in [f"getSigunguAptList{n}", f"getSigunguAptListV{n}", "getSigunguAptList", f"getSigunguAptList{svc[-2:]}"]:
+        if (svc, op) in seen: continue
+        seen.add((svc, op))
+        t(f"단지목록 {svc}/{op}", f"https://apis.data.go.kr/1613000/{svc}/{op}", {"sigunguCode": "43111", "pageNo": 1, "numOfRows": 3, "type": "json"})
 
 def mask(s):
     for k in (D, R, V):
