@@ -18,26 +18,15 @@ T = []
 def t(name, url, q, k=D, keyname="serviceKey"):
     T.append((name, url, dict(q), k, keyname))
 
-# 2차: 문화시설 필수 변수 찾기, 전월세 키 둘 다, 박물관 재시도, 브이월드 필지
-for tk in ["type", "returnType", "dataType", "_type", None]:
-    for rk, rv in [(None, None), ("ctprvnNm", "충청북도"), ("ctpvNm", "충청북도"), ("sidoNm", "충청북도"),
-                   ("signguNm", "청주시"), ("keyword", "청주"), ("fcltyNm", "청주"), ("addr", "청주")]:
-        q = {"pageNo": 1, "numOfRows": 3}
-        if tk: q[tk] = "json"
-        if rk: q[rk] = rv
-        t(f"문화 {tk}/{rk}", CL + "clifMsmv1", q)
-for kn, kk in [("RTMS", R), ("DATA", D)]:
-    for k, op in [("아파트", "RTMSDataSvcAptRent/getRTMSDataSvcAptRent"), ("연립다세대", "RTMSDataSvcRHRent/getRTMSDataSvcRHRent"),
-                  ("단독다가구", "RTMSDataSvcSHRent/getRTMSDataSvcSHRent"), ("오피스텔", "RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent"),
-                  ("연립매매", "RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade")]:
-        t(f"{kn} 전월세 {k}", "https://apis.data.go.kr/1613000/" + op, {"LAWD_CD": "43111", "DEAL_YMD": ym, "pageNo": 1, "numOfRows": 3}, kk)
+# 3차: 문화기반시설 총람 필수 변수 (instNm, pblshYr)
+for op in ["clifLbrryv1", "clifMsmv1"]:
+    for yr in ["2025", "2024"]:
+        for inst in ["", "청주", "충청북도", "문화체육관광부"]:
+            for sgg in [None, "43111"]:
+                q = {"pageNo": 1, "numOfRows": 3, "resultType": "json", "pblshYr": yr, "instNm": inst}
+                if sgg: q["sggCd"] = sgg
+                t(f"문화 {op[4:8]} {yr} [{inst}] {sgg}", CL + op, q)
 t("박물관·미술관", "https://api.data.go.kr/openapi/tn_pubr_public_museum_artgr_info_api", STD)
-t("브이월드 필지", "https://api.vworld.kr/req/data",
-  {"service": "data", "request": "GetFeature", "data": "LP_PA_CBND_BUBUN", "domain": DOM, "attrFilter": "pnu:=:4311110100100100003",
-   "geometry": "true", "attribute": "true", "crs": "EPSG:4326", "format": "json", "size": "1", "page": "1"}, V, "key")
-t("브이월드 지번→좌표", "https://api.vworld.kr/req/address",
-  {"service": "address", "request": "getcoord", "version": "2.0", "crs": "epsg:4326", "type": "parcel", "refine": "true",
-   "format": "json", "address": "충청북도 청주시 흥덕구 복대동 3376", "domain": DOM}, V, "key")
 
 def mask(s):
     for k in (D, R, V):

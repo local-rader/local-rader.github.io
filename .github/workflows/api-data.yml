@@ -1,4 +1,4 @@
-# API로 받는 자료: 행정동 인구(매월), 전월세(매주). 작업 브랜치에 올리면 시험으로 한 번 돈다.
+# API로 받는 자료: 행정동 인구·학교·상가(매월), 전월세(매주). 작업 브랜치에 올리면 시험으로 한 번 돈다.
 name: API 자료 (인구·전월세)
 
 on:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [api-connect]
-    paths: [pop_api.py, rents.py, .github/workflows/api-data.yml]
+    paths: [pop_api.py, rents.py, stores_api.py, .github/workflows/api-data.yml]
 
 permissions:
   contents: write
@@ -35,6 +35,14 @@ jobs:
       - name: 인구 받기
         continue-on-error: true
         run: python pop_api.py update
+      - name: 학교·상가 청주
+        continue-on-error: true
+        run: python stores_api.py
+      - name: 학교·상가 충주
+        continue-on-error: true
+        env:
+          TURNOKO_CITY: 충주
+        run: python stores_api.py
       - name: 생활권 점수 다시 계산 (청주 행정동)
         continue-on-error: true
         run: python life.py build
@@ -53,7 +61,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in population.json population-history.json population-trend.json life.json \
                    chungju/population.json chungju/population-history.json chungju/population-trend.json \
-                   rents.json rents.js chungju/rents.json chungju/rents.js; do [ -f "$f" ] && git add "$f"; done
+                   rents.json rents.js chungju/rents.json chungju/rents.js \
+                   facilities.json extra.json schools.json chungju/facilities.json chungju/extra.json chungju/schools.json; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then echo "바뀐 자료가 없습니다."; else
             git commit -m "API 자료 $(TZ=Asia/Seoul date +%F)"
             git pull --rebase -X theirs origin "$GITHUB_REF_NAME"
