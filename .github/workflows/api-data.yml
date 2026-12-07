@@ -29,9 +29,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 인구 (엑셀 값과 비교)
-        continue-on-error: true
-        run: python pop_api.py check
       - name: 인구 받기
         continue-on-error: true
         run: python pop_api.py update

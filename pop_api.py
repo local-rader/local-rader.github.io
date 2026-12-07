@@ -73,16 +73,19 @@ def known_names(city):
     """기존 자료의 동 이름 (가운뎃점 뺀 이름 → 원래 이름)"""
     H = life.load(hist_path(city), {"raw": {}})
     out = {}
-    for mo in sorted(H["raw"])[-24:]:
+    for mo in sorted(H["raw"])[-36:]:
         for k in H["raw"][mo]:
-            out[k.replace("·", "")] = k
+            if "·" in k or k.replace("·", "") not in out:
+                out[k.replace("·", "")] = k
     return out
 
 
-def month(ym, reg=None):
-    """{도시: {행정동코드: [키 '구|동', 인구, 세대]}} — 한 달치. 자료가 없으면 None"""
+def month(ym, reg=None, only=None):
+    """{도시: {행정동코드: [키 '구|동', 인구, 세대]}} — 한 달치. 자료가 없으면 None. only=도시 하나만"""
     out = {}
     for city, codes in CITIES.items():
+        if only and city != only:
+            continue
         rows, names = {}, known_names(city)
         for sg in codes:
             for it in call("admmSexdAgePpltn/selectAdmmSexdAgePpltn", "admmCd", sg, ym, 3, reg):
@@ -130,7 +133,7 @@ def check():
     last = max(H["raw"])
     ym = last.replace("-", "")
     for reg in (REG,):
-        got = month(ym, reg)
+        got = month(ym, reg, "청주")
         if not got:
             print(f"등록구분 {reg}: {last} 자료 없음")
             continue
@@ -164,10 +167,13 @@ def update():
             todo.append(ym)
         if os.environ.get("POP_REFRESH_LAST") or (H["raw"] and sum(v[1] for v in H["raw"][start].values()) == 0):   # 세대가 비어 있으면 다시
             todo = [start] + todo
+        names = known_names(city)   # 가운뎃점 없이 저장된 이름이 있으면 고친다
+        for mo in H["raw"]:
+            H["raw"][mo] = {names.get(k.replace("·", ""), k): v for k, v in H["raw"][mo].items()}
         print(f"{city}: 저장된 마지막 달 {start}, 받을 달 {todo or '없음'}")
         H["_got"] = {}
         for ym in todo:
-            got = month(ym.replace("-", ""))
+            got = month(ym.replace("-", ""), None, city)
             if not got or city not in got:
                 print(f"  {ym}: 아직 자료가 없습니다 (보통 다음 달 초에 올라옴)")
                 break
@@ -177,6 +183,7 @@ def update():
             print(f"  {ym}: 행정동 {len(rows)}곳, 인구 {sum(v[1] for v in rows.values()):,}명, 세대 {sum(v[2] for v in rows.values()):,}")
         got = H.pop("_got")
         if not got:
+            life.build_hist(H, city)
             continue
         last = max(got)
         d = "" if city == "청주" else "chungju/"
