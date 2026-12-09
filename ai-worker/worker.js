@@ -50,6 +50,8 @@ export default {
   async fetch(request, env, ectx) {
     const url = new URL(request.url);
 
+    if (request.method === "GET" && (url.pathname === "/alert/ok" || url.pathname === "/alert/off")) return alertLink(url, env);
+
     const origin = request.headers.get("Origin") || "";
     const allowed = (env.ALLOWED_ORIGINS || "https://turnoko.kr,https://www.turnoko.kr,https://local-rader.github.io").split(",").map((s) => s.trim()).filter(Boolean);
     const ok = allowed.includes(origin);
@@ -69,6 +71,7 @@ export default {
     if (!env.QUOTA) return json({ error: "config", message: "서버 설정이 끝나지 않았어요. (KV)" }, 500);
     if (url.pathname === "/hit" && request.method === "POST") return hit(request, env, cors, ectx);
     if (url.pathname === "/use" && request.method === "POST") return useLog(request, env, cors, ectx);
+    if (url.pathname === "/alert/sub" && request.method === "POST") return alertSub(request, env, json);
 
     const who = await identity(request, env);
     const plan = await planOf(request, env);
@@ -178,6 +181,10 @@ export default {
     } catch (e) {}
     logAI(env, ectx, "ok");
     return json({ answer, sources, places: picked, asof: ctx.asof, ...quota, used: used + 1, remaining: Math.max(0, P.limit - used - 1) });
+  },
+  // 주변 새 건물 알림: 매일 한 번 alert-feed.json을 받아 등록된 위치와 거리를 재고, 새 기록이 있는 사람에게만 메일을 보낸다.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(alertRun(env).catch((e) => console.log("alert run error", String(e && e.message || e))));
   },
 };
 
@@ -302,7 +309,7 @@ async function hit(request, env, cors, ctx) {
 // 사이트가 화면을 떠날 때(창을 닫거나 다른 앱으로 갈 때) 한 번 보낸다: 화면별로 머문 초, 주요 버튼을 누른 횟수, 기기 종류.
 // 기기 번호·IP·주소·검색어는 남기지 않는다. 방문 하나가 KV 기록 하나가 되도록 묶어서 받는다. 400일 뒤 자동 삭제.
 const USE_VIEWS = ["home", "map", "flow", "supply", "stall", "stats", "compare", "trade", "report", "aging", "near", "life", "popu", "quality", "ask", "livable", "fit"];
-const USE_ACTS = ["search", "fav", "share", "near", "detail", "chip", "askai", "lifepick", "poppick", "homeq_town", "homeq_fit", "homeq_outlook", "homemap", "rankopen", "ranksort", "rankpick", "monthly", "traderent", "homenews", "homenewsitem", "favbadge", "dongnews"];
+const USE_ACTS = ["search", "fav", "share", "near", "detail", "chip", "askai", "lifepick", "poppick", "homeq_town", "homeq_fit", "homeq_outlook", "homemap", "rankopen", "ranksort", "rankpick", "monthly", "traderent", "homenews", "homenewsitem", "favbadge", "dongnews", "alertopen", "alertsub"];
 const USES = new Map();
 async function useLog(request, env, cors, ctx) {
   const done = new Response(null, { status: 204, headers: cors });
@@ -348,4 +355,138 @@ function logAI(env, ctx, kind) {
   const key = `a:${periodKey("day")}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   const p = env.QUOTA.put(key, "1", { metadata: { k: kind }, expirationTtl: 400 * 86400 }).catch(() => {});
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+}
+
+// ---------- 주변 새 건물 알림 ----------
+// 저장하는 것: 이메일, 약 100m 단위로 반올림한 위치, 반경, 도시, 신청일, 마지막으로 알린 기록 날짜. 주소 글자는 받지 않는다.
+// KV  al:p:<토큰>  확인 전 신청 (48시간 뒤 자동 삭제)
+//     al:s:<번호>  확인된 신청 (metadata에 위 항목). 해지하면 바로 지운다.
+// Secrets  RESEND_API_KEY  메일 발송(Resend). 없으면 신청을 받지 않는다.
+// Vars     MAIL_FROM  기본 "우리동네 터놓고 <alert@turnoko.kr>" (Resend에서 turnoko.kr 도메인 인증 필요)
+//          SELF_URL   이 서버 주소 (메일 속 확인·해지 링크), SITE_URL 기본 https://turnoko.kr
+const ALERT_R = [100, 300, 500];
+const ALERT_CITY = { cheongju: "청주", chungju: "충주" };
+const ALERT_IP = new Map();
+const AL_MAX_PER_RUN = 90; // Resend 무료 하루 100통 안에서
+function alertSelf(env) { return (env.SELF_URL || "https://turnoko-ai.turnoko-065f40.workers.dev").replace(/\/+$/, ""); }
+function alertSite(env) { return (env.SITE_URL || "https://turnoko.kr").replace(/\/+$/, ""); }
+function hx(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function rid(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (b) => b.toString(16).padStart(2, "0")).join(""); }
+function distM(a, b, c, d) {
+  const R = 6371000, r = Math.PI / 180, x = (d - b) * r * Math.cos(((a + c) / 2) * r), y = (c - a) * r;
+  return Math.sqrt(x * x + y * y) * R;
+}
+async function sendMail(env, msgs) {
+  if (!msgs.length) return true;
+  const from = env.MAIL_FROM || "우리동네 터놓고 <alert@turnoko.kr>";
+  const body = msgs.map((m) => ({ from, to: [m.to], subject: m.subject, html: m.html, text: m.text, headers: m.unsub ? { "List-Unsubscribe": `<${m.unsub}>` } : undefined }));
+  const r = await fetch(msgs.length === 1 ? "https://api.resend.com/emails" : "https://api.resend.com/emails/batch", {
+    method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify(msgs.length === 1 ? body[0] : body),
+  });
+  if (!r.ok) console.log("mail fail", r.status, (await r.text()).slice(0, 300));
+  return r.ok;
+}
+function mailWrap(title, inner) {
+  return `<div style="font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;max-width:560px;margin:0 auto;color:#13243A;line-height:1.6">` +
+    `<p style="font-size:13px;color:#5B6B80;margin:0 0 4px">우리동네 터놓고</p><h1 style="font-size:20px;margin:0 0 16px">${hx(title)}</h1>${inner}</div>`;
+}
+async function alertSub(request, env, json) {
+  if (!env.RESEND_API_KEY) return json({ error: "mail", message: "알림 메일을 준비하고 있어요. 곧 열게요." }, 503);
+  const ip = request.headers.get("CF-Connecting-IP") || "", now = Date.now();
+  if (ip) {
+    const h = ALERT_IP.get(ip);
+    if (h && now - h.t < 3600e3) { if (++h.n > 5) return json({ error: "limit", message: "잠시 뒤에 다시 신청해 주세요." }, 429); } else ALERT_IP.set(ip, { t: now, n: 1 });
+    if (ALERT_IP.size > 5000) ALERT_IP.clear();
+  }
+  let b = {};
+  try { const t = await request.text(); if (t.length <= 600) b = JSON.parse(t || "{}") || {}; } catch (e) {}
+  const e = String(b.e || "").trim().toLowerCase();
+  const la = Math.round(+b.la * 1000) / 1000, lo = Math.round(+b.lo * 1000) / 1000, r = +b.r, c = String(b.c || "");
+  if (!/^[^\s@]{1,64}@[^\s@]{1,80}\.[a-z]{2,}$/.test(e)) return json({ error: "email", message: "이메일 주소를 다시 확인해 주세요." }, 400);
+  if (!(la > 36.2 && la < 37.4 && lo > 127.1 && lo < 128.4)) return json({ error: "place", message: "청주·충주 안의 주소만 등록할 수 있어요." }, 400);
+  if (ALERT_R.indexOf(r) < 0 || !ALERT_CITY[c]) return json({ error: "bad", message: "반경이나 도시를 다시 골라 주세요." }, 400);
+  if (b.agree !== true) return json({ error: "agree", message: "개인정보 수집·이용에 동의해 주세요." }, 400);
+  const tok = rid(16);
+  await env.QUOTA.put(`al:p:${tok}`, JSON.stringify({ e, la, lo, r, c, t: new Date(now + 9 * 3600e3).toISOString().slice(0, 10) }), { expirationTtl: 2 * 86400 });
+  const ok = `${alertSelf(env)}/alert/ok?t=${tok}`;
+  const sent = await sendMail(env, [{
+    to: e, subject: "[우리동네 터놓고] 주변 새 건물 알림 신청을 확인해 주세요",
+    html: mailWrap("알림 신청을 확인해 주세요", `<p>${ALERT_CITY[c]}에서 등록하신 곳 반경 ${r}m 안에 새 건축 허가나 착공 기록이 들어오면 메일로 알려 드려요.</p>` +
+      `<p><a href="${ok}" style="display:inline-block;background:#1668C4;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700">알림 시작하기</a></p>` +
+      `<p style="font-size:13px;color:#5B6B80">48시간 안에 눌러 주세요. 직접 신청하지 않았다면 이 메일은 무시하셔도 돼요. 아무것도 저장되지 않아요.<br>입력하신 주소 글자는 저장하지 않고, 약 100m 단위로 반올림한 위치만 저장해요.</p>`),
+    text: `주변 새 건물 알림 신청을 확인해 주세요.\n아래 주소를 열면 알림이 시작돼요 (48시간 안):\n${ok}\n직접 신청하지 않았다면 무시하세요.`,
+  }]);
+  if (!sent) return json({ error: "mail", message: "확인 메일을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요." }, 502);
+  return json({ ok: true });
+}
+function alertPage(title, msg) {
+  return new Response(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${hx(title)}</title></head>` +
+    `<body style="margin:0;padding:40px 20px;background:#F4F8FC">${mailWrap(title, `<p>${msg}</p><p><a href="https://turnoko.kr">우리동네 터놓고로 가기</a></p>`)}</body></html>`,
+    { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+}
+async function alertLink(url, env) {
+  const t = (url.searchParams.get("t") || "").replace(/[^0-9a-f]/g, "").slice(0, 40);
+  if (!env.QUOTA || !t) return alertPage("링크가 올바르지 않아요", "메일에 있는 링크를 그대로 열어 주세요.");
+  if (url.pathname === "/alert/off") {
+    await env.QUOTA.delete(`al:s:${t}`);
+    return alertPage("알림을 껐어요", "등록하신 이메일과 위치를 바로 지웠어요. 다시 받고 싶으면 사이트에서 새로 신청해 주세요.");
+  }
+  const raw = await env.QUOTA.get(`al:p:${t}`);
+  if (!raw) return alertPage("이미 확인했거나 시간이 지났어요", "48시간이 지났다면 사이트에서 다시 신청해 주세요.");
+  const p = JSON.parse(raw), id = rid(12);
+  // 신청한 날 이후 들어온 기록부터 알린다
+  await env.QUOTA.put(`al:s:${id}`, "1", { metadata: { e: p.e, la: p.la, lo: p.lo, r: p.r, c: p.c, t: p.t, l: p.t } });
+  await env.QUOTA.delete(`al:p:${t}`);
+  return alertPage("알림이 시작됐어요", `${ALERT_CITY[p.c] || ""} 반경 ${p.r}m 안에 새 건축 허가·착공 기록이 들어오면 메일로 알려 드려요. 건축 인허가 자료는 보통 한 달쯤 늦게 한꺼번에 들어와서, 첫 알림까지 시간이 걸릴 수 있어요.`);
+}
+function alertLine(x, m) {
+  const ymd = (d) => (d ? d.replace(/-/g, ".") : "");
+  const size = x.h > 0 ? ` ${x.h}세대` : x.a > 0 ? ` 연면적 ${x.a.toLocaleString("ko-KR")}㎡` : "";
+  const what = x.u === "용도 미기재 건물" ? "건물(용도는 아직 기록되지 않았어요)" : x.u + size;
+  const ev = x.t === "new" ? `${ymd(x.dt)} 건축 허가` + (x.s ? ` · 착공 예정 ${ymd(x.s)}` : "") : `${ymd(x.dt)} 착공(공사 시작)`;
+  return { dist: `약 ${Math.round(m / 10) * 10}m`, place: x.p, what: what + (x.g ? ` · ${x.g}` : ""), ev };
+}
+async function alertRun(env) {
+  if (!env.RESEND_API_KEY || !env.QUOTA) return;
+  const fr = await fetch(alertSite(env) + "/alert-feed.json", { cf: { cacheTtl: 0 } });
+  if (!fr.ok) { console.log("feed", fr.status); return; }
+  const feed = await fr.json(), items = feed.items || [];
+  if (!items.length) return;
+  const maxD = items.reduce((m, x) => (x.d > m ? x.d : m), "");
+  const subs = [];
+  let cursor;
+  do {
+    const l = await env.QUOTA.list({ prefix: "al:s:", cursor, limit: 1000 });
+    l.keys.forEach((k) => { if (k.metadata && (k.metadata.l || "") < maxD) subs.push({ k: k.name, m: k.metadata }); });
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor);
+  const msgs = [], done = [];
+  for (const s of subs) {
+    const m = s.m;
+    const near = items.filter((x) => x.d > (m.l || "") && x.c === m.c).map((x) => ({ x, d: distM(m.la, m.lo, x.la, x.lo) })).filter((y) => y.d <= m.r)
+      .sort((a, b) => a.d - b.d);
+    if (!near.length) { done.push(s); continue; }
+    if (msgs.length >= AL_MAX_PER_RUN) continue; // 남은 사람은 다음 날
+    const id = s.k.slice(5), off = `${alertSelf(env)}/alert/off?t=${id}`, site = alertSite(env);
+    const lines = near.slice(0, 10).map((y) => alertLine(y.x, y.d));
+    const more = near.length > 10 ? `<p>외 ${near.length - 10}건은 사이트 개발지도에서 볼 수 있어요.</p>` : "";
+    const html = mailWrap(`등록하신 곳 근처에 새 건축 기록 ${near.length}건`,
+      `<p>${ALERT_CITY[m.c]} 반경 ${m.r}m 안에 새로 들어온 기록이에요. 거리는 등록 위치(약 100m 단위)에서 잰 직선거리예요.</p>` +
+      `<table style="width:100%;border-collapse:collapse;font-size:14px">` + lines.map((l) =>
+        `<tr><td style="padding:10px 6px;border-top:1px solid #DFEAF6;white-space:nowrap;vertical-align:top"><b>${hx(l.dist)}</b><br><span style="color:#5B6B80">${hx(l.place)}</span></td>` +
+        `<td style="padding:10px 6px;border-top:1px solid #DFEAF6">${hx(l.what)}<br><span style="color:#1668C4">${hx(l.ev)}</span></td></tr>`).join("") + `</table>` + more +
+      `<p><a href="${site}/?city=${m.c}#map" style="display:inline-block;background:#1668C4;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:700">개발지도에서 위치 보기</a></p>` +
+      `<p style="font-size:12.5px;color:#5B6B80">자료: 국토교통부 건축HUB 건축인허가정보. 인허가 자료는 한 달쯤 늦게 들어와요. 참고용이며 정확한 내용은 세움터에서 확인하세요.<br>` +
+      `<a href="${off}" style="color:#5B6B80">알림 끄기 (이메일과 위치를 바로 지워요)</a></p>`);
+    const text = `등록하신 곳 근처(${ALERT_CITY[m.c]} 반경 ${m.r}m)에 새 건축 기록 ${near.length}건\n\n` +
+      lines.map((l) => `${l.dist} ${l.place} · ${l.what} · ${l.ev}`).join("\n") + `\n\n개발지도: ${site}/?city=${m.c}#map\n알림 끄기: ${off}`;
+    msgs.push({ to: m.e, subject: `[우리동네 터놓고] 근처에 새 건축 기록 ${near.length}건`, html, text, unsub: off, s });
+  }
+  for (let i = 0; i < msgs.length; i += 100) {
+    const part = msgs.slice(i, i + 100);
+    if (await sendMail(env, part)) part.forEach((x) => done.push(x.s));
+  }
+  for (const s of done) await env.QUOTA.put(s.k, "1", { metadata: { ...s.m, l: maxD } });
+  console.log(`alert: subs ${subs.length}, mails ${msgs.length}, updated ${done.length}`);
 }

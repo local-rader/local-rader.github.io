@@ -260,7 +260,7 @@ form button{background:var(--ink);color:#fff;border-color:var(--ink);border-radi
   }
   var UJ = null, UP = "d30";
   var VL = { home: "홈", map: "개발지도", flow: "진행 흐름", supply: "완공 예상", stall: "장기 미진행", stats: "지역 통계", compare: "지역 비교", trade: "실거래", report: "동네 리포트", aging: "노후도", near: "생활권", life: "생활권 점수", popu: "인구", quality: "자료 상태", ask: "AI 질문", livable: "살기 좋은 동네", fit: "나한테 맞는 동네는?" };
-  var EL = { search: "홈 검색", fav: "관심 동네 등록", share: "링크 공유", near: "생활권 보기", detail: "건물 상세 열기", chip: "질문 버튼", askai: "AI 직접 질문", lifepick: "생활권 점수 동네 고르기", poppick: "인구 동네 고르기", homeq_town: "홈 버튼: 이 동네 어때?", homeq_fit: "홈 버튼: 나한테 맞는 동네는?", homeq_outlook: "홈 버튼: 어디가 변하는 동네?", homemap: "홈 지도에서 동네 열기", rankopen: "점수 순위표 열기", ranksort: "순위표 정렬 바꾸기", rankpick: "순위표에서 동네 열기", monthly: "이번 달 카드 누름", traderent: "실거래에서 전월세 보기", homenews: "홈 소식 숫자·전체 보기", homenewsitem: "홈 소식 건물 누름", favbadge: "관심 동네 새 소식 누름", dongnews: "동네 리포트 요즘 소식 누름" };
+  var EL = { search: "홈 검색", fav: "관심 동네 등록", share: "링크 공유", near: "생활권 보기", detail: "건물 상세 열기", chip: "질문 버튼", askai: "AI 직접 질문", lifepick: "생활권 점수 동네 고르기", poppick: "인구 동네 고르기", homeq_town: "홈 버튼: 이 동네 어때?", homeq_fit: "홈 버튼: 나한테 맞는 동네는?", homeq_outlook: "홈 버튼: 어디가 변하는 동네?", homemap: "홈 지도에서 동네 열기", rankopen: "점수 순위표 열기", ranksort: "순위표 정렬 바꾸기", rankpick: "순위표에서 동네 열기", monthly: "이번 달 카드 누름", traderent: "실거래에서 전월세 보기", homenews: "홈 소식 숫자·전체 보기", homenewsitem: "홈 소식 건물 누름", favbadge: "관심 동네 새 소식 누름", dongnews: "동네 리포트 요즘 소식 누름", alertopen: "주변 알림 신청 열기", alertsub: "주변 알림 신청 완료(확인 메일 발송)" };
   var GAP = { n: "처음 온 방문", "7": "7일 안에 다시", "30": "8~30일 만에 다시", o: "30일 넘어 다시" };
   function dur(s) { s = Math.round(s); return s >= 60 ? Math.floor(s / 60) + "분 " + (s % 60) + "초" : s + "초"; }
   function drawUse() {

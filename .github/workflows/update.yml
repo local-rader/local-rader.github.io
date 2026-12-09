@@ -91,6 +91,10 @@ jobs:
         continue-on-error: true
         run: python places_index.py
 
+      - name: 주변 새 건물 알림 자료
+        continue-on-error: true
+        run: python alert_feed.py
+
       - name: 바뀐 자료 저장
         if: ${{ !cancelled() }}
         run: |
@@ -99,6 +103,7 @@ jobs:
           git add permits.json data.js codes.json
           if [ -f ai-context.json ]; then git add ai-context.json; fi
           if [ -f places-index.json ]; then git add places-index.json; fi
+          if [ -f alert-feed.json ]; then git add alert-feed.json; fi
           if [ -f pnus.json ]; then git add pnus.json; fi
           for f in trades.json trades.js trades-summary.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           for f in permits.json data.js codes.json ai-context.json pnus.json trades.json trades.js trades-summary.json; do if [ -f "chungju/$f" ]; then git add "chungju/$f"; fi; done
