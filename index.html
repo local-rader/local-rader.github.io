@@ -155,6 +155,25 @@ h1, h2, h3 { text-wrap: balance; }
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 80; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+.homenews { margin: 0 0 16px; }
+.homenews .card-head { margin: 0 0 10px; }
+.newsk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.newsk a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--panel); text-decoration: none; color: inherit; border-left: 3px solid var(--k); }
+.newsk a:hover { outline: 1.5px solid var(--sky); }
+.newsk small { font-size: 12.5px; color: var(--ink-3); }
+.newsk b { font-size: 20px; letter-spacing: -0.02em; }
+.newsk b small { font-size: 13px; color: var(--ink-2); margin-left: 1px; }
+.newsl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.newsl button { width: 100%; display: flex; align-items: baseline; gap: 10px; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--rule); padding: 10px 2px 4px; cursor: pointer; }
+.newsl button:hover .nd { color: var(--accent); }
+.newsl .nd { font-weight: 700; flex: none; min-width: 4.5em; }
+.newsl .nt { flex: 1; min-width: 0; font-size: 14.5px; color: var(--ink-2); line-height: 1.45; }
+.newsl .ns { flex: none; font-size: 12.5px; padding: 2px 8px; border-radius: 99px; background: var(--panel); color: var(--k); font-weight: 600; }
+.newsact { margin: 8px 0 0; text-align: right; }
+.favnew { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; vertical-align: 2px; }
+.rnews { margin: 0 0 16px; }
+.rnews .newsl .ns.new { background: var(--accent); color: #fff; }
+@media (max-width: 560px) { .newsk b { font-size: 18px; } .newsl .nd { min-width: 3.8em; } }
 .homefav { margin: 0 0 16px; }
 .homefav:empty { display: none; }
 .homefav .card-head { margin: 0 0 8px; }
@@ -958,8 +977,8 @@ button.nrow:hover .nk { color: var(--accent); }
     <nav class="topnav" aria-label="메뉴">
       <a href="#home" data-nav="home">홈</a>
       <a href="#town" data-nav="town"><span class="nl">이 동네 어때?</span><span class="ns">동네</span></a>
-      <a href="#fit" data-nav="fit"><span class="nl">나한테 맞는 동네는?</span><span class="ns">맞춤</span></a>
       <a href="#outlook" data-nav="outlook"><span class="nl">어디가 변하는 동네?</span><span class="ns">변화</span></a>
+      <a href="#fit" data-nav="fit"><span class="nl">나한테 맞는 동네는?</span><span class="ns">맞춤</span></a>
       <a href="#ask" data-nav="ask"><span class="nl">AI 질문</span><span class="ns">AI</span></a>
     </nav>
     <div class="citysw" role="group" aria-label="도시 고르기"><button type="button" data-city="cheongju">청주</button><button type="button" data-city="chungju">충주</button></div>
@@ -975,31 +994,40 @@ button.nrow:hover .nk { color: var(--accent); }
     <div class="wrap">
       <div class="page-head home-head">
         <div>
-          <p class="eyebrow"><span id="region-name">청주시</span> · 공공데이터로 동네를 판단해 드려요</p>
-          <h1 id="home-h">우리 동네, 터놓고 알려드려요</h1>
-          <p class="lede">흩어진 공공데이터를 터놓고가 직접 점수와 기록으로 가공했어요. 궁금한 질문을 골라 보세요.</p>
+          <p class="eyebrow"><span id="region-name">청주시</span> · 건축 허가·착공·완공 기록으로</p>
+          <h1 id="home-h">우리 동네에 뭐가 들어서는지, 가장 먼저 알려 드려요</h1>
+          <p class="lede">동네 이름을 넣으면 요즘 생기는 건물과 동네 점수를 한 화면에 보여 드려요.</p>
         </div>
         <form class="searchbox" id="home-search" role="search">
           <div class="field">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
-            <input type="search" id="home-q" placeholder="동네 이름 입력 (예: 오송읍, 율량동)" aria-label="동네, 지번, 건물 이름으로 찾기">
+            <input type="search" id="home-q" placeholder="동네 이름을 넣어 보세요 (예: 가경동)" aria-label="동네, 지번, 건물 이름으로 찾기">
           </div>
           <button type="submit">검색</button>
         </form>
       </div>
 
+      <section class="card homenews" id="home-news" aria-labelledby="news-h">
+        <div class="card-head"><h2 id="news-h"><span id="news-month"></span> <span class="cityname">청주</span> 소식</h2><span class="meta" id="news-meta"></span></div>
+        <div class="newsk" id="news-k"></div>
+        <ul class="newsl" id="news-l"></ul>
+        <div class="newsact"><a href="#outlook" class="linkbtn" id="news-all">곧 들어서는 곳·멈춘 곳 보기 ›</a></div>
+      </section>
+
+      <section class="homefav" id="home-fav" aria-label="관심 동네 소식"></section>
+
       <nav class="qbtns" aria-label="궁금한 질문 고르기">
         <a class="qbtn" href="#town" data-q="town">
           <b>이 동네 어때?</b>
-          <span>동네를 고르면 점수·인구·생활권·실거래를 한 화면에 모아 보여 줘요</span>
-        </a>
-        <a class="qbtn" href="#fit" data-q="fit">
-          <b>나한테 맞는 동네는?</b>
-          <span>예산·가족·직장 조건을 넣으면 맞는 동네와 아파트 단지를 골라 줘요 <em>준비 중</em></span>
+          <span>동네를 고르면 요즘 생기는 건물과 점수·인구·생활권을 한 화면에 보여 줘요</span>
         </a>
         <a class="qbtn" href="#outlook" data-q="outlook">
           <b>어디가 변하는 동네?</b>
           <span>곧 들어서는 곳과 오래 멈춰 있는 곳을 기록으로 모아 보여 줘요</span>
+        </a>
+        <a class="qbtn" href="#fit" data-q="fit">
+          <b>나한테 맞는 동네는?</b>
+          <span>예산·가족·직장 조건을 넣으면 맞는 동네와 아파트 단지를 골라 줘요 <em>준비 중</em></span>
         </a>
       </nav>
 
@@ -1008,8 +1036,6 @@ button.nrow:hover .nk { color: var(--accent); }
         <ol class="rc-top" id="rank-top"></ol>
         <span class="rc-go">전체 순위 보기 ›</span>
       </button>
-
-      <section class="homefav" id="home-fav" aria-label="관심 동네 소식"></section>
 
       <div class="grid-2 home-top">
         <article class="card hmap-card" aria-labelledby="hmap-h">
@@ -1480,8 +1506,8 @@ button.nrow:hover .nk { color: var(--accent); }
   <div class="wrap">
     <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg><span>홈</span></a>
     <a href="#town" data-nav="town"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 10 5.5l6.5 5.5"/><path d="M5.5 9.5V19h6"/><circle cx="16.5" cy="16" r="3"/><path d="m18.7 18.2 2 2"/></svg><span>이 동네</span></a>
-    <a href="#fit" data-nav="fit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg><span>맞춤</span></a>
     <a href="#outlook" data-nav="outlook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 14h3M8 17h6"/></svg><span>변화</span></a>
+    <a href="#fit" data-nav="fit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg><span>맞춤</span></a>
     <a href="#ask" data-nav="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15v9h-8l-4 3v-3h-3z"/><path d="M8.5 10.5h7M8.5 13h4"/></svg><span>AI 질문</span></a>
   </div>
 </nav>
@@ -1925,6 +1951,7 @@ button.nrow:hover .nk { color: var(--accent); }
       .filter(function (r) { if (seen[r.addr]) return false; seen[r.addr] = 1; return true; }).slice(0, n);
   }
   function drawHome() {
+    drawHomeNews();
     drawRankCard();
     drawHomeFav();
     var pl = placeLabel();
@@ -2228,6 +2255,71 @@ button.nrow:hover .nk { color: var(--accent); }
     });
     document.getElementById("mon-meta").textContent = "기준 " + monthName(BM) + " 자료";
     document.getElementById("mon-note").textContent = "완공 시기는 비슷한 건물의 공사 기간으로 낸 추정이에요. 카드를 누르면 그 동네 자료로 가요.";
+  }
+
+  // ---------- 홈 '이번 달 소식'과 관심 동네 새 소식 (v13: 우리 동네에 뭐가 들어서는지 먼저 알려 주기)
+  // 지번은 쓰지 않고 동 단위까지만 보여 준다 (개인 건축주 보호). 달은 자료가 다 들어온 가장 최근 달(BM).
+  function dongOf(r) { return r.place.split(" ")[0]; }
+  function inPlace(r, p) { return r.gu === p || r.place === p || r.place.indexOf(p + " ") === 0; }
+  function evIn(r, test) { return r.apr && test(r.apr) ? "done" : r.stcns && test(r.stcns) ? "work" : r.pms && test(r.pms) ? "permit" : ""; }
+  function evDate(r, st) { return st === "done" ? r.apr : st === "work" ? r.stcns : r.pms; }
+  var STK = { permit: "k-permit", work: "k-work", done: "k-done" }, STW = { permit: "허가", work: "착공", done: "완공" };
+  function newsText(r) {
+    var t = r.use;
+    // 면적은 새로 짓는 건물에만 붙인다 (증축·대수선은 기존 건물 전체 면적이라 오해를 부른다)
+    if (NEW[r.gb] && +r.hhld > 0) t += " " + nf(+r.hhld) + "세대";
+    else if (NEW[r.gb] && r.area > 0) t += " " + nf(Math.round(r.area)) + "㎡";
+    var g = plainGb(r.gb);
+    return t + (g ? " · " + g : "");
+  }
+  function newsLi(r, st, lead, isNew) {
+    var d = evDate(r, st);
+    return '<li><button type="button" data-p="' + esc(dongOf(r)) + '"><span class="nd">' + esc(lead) + '</span><span class="nt">' + esc(newsText(r)) + "</span>" +
+      '<span class="ns ' + STK[st] + (isNew ? " new" : "") + '">' + (isNew ? "새 소식 · " : "") + (+d.slice(5, 7)) + "월 " + STW[st] + "</span></button></li>";
+  }
+  function drawHomeNews() {
+    var inBM = function (d) { return d.slice(0, 7) === BM; };
+    var base = rows.filter(function (r) { return r.known; });
+    var K = [{ v: "pms", t: "새 허가", st: "permit", go: "#outlook" }, { v: "stcns", t: "착공", st: "work", go: "#supply" }, { v: "apr", t: "완공(사용승인)", st: "done", go: "#outlook" }];
+    document.getElementById("news-month").textContent = monthName(BM);
+    document.getElementById("news-meta").textContent = "자료가 다 들어온 가장 최근 달";
+    document.getElementById("news-k").innerHTML = K.map(function (k) {
+      var n = 0; base.forEach(function (r) { if (r[k.v] && inBM(r[k.v])) n++; });
+      return '<a href="' + k.go + '" class="' + STK[k.st] + '"><small>' + k.t + "</small><b>" + nf(n) + "<small>건</small></b></a>";
+    }).join("");
+    var cand = base.filter(function (r) { return NEW[r.gb] && r.area > 0 && evIn(r, inBM); })
+      .map(function (r) { return { r: r, st: evIn(r, inBM), sc: r.area + (+r.hhld || 0) * 85 }; })
+      .sort(function (a, b) { return b.sc - a.sc; });
+    var seen = {}, top = [];
+    for (var i = 0; i < cand.length && top.length < 3; i++) { var dn = dongOf(cand[i].r); if (seen[dn]) continue; seen[dn] = 1; top.push(cand[i]); }
+    var ul = document.getElementById("news-l");
+    ul.innerHTML = top.length ? top.map(function (x) { return newsLi(x.r, x.st, dongOf(x.r), false); }).join("") : '<li class="empty">' + monthName(BM) + " 기록이 아직 없어요.</li>";
+    ul.querySelectorAll("button").forEach(function (b) {
+      b.onclick = function () { var dn = b.getAttribute("data-p"); trackEv("homenewsitem"); if (validPlace(dn)) goPlace(dn, "report"); else location.hash = "#outlook"; };
+    });
+    document.querySelectorAll("#news-k a, #news-all").forEach(function (a) { a.onclick = function () { trackEv("homenews"); }; });
+  }
+  // 관심 동네를 마지막으로 본 때의 자료 기준일. 그 뒤에 생긴 기록을 '새 소식'으로 센다.
+  var FSEEN = {};
+  try { FSEEN = JSON.parse(localStorage.getItem(SK("dr:favseen")) || "{}") || {}; } catch (e) { FSEEN = {}; }
+  var FSEEN0 = JSON.parse(JSON.stringify(FSEEN)); // 이번에 들어왔을 때의 값 (리포트를 다시 그려도 '새 소식' 표시가 남게)
+  function saveFSeen() { try { localStorage.setItem(SK("dr:favseen"), JSON.stringify(FSEEN)); } catch (e) {} }
+  function newSince(r, d) { return (r.crtn && r.crtn > d) || (r.stcns && r.stcns > d) || (r.apr && r.apr > d); }
+  function favNewCount(p) {
+    if (!FSEEN[p]) { FSEEN[p] = END; saveFSeen(); return 0; }
+    var d = FSEEN[p], n = 0;
+    rows.forEach(function (r) { if (r.known && inPlace(r, p) && newSince(r, d)) n++; });
+    return n;
+  }
+  function recentNewsHtml(p) {
+    var from = addMonths(END.slice(0, 7), -2) + "-01", prev = FAVP.indexOf(p) >= 0 ? FSEEN0[p] || "" : "";
+    var inWin = function (d) { return d >= from && d <= END; };
+    var list = rows.filter(function (r) { return r.known && inPlace(r, p) && evIn(r, inWin); })
+      .map(function (r) { var st = evIn(r, inWin); return { r: r, st: st, d: evDate(r, st) }; })
+      .sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.r.area - a.r.area; }).slice(0, 6);
+    return '<article class="card rnews"><div class="card-head"><h3>요즘 소식</h3><span class="meta">최근 3달 · ' + dot(END) + " 기준</span></div>" +
+      (list.length ? '<ul class="newsl">' + list.map(function (x) { return newsLi(x.r, x.st, (+x.d.slice(5, 7)) + "." + (+x.d.slice(8, 10)), !!(prev && newSince(x.r, prev))); }).join("") + "</ul>"
+        : '<p class="result">최근 3달 동안 이 동네에 새로 들어온 허가·착공·완공 기록은 없어요.</p>') + "</article>";
   }
 
   // ---------- 월간 브리핑: 자료에 다 들어온 가장 최근 한 달을 전달·작년 같은 달과 비교한다
@@ -4775,13 +4867,15 @@ button.nrow:hover .nk { color: var(--accent); }
     box.innerHTML = '<div class="card-head"><h2>관심 동네 소식</h2><span class="meta">허가·착공·완공은 최근 3달 · ' + dot(END) + " 기준</span></div>" +
       '<div class="favrows">' + FAVP.map(function (p) {
         var o = townSummary(p);
-        return '<div class="favrow"><button type="button" class="fname" data-go="report" data-p="' + esc(p) + '">' + esc(p) + "</button>" +
+        var nn = favNewCount(p);
+        return '<div class="favrow"><button type="button" class="fname' + (nn ? " hasnew" : "") + '" data-go="report" data-p="' + esc(p) + '">' + esc(p) + (nn ? '<span class="favnew">새 소식 ' + nf(nn) + "</span>" : "") + "</button>" +
           '<a href="#map" data-go="map" data-p="' + esc(p) + '"><small>허가·착공·완공</small><b>' + nf(o.pms) + " · " + nf(o.st) + " · " + nf(o.done) + "</b></a>" +
           '<a href="#supply" data-go="supply" data-p="' + esc(p) + '"><small>공사 중</small><b>' + nf(o.building) + "곳</b></a>" +
           '<a href="#aging" data-go="aging" data-p="' + esc(p) + '"><small>30년 넘은 건물</small><b>' + (o.ag && o.ag.n ? pct(o.ag.a30, o.ag.n) + "%" : "–") + "</b></a>" +
           '<a href="#trade" data-go="trade" data-p="' + esc(p) + '"><small>아파트 거래 ' + (o.trRange || "") + "</small><b>" + (o.tr3 != null ? nf(o.tr3) + "건" : "–") + "</b></a></div>";
       }).join("") + "</div>";
     bindGo(box);
+    box.querySelectorAll(".fname.hasnew").forEach(function (b) { b.addEventListener("click", function () { trackEv("favbadge"); }); });
   }
   function bindGo(box) {
     box.querySelectorAll("[data-go]").forEach(function (a) {
@@ -4817,6 +4911,7 @@ button.nrow:hover .nk { color: var(--accent); }
       '<div class="rhead"><h2 class="sec">' + esc(p) + ' 동네 리포트</h2><div class="racts"><button type="button" class="btn" id="rp-share">링크 공유</button><button type="button" class="favstar lab big" id="rp-star" aria-pressed="' + on + '">' + STAR + "<span>" + (on ? "관심 동네" : "관심 동네로 등록") + "</span></button></div></div>" +
       '<p class="panel-note">사이트의 모든 기능에서 ' + esc(p) + " 정보만 모았어요. 항목을 누르면 이 동네가 선택된 채로 자세한 화면으로 넘어가요.</p>" +
       '<div id="rp-members"></div>' +
+      recentNewsHtml(p) +
       '<div class="rgrid">' +
       // 개발 현황
       '<article class="card"><div class="card-head"><h3>개발 현황</h3><span class="meta">최근 3달</span></div>' +
@@ -4853,6 +4948,8 @@ button.nrow:hover .nk { color: var(--accent); }
         '<button type="button" class="btn solid" id="rp-near">' + esc(p) + " 생활권 보기</button></article>" +
       "</div>";
     box.innerHTML = html;
+    box.querySelectorAll(".rnews button").forEach(function (b) { b.onclick = function () { trackEv("dongnews"); goPlace(p, "map"); }; });
+    if (FAVP.indexOf(p) >= 0 && FSEEN[p] !== END) { FSEEN[p] = END; saveFSeen(); }
     membersOf(p, function (m) {
       var el = document.getElementById("rp-members");
       if (el && state.place === p && m) el.innerHTML = '<p class="panel-note">이 동네는 행정동 안의 작은 법정동(' + m.map(esc).join("·") + ')을 합친 곳이에요. 같은 행정동 안에서만 묶었어요.</p>';
@@ -4899,11 +4996,15 @@ button.nrow:hover .nk { color: var(--accent); }
       if (/[?&]me=0(&|$)/.test(q)) localStorage.removeItem("dr:notrack");
       if (localStorage.getItem("dr:notrack")) return;
       var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-      if (localStorage.getItem("dr:seen") === today) return;
+      var last = localStorage.getItem("dr:seen");
+      if (last === today) return;
       localStorage.setItem("dr:seen", today);
+      // 다시 온 방문인지: 지난 방문 날과의 간격 구간만 보낸다 (날짜·기기 번호는 보내지 않음)
+      var gap = "n";
+      if (last && /^\d{4}-\d{2}-\d{2}$/.test(last)) { var dd = (Date.parse(today) - Date.parse(last)) / 864e5; gap = dd <= 7 ? "7" : dd <= 30 ? "30" : "o"; }
       var ref = "";
       try { ref = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) {}
-      var body = JSON.stringify({ r: ref });
+      var body = JSON.stringify({ r: ref, g: gap });
       if (navigator.sendBeacon) navigator.sendBeacon(AI.url + "/hit", new Blob([body], { type: "text/plain" }));
       else fetch(AI.url + "/hit", { method: "POST", body: body, keepalive: true });
     } catch (e) {}

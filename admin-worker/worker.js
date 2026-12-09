@@ -51,13 +51,14 @@ async function adminStats(request, env) {
   if (!env.QUOTA) return new Response(JSON.stringify({ error: "config" }), { status: 500, headers });
   const days = lastDays(30);
   const visits = {}, ai = {};
-  days.forEach((d) => { visits[d] = { v: 0, s: {}, d: {} }; ai[d] = { ok: 0, fail: 0, limit: 0 }; });
+  days.forEach((d) => { visits[d] = { v: 0, s: {}, d: {}, g: {} }; ai[d] = { ok: 0, fail: 0, limit: 0 }; });
   let truncated = false;
   for (const m of [...new Set(days.map((d) => d.slice(0, 7)))]) {
     truncated = (await listAll(env.QUOTA, `h:${m}`, (k, meta) => {
       const x = visits[k.slice(2, 12)]; if (!x) return;
       const s = (meta && meta.s) || "other", dv = (meta && meta.d) || "d";
       x.v++; x.s[s] = (x.s[s] || 0) + 1; x.d[dv] = (x.d[dv] || 0) + 1;
+      const g = (meta && meta.g) || ""; if (g) x.g[g] = (x.g[g] || 0) + 1;
     })) || truncated;
     truncated = (await listAll(env.QUOTA, `a:${m}`, (k, meta) => {
       const x = ai[k.slice(2, 12)]; if (!x) return;
@@ -166,6 +167,7 @@ form button{background:var(--ink);color:#fff;border-color:var(--ink);border-radi
 <div class="two">
 <section class="card"><h2>유입 경로<small>최근 30일</small></h2><div id="src"></div></section>
 <section class="card"><h2>기기<small>최근 30일</small></h2><div id="dev"></div></section>
+<section class="card"><h2>다시 온 방문<small>최근 30일, 지난 방문과의 간격</small></h2><div id="gap"></div></section>
 </div>
 <section class="card"><h2>많이 쓰는 기능<small>화면을 떠날 때 보낸 기록 기준</small></h2>
 <div class="tools" style="justify-content:flex-start;margin:0 0 10px"><button type="button" id="u-30" aria-pressed="true">최근 30일</button><button type="button" id="u-7" aria-pressed="false">최근 7일</button></div>
@@ -229,12 +231,14 @@ form button{background:var(--ink);color:#fff;border-color:var(--ink);border-radi
     $("v-7").textContent = n(sum(w, function (x) { return x.v; })); $("v-30").textContent = n(sum(D, function (x) { return x.v; }));
     bars($("v-bars"), D, function (x) { return x.v; });
     $("v-ax0").textContent = md(D[0].day); $("v-ax1").textContent = md(t.day);
-    var S = {}, V = {};
+    var S = {}, V = {}, G = {};
     D.forEach(function (x) {
       Object.keys(x.s).forEach(function (k) { S[k] = (S[k] || 0) + x.s[k]; });
       Object.keys(x.d).forEach(function (k) { V[k] = (V[k] || 0) + x.d[k]; });
+      Object.keys(x.g || {}).forEach(function (k) { G[k] = (G[k] || 0) + x.g[k]; });
     });
     rows($("src"), S, LBL); rows($("dev"), V, DEV);
+    if (Object.keys(G).length) rows($("gap"), G, GAP); else $("gap").innerHTML = '<p class="mut">2026-12 개편 뒤부터 쌓여요.</p>';
     $("a-today").textContent = n(j.todayAsked) + " / " + n(j.dailyCap);
     $("a-ok").textContent = n(sum(w, function (x) { return x.ai.ok; }));
     $("a-fail").textContent = n(sum(w, function (x) { return x.ai.fail; }));
@@ -256,7 +260,8 @@ form button{background:var(--ink);color:#fff;border-color:var(--ink);border-radi
   }
   var UJ = null, UP = "d30";
   var VL = { home: "홈", map: "개발지도", flow: "진행 흐름", supply: "완공 예상", stall: "장기 미진행", stats: "지역 통계", compare: "지역 비교", trade: "실거래", report: "동네 리포트", aging: "노후도", near: "생활권", life: "생활권 점수", popu: "인구", quality: "자료 상태", ask: "AI 질문", livable: "살기 좋은 동네", fit: "나한테 맞는 동네는?" };
-  var EL = { search: "홈 검색", fav: "관심 동네 등록", share: "링크 공유", near: "생활권 보기", detail: "건물 상세 열기", chip: "질문 버튼", askai: "AI 직접 질문", lifepick: "생활권 점수 동네 고르기", poppick: "인구 동네 고르기", homeq_town: "홈 버튼: 이 동네 어때?", homeq_fit: "홈 버튼: 나한테 맞는 동네는?", homeq_outlook: "홈 버튼: 어디가 변하는 동네?", homemap: "홈 지도에서 동네 열기", rankopen: "점수 순위표 열기", ranksort: "순위표 정렬 바꾸기", rankpick: "순위표에서 동네 열기", monthly: "이번 달 카드 누름", traderent: "실거래에서 전월세 보기" };
+  var EL = { search: "홈 검색", fav: "관심 동네 등록", share: "링크 공유", near: "생활권 보기", detail: "건물 상세 열기", chip: "질문 버튼", askai: "AI 직접 질문", lifepick: "생활권 점수 동네 고르기", poppick: "인구 동네 고르기", homeq_town: "홈 버튼: 이 동네 어때?", homeq_fit: "홈 버튼: 나한테 맞는 동네는?", homeq_outlook: "홈 버튼: 어디가 변하는 동네?", homemap: "홈 지도에서 동네 열기", rankopen: "점수 순위표 열기", ranksort: "순위표 정렬 바꾸기", rankpick: "순위표에서 동네 열기", monthly: "이번 달 카드 누름", traderent: "실거래에서 전월세 보기", homenews: "홈 소식 숫자·전체 보기", homenewsitem: "홈 소식 건물 누름", favbadge: "관심 동네 새 소식 누름", dongnews: "동네 리포트 요즘 소식 누름" };
+  var GAP = { n: "처음 온 방문", "7": "7일 안에 다시", "30": "8~30일 만에 다시", o: "30일 넘어 다시" };
   function dur(s) { s = Math.round(s); return s >= 60 ? Math.floor(s / 60) + "분 " + (s % 60) + "초" : s + "초"; }
   function drawUse() {
     if (!UJ) return;
