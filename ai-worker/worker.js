@@ -292,7 +292,7 @@ async function hit(request, env, cors, ctx) {
     if (h && now - h.t < 600e3) { if (++h.n > 30) return done; } else HITS.set(ip, { t: now, n: 1 });
     if (HITS.size > 5000) HITS.clear();
   }
-  const meta = { s: sourceOf(String(body.r || "").slice(0, 100), ua), d: deviceOf(ua) };
+  const meta = { s: sourceOf(String(body.r || "").slice(0, 100), ua), d: deviceOf(ua), g: ["n", "7", "30", "o"].indexOf(body.g) >= 0 ? body.g : "" };
   const key = `h:${periodKey("day")}:${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   const p = env.QUOTA.put(key, "1", { metadata: meta, expirationTtl: 400 * 86400 }).catch(() => {});
   if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
@@ -302,7 +302,7 @@ async function hit(request, env, cors, ctx) {
 // 사이트가 화면을 떠날 때(창을 닫거나 다른 앱으로 갈 때) 한 번 보낸다: 화면별로 머문 초, 주요 버튼을 누른 횟수, 기기 종류.
 // 기기 번호·IP·주소·검색어는 남기지 않는다. 방문 하나가 KV 기록 하나가 되도록 묶어서 받는다. 400일 뒤 자동 삭제.
 const USE_VIEWS = ["home", "map", "flow", "supply", "stall", "stats", "compare", "trade", "report", "aging", "near", "life", "popu", "quality", "ask", "livable", "fit"];
-const USE_ACTS = ["search", "fav", "share", "near", "detail", "chip", "askai", "lifepick", "poppick", "homeq_town", "homeq_fit", "homeq_outlook", "homemap", "rankopen", "ranksort", "rankpick", "monthly", "traderent"];
+const USE_ACTS = ["search", "fav", "share", "near", "detail", "chip", "askai", "lifepick", "poppick", "homeq_town", "homeq_fit", "homeq_outlook", "homemap", "rankopen", "ranksort", "rankpick", "monthly", "traderent", "homenews", "homenewsitem", "favbadge", "dongnews"];
 const USES = new Map();
 async function useLog(request, env, cors, ctx) {
   const done = new Response(null, { status: 204, headers: cors });
