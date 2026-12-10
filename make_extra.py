@@ -3,6 +3,7 @@
   python make_extra.py 소상공인시장진흥공단_상가_상권_정보_충북_YYYYMM.csv
 
   academy   학원: 입시·교과학원 + 외국어학원 (학업 학원만. 예체능·성인 직업훈련 제외)
+  care      어린이집·유치원 (맞춤 추천의 미취학 자녀 가족용)
   bigstore  대형마트·백화점: 이마트·홈플러스·롯데마트·코스트코·트레이더스 대형점, 백화점, 대형 아울렛
             상가정보에는 대형점 분류가 따로 없고 매장 안 가게들이 '○○홈플러스 오창점'처럼 잡혀서,
             점포마다 입점 가게 좌표의 중앙값을 점포 위치로 쓴다. (익스프레스·에브리데이·이마트24 같은 소형점 제외)
@@ -47,11 +48,16 @@ def main(path):
         txt = raw.decode("cp949")
     rows = [r for r in csv.DictReader(io.StringIO(txt)) if CITYK in r.get("시군구명", "")]
     out = {"meta": {"source": os.path.basename(path), "fields": ["name", "lat", "lng", "kind"],
-                    "note": "학원=입시·교과+외국어학원. 대형점=입점 가게 좌표 중앙값"}, "academy": [], "bigstore": []}
+                    "note": "학원=입시·교과+외국어학원. 대형점=입점 가게 좌표 중앙값. 어린이집·유치원=소분류 이름에 어린이집·유치원"}, "academy": [], "bigstore": [], "care": []}
     for r in rows:
         if r["상권업종소분류명"] in ACADEMY:
             try:
                 out["academy"].append([r["상호명"], round(float(r["위도"]), 6), round(float(r["경도"]), 6), r["상권업종소분류명"]])
+            except ValueError:
+                pass
+        if re.search(r"어린이집|유치원", r["상권업종소분류명"] or ""):
+            try:
+                out["care"].append([r["상호명"], round(float(r["위도"]), 6), round(float(r["경도"]), 6), r["상권업종소분류명"]])
             except ValueError:
                 pass
     for name, pat, dong in STORES_BY_CITY[CITYK]:

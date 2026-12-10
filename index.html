@@ -1584,7 +1584,7 @@ button.nrow:hover .nk { color: var(--accent); }
         <button type="submit" class="btn primary fgo" id="fit-go">맞는 동네 찾기</button>
       </form>
       <div id="fit-out" aria-live="polite"></div>
-      <p class="fnote">실거래가는 최근 12달 국토교통부 신고 기록의 중앙값이에요. 지금 나와 있는 매물 가격이 아니고, 가격을 예측하거나 투자를 권하지 않아요. 통근 시간은 직선거리로 어림한 값이에요. 매물 소개·중개는 하지 않아요.</p>
+      <p class="fnote">실거래가는 최근 12달 국토교통부 신고 기록의 중앙값이에요. 배정 초등학교는 교육청 통학구역 자료 기준이고, 입학 전 학교·교육지원청에 꼭 확인하세요. 지금 나와 있는 매물 가격이 아니고, 가격을 예측하거나 투자를 권하지 않아요. 통근 시간은 직선거리로 어림한 값이에요. 매물 소개·중개는 하지 않아요.</p>
     </div>
   </section>
   <!-- AI 질문: 질문 버튼(자료로 바로 답)과 직접 쓰는 질문(Claude) -->
@@ -2573,6 +2573,9 @@ button.nrow:hover .nk { color: var(--accent); }
       var a = o.a, s = 0;
       s += Math.min(o.x[o.x.length - 1], 20);                      // 거래가 많을수록 값이 믿을 만함
       if (wantElem && a[7]) s += Math.max(0, 30 - a[7] / 30);      // 초등학교 가까움
+      if (fam === "baby" && a[19] != null) s += Math.max(0, 15 - a[19] / 40);   // 어린이집·유치원 가까움
+      if ((pri.indexOf("park") >= 0 || fam === "baby") && a[16] != null) s += Math.max(0, 15 - a[16] / 50);   // 공원 가까움
+      if (pk && a[18]) s += Math.min(a[18], 5) * 2;                  // 반경 500m 공영·민영 주차장
       if (pk && a[9]) s += a[9] * 15;                               // 세대당 주차
       if (pri.indexOf("newapt") >= 0 && a[3]) s += Math.max(0, 25 - (yNow - a[3]));
       if (a[8]) s += Math.min(a[8] / 100, 10);                      // 큰 단지
@@ -2602,7 +2605,12 @@ button.nrow:hover .nk { color: var(--accent); }
             bits.push(esc(BL[x[0]]) + " · 거래 " + x[x.length - 1] + "건");
             if (a[3]) bits.push(a[3] + "년 지음");
             if (a[8]) bits.push(nf(a[8]) + "세대");
-            if (a[6]) bits.push(esc(a[6]) + " " + (a[7] < 1000 ? a[7] + "m" : (a[7] / 1000).toFixed(1) + "km"));
+            var dm = function (m) { return m < 1000 ? m + "m" : (m / 1000).toFixed(1) + "km"; };
+            if (a[14] && a[14].length) bits.push("배정 초등학교 " + esc(a[14].join("·")) + (a[14].length > 1 ? "(공동학구)" : ""));
+            else if (a[6]) bits.push("가까운 초등학교 " + esc(a[6]) + " " + dm(a[7]));
+            if (a[15] && a[16] != null && a[16] <= 1500) bits.push("공원 " + esc(a[15]) + " " + dm(a[16]));
+            if (fam === "baby" && a[19] != null) bits.push("어린이집·유치원 " + dm(a[19]));
+            if (a[18]) bits.push("주변 500m 주차장 " + a[18] + "곳");
             if (a[9]) bits.push("세대당 주차 " + a[9] + "대");
             if (a[10] != null) bits.push("버스 정류장 " + a[10] + "분 이내");
             return '<div class="fapt"><b>' + esc(a[1]) + '</b><span class="pr">' + money(x) + "</span><p>" + bits.join(" · ") + "</p></div>";
