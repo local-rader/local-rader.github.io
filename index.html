@@ -175,7 +175,7 @@ h1, h2, h3 { text-wrap: balance; }
 .fbud { display: grid; gap: 6px; }
 .fbud label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .fbud .row { display: flex; align-items: center; gap: 8px; } .fbud .row input { flex: 1; min-width: 0; } .fbud .row span { color: var(--ink-2); white-space: nowrap; }
-.fbud .hint { font-size: 12.5px; color: var(--ink-3); margin: 0; }
+.fbud .hint { font-size: 12.5px; color: var(--ink-3); margin: 0; } .fbud .fmoney { color: var(--accent); font-weight: 700; font-size: 13.5px; }
 .fmore { border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; background: var(--surface-2, var(--surface)); }
 .fmore summary { cursor: pointer; font-weight: 700; } .fmore summary span { font-weight: 400; font-size: 13px; color: var(--ink-2); margin-left: 6px; }
 .fmore[open] summary { margin-bottom: 12px; } .fmore .fq + .fq { margin-top: 12px; }
@@ -2485,10 +2485,24 @@ button.nrow:hover .nk { color: var(--accent); }
   function fitBudget() {
     var mode = fitPick("mode"), box = document.getElementById("fit-bud");
     var inp = function (id, lab, ph, unit, hint) { return '<label for="' + id + '">' + lab + '</label><div class="row"><input id="' + id + '" inputmode="numeric" autocomplete="off" placeholder="' + ph + '"><span>' + unit + '</span></div>' + (hint ? '<p class="hint">' + hint + "</p>" : ""); };
-    box.innerHTML = mode === "wol" ? inp("fit-dep", "보증금 최대", "예: 3000", "만원", "") + inp("fit-rent", "월세 최대", "예: 70", "만원", "")
-      : inp("fit-max", (mode === "sale" ? "매매가" : "전세 보증금") + " 최대", mode === "sale" ? "예: 30000 (3억)" : "예: 20000 (2억)", "만원", "1억은 10000만원이에요. 대출 한도는 계산하지 않아요.");
+    box.innerHTML = mode === "wol" ? inp("fit-dep", "보증금 최대", "예: 1000 또는 1천", "만원", "") + inp("fit-rent", "월세 최대", "예: 60", "만원", "")
+      : inp("fit-max", (mode === "sale" ? "매매가" : "전세 보증금") + " 최대", mode === "sale" ? "예: 3억 또는 30000" : "예: 2억 또는 20000", "만원", "'3억 5천'처럼 써도 돼요. 대출 한도는 계산하지 않아요.");
+    box.querySelectorAll("input").forEach(function (el) {
+      var h = document.createElement("p"); h.className = "hint fmoney"; el.closest(".row").after(h);
+      el.addEventListener("input", function () { var v = fitMoney(el.value); h.textContent = v ? "= " + won(v) + "원" : ""; });
+    });
   }
-  function fitNum(id) { var e = document.getElementById(id); var v = e ? +String(e.value).replace(/[^\d]/g, "") : 0; return v > 0 ? v : 0; }
+  // '3억', '3억 5천', '3.5억', '2억5000', '500만', '30000' → 만원
+  function fitMoney(t) {
+    t = String(t || "").replace(/[,\s원]/g, "");
+    if (!t) return 0;
+    var m = /^(\d+(?:\.\d+)?)억(?:(\d+(?:\.\d+)?)(천|백)?(?:만)?)?$/.exec(t);
+    if (m) { var r = m[2] ? +m[2] * (m[3] === "천" ? 1000 : m[3] === "백" ? 100 : 1) : 0; return Math.round(+m[1] * 10000 + r); }
+    m = /^(\d+(?:\.\d+)?)(천|백)?만?$/.exec(t);
+    if (m) return Math.round(+m[1] * (m[2] === "천" ? 1000 : m[2] === "백" ? 100 : 1));
+    var v = +t.replace(/[^\d]/g, ""); return v > 0 ? v : 0;
+  }
+  function fitNum(id) { var e = document.getElementById(id); return e ? fitMoney(e.value) : 0; }
   FIT.step = 1; FIT.work = null;
   function fitShow(n) {
     FIT.step = n;
@@ -2661,7 +2675,18 @@ button.nrow:hover .nk { color: var(--accent); }
     }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
     var out = document.getElementById("fit-out");
     if (!scored.length) {
-      out.innerHTML = '<div class="fdong"><h3>조건에 맞는 거래 기록이 없어요</h3><p class="fres-sub">최근 12달 동안 이 예산과 조건으로 거래된 집이 없어요. 예산을 조금 올리거나 면적·연식·단지 크기 조건을 풀어 보세요.</p></div>';
+      var lo = null;
+      D.apts.forEach(function (a) { a[col].forEach(function (x) {
+        if (band !== "" && x[0] !== +band) return;
+        if (band === "" && x[0] === 0 && /baby|elem|teen|senior/.test(fam)) return;
+        var v = mode === "wol" ? x[1] + x[2] * 100 : x[1];
+        if (x[x.length - 1] >= 2 && (lo == null || v < lo.v)) lo = { v: v, x: x };
+      }); });
+      var asked = mode === "wol" ? "보증금 " + won(dep) + " / 월 " + nf(rent) + "만" : (mode === "sale" ? "매매 " : "전세 ") + won(max);
+      out.innerHTML = '<div class="fdong"><h3>조건에 맞는 거래 기록이 없어요</h3><p class="fres-sub"><b>' + esc(asked) + "원</b> 이하로 찾았어요. 최근 12달 동안 이 예산과 조건으로 거래된 집이 없어요." +
+        (lo ? " 이 조건에서 가장 낮은 거래는 " + (mode === "wol" ? "보증금 " + won(lo.x[1]) + " / 월 " + nf(lo.x[2]) + "만" : won(lo.x[1])) + "원 정도부터 있었어요." : "") +
+        " 예산을 고치거나 면적·연식·단지 크기 조건을 풀어 보세요.</p><button type=\"button\" class=\"btn\" id=\"fit-back1\">예산 고치기</button></div>";
+      document.getElementById("fit-back1").onclick = function () { fitShow(1); };
       return out.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     // 3) 동네마다 단지 3곳: 조건에 가까운 순
