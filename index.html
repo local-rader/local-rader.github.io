@@ -2279,7 +2279,8 @@ button.nrow:hover .nk { color: var(--accent); }
   }
   function drawHomeNews() {
     var inBM = function (d) { return d.slice(0, 7) === BM; };
-    var base = rows.filter(function (r) { return r.known; });
+    // 건수는 용도가 아직 기록되지 않은 허가까지 모두 센다 (새 허가는 처음에 용도가 비어 있는 경우가 많다)
+    var base = rows;
     var K = [{ v: "pms", t: "새 허가", st: "permit", go: "#outlook" }, { v: "stcns", t: "착공", st: "work", go: "#supply" }, { v: "apr", t: "완공(사용승인)", st: "done", go: "#outlook" }];
     document.getElementById("news-month").textContent = monthName(BM);
     document.getElementById("news-meta").textContent = "자료가 다 들어온 가장 최근 달";
@@ -2287,7 +2288,7 @@ button.nrow:hover .nk { color: var(--accent); }
       var n = 0; base.forEach(function (r) { if (r[k.v] && inBM(r[k.v])) n++; });
       return '<a href="' + k.go + '" class="' + STK[k.st] + '"><small>' + k.t + "</small><b>" + nf(n) + "<small>건</small></b></a>";
     }).join("");
-    var cand = base.filter(function (r) { return NEW[r.gb] && r.area > 0 && evIn(r, inBM); })
+    var cand = base.filter(function (r) { return r.known && NEW[r.gb] && r.area > 0 && evIn(r, inBM); })
       .map(function (r) { return { r: r, st: evIn(r, inBM), sc: r.area + (+r.hhld || 0) * 85 }; })
       .sort(function (a, b) { return b.sc - a.sc; });
     var seen = {}, top = [];
