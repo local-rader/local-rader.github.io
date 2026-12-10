@@ -2517,6 +2517,7 @@ button.nrow:hover .nk { color: var(--accent); }
       var best = null;
       a[col].forEach(function (x) {
         if (band !== "" && x[0] !== +band) return;
+        if (band === "" && x[0] === 0 && /baby|elem|teen|senior/.test(fam)) return;   // 아이·어르신과 함께면 원룸급은 빼기
         var fits = mode === "wol" ? (x[1] <= dep && x[2] <= rent) : x[1] <= max;
         if (fits && (!best || x[x.length - 1] > best[best.length - 1])) best = x;
       });
@@ -2603,7 +2604,7 @@ button.nrow:hover .nk { color: var(--accent); }
             if (a[8]) bits.push(nf(a[8]) + "세대");
             if (a[6]) bits.push(esc(a[6]) + " " + (a[7] < 1000 ? a[7] + "m" : (a[7] / 1000).toFixed(1) + "km"));
             if (a[9]) bits.push("세대당 주차 " + a[9] + "대");
-            if (a[10] != null) bits.push("버스 정류장 " + a[10] + "분");
+            if (a[10] != null) bits.push("버스 정류장 " + a[10] + "분 이내");
             return '<div class="fapt"><b>' + esc(a[1]) + '</b><span class="pr">' + money(x) + "</span><p>" + bits.join(" · ") + "</p></div>";
           }).join("") + (byU[u.n].length > 3 ? '<p class="fres-sub">이 동네에서 조건에 맞게 거래된 단지는 모두 ' + byU[u.n].length + "곳이에요.</p>" : "") + "</div>" +
           '<div class="flinks"><a class="btn" data-fitgo="report" href="#report/' + encodeURIComponent(u.n) + '">동네 리포트</a><a class="btn" data-fitgo="trade" href="#trade/' + encodeURIComponent(u.n) + '">실거래 자세히</a></div></article>';
