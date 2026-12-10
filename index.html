@@ -155,6 +155,20 @@ h1, h2, h3 { text-wrap: balance; }
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 80; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+.card.alertcard { margin: 0 0 16px; border: 1.5px solid var(--accent); }
+.alertcard[hidden] { display: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; } .btn.primary:hover { filter: brightness(1.08); } .btn.primary:disabled { opacity: .6; }
+#alert-open { margin-top: 4px; }
+.alertcard h2 { margin: 0 0 4px; font-size: 18px; }
+.alertform { display: grid; gap: 8px; margin-top: 12px; }
+.alertform input[type=text], .alertform input[type=email] { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--rule-2); border-radius: 10px; font: inherit; background: var(--surface); color: var(--ink); box-sizing: border-box; }
+.af-row { display: flex; gap: 8px; } .af-row input { flex: 1; min-width: 0; }
+.af-l { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-top: 4px; }
+.af-r { border: 0; padding: 0; margin: 0; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.af-r legend { float: left; margin-right: 6px; }
+.af-agree { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.af-agree input { margin-top: 3px; flex: none; }
+.af-msg { margin: 0; font-size: 13.5px; min-height: 1em; } .af-msg.ok { color: var(--s-done); } .af-msg.err { color: #C0392B; }
 .homenews { margin: 0 0 16px; }
 .homenews .card-head { margin: 0 0 10px; }
 .newsk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
@@ -1012,6 +1026,28 @@ button.nrow:hover .nk { color: var(--accent); }
         <div class="newsk" id="news-k"></div>
         <ul class="newsl" id="news-l"></ul>
         <div class="newsact"><a href="#outlook" class="linkbtn" id="news-all">곧 들어서는 곳·멈춘 곳 보기 ›</a></div>
+      </section>
+
+      <section class="card alertcard" id="home-alert" aria-labelledby="alert-h">
+        <h2 id="alert-h">우리 집 근처에 새 건물이 들어서면 알려 드릴게요</h2>
+        <p class="card-desc">주소와 반경을 정해 두면, 그 안에 새 건축 허가·착공 기록이 들어올 때 메일로 알려 드려요. 무료예요.</p>
+        <button type="button" class="btn primary" id="alert-open" aria-expanded="false" aria-controls="alert-form">알림 신청하기</button>
+        <form id="alert-form" class="alertform" hidden novalidate>
+          <label class="af-l" for="alert-addr">주소</label>
+          <div class="af-row"><input type="text" id="alert-addr" placeholder="예: 청주시 청원구 율량동 123, 도로명도 돼요" autocomplete="street-address"><button type="button" class="btn" id="alert-find">찾기</button></div>
+          <p class="af-msg" id="alert-where" aria-live="polite"></p>
+          <fieldset class="af-r"><legend class="af-l">반경</legend>
+            <label><input type="radio" name="alert-r" value="100"> 100m</label>
+            <label><input type="radio" name="alert-r" value="300" checked> 300m</label>
+            <label><input type="radio" name="alert-r" value="500"> 500m</label>
+          </fieldset>
+          <label class="af-l" for="alert-email">받을 이메일</label>
+          <input type="email" id="alert-email" placeholder="you@example.com" autocomplete="email" inputmode="email">
+          <label class="af-agree"><input type="checkbox" id="alert-agree"> <span>알림을 보내기 위해 <b>이메일, 약 100m 단위로 반올림한 위치, 반경</b>을 보관하는 데 동의해요. 주소 글자는 저장하지 않고, 알림을 끄면 바로 지워요. 메일은 해외 서비스(Cloudflare, Resend)를 거쳐 보내요. <a href="privacy.html#alert" target="_blank" rel="noopener">자세히</a></span></label>
+          <button type="submit" class="btn primary" id="alert-send">확인 메일 받기</button>
+          <p class="af-msg" id="alert-msg" aria-live="polite"></p>
+          <p class="hint">건축 인허가 자료는 보통 한 달쯤 늦게 한꺼번에 들어와서, 알림도 그때 모아서 가요. 지번은 메일에 적지 않고 개발지도에서 볼 수 있어요.</p>
+        </form>
       </section>
 
       <section class="homefav" id="home-fav" aria-label="관심 동네 소식"></section>
@@ -2322,6 +2358,59 @@ button.nrow:hover .nk { color: var(--accent); }
       (list.length ? '<ul class="newsl">' + list.map(function (x) { return newsLi(x.r, x.st, (+x.d.slice(5, 7)) + "." + (+x.d.slice(8, 10)), !!(prev && newSince(x.r, prev))); }).join("") + "</ul>"
         : '<p class="result">최근 3달 동안 이 동네에 새로 들어온 허가·착공·완공 기록은 없어요.</p>') + "</article>";
   }
+
+  // ---------- 주변 새 건물 알림 신청: 주소는 브라우저에서 위치로만 바꾸고, 서버에는 반올림한 위치·반경·이메일만 보낸다
+  (function alertForm() {
+    var open = document.getElementById("alert-open"), form = document.getElementById("alert-form");
+    if (!open || !form) return;
+    if (!CFG.alertOn) { document.getElementById("home-alert").hidden = true; return; }
+    var where = document.getElementById("alert-where"), msgEl = document.getElementById("alert-msg"), pick = null;
+    var base = String(CFG.aiEndpoint || "").replace(/\/+$/, "");
+    function say(el, t, cls) { el.textContent = t; el.className = "af-msg" + (cls ? " " + cls : ""); }
+    open.onclick = function () {
+      var on = form.hidden; form.hidden = !on; open.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on) { trackEv("alertopen"); loadSDK(function () {}); document.getElementById("alert-addr").focus(); }
+    };
+    function find(cb) {
+      var q = document.getElementById("alert-addr").value.trim();
+      pick = null;
+      if (!q) { say(where, "주소를 넣어 주세요.", "err"); return; }
+      say(where, "찾는 중이에요…");
+      loadSDK(function () {
+        if (!M.geo) { say(where, "지금은 주소를 찾을 수 없어요. 잠시 뒤 다시 해 주세요.", "err"); return; }
+        M.geo.addressSearch(q, function (res, st) {
+          if (st !== kakao.maps.services.Status.OK || !res.length) { say(where, "주소를 찾지 못했어요. 동 이름과 번지까지 넣어 보세요.", "err"); return; }
+          var a = res[0], road = a.road_address, jb = a.address || {}, r2 = (jb.region_2depth_name || (road && road.region_2depth_name) || "");
+          var c = /충주/.test(r2) ? "chungju" : /청주/.test(r2) ? "cheongju" : "";
+          if (!c) { say(where, "청주·충주 안의 주소만 등록할 수 있어요.", "err"); return; }
+          pick = { la: +a.y, lo: +a.x, c: c };
+          var dong = jb.region_3depth_name || (road && road.region_3depth_name) || "";
+          say(where, (c === "chungju" ? "충주 " : "청주 ") + dong + " 근처로 찾았어요. 위치는 약 100m 단위로만 저장해요.", "ok");
+          if (cb) cb();
+        });
+      });
+    }
+    document.getElementById("alert-find").onclick = function () { find(); };
+    document.getElementById("alert-addr").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); find(); } });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var em = document.getElementById("alert-email").value.trim(), agree = document.getElementById("alert-agree").checked;
+      var rr = form.querySelector('input[name="alert-r"]:checked');
+      if (!pick) { find(function () { form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit")); }); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { say(msgEl, "이메일 주소를 다시 확인해 주세요.", "err"); return; }
+      if (!agree) { say(msgEl, "개인정보 수집·이용에 동의해야 신청할 수 있어요.", "err"); return; }
+      if (!base) { say(msgEl, "지금은 신청을 받을 수 없어요.", "err"); return; }
+      var btn = document.getElementById("alert-send"); btn.disabled = true; say(msgEl, "보내는 중이에요…");
+      fetch(base + "/alert/sub", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ e: em, la: Math.round(pick.la * 1000) / 1000, lo: Math.round(pick.lo * 1000) / 1000, r: +(rr ? rr.value : 300), c: pick.c, agree: true }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          btn.disabled = false;
+          if (x.ok && x.j.ok) { trackEv("alertsub"); say(msgEl, "확인 메일을 보냈어요. 메일의 '알림 시작하기'를 48시간 안에 눌러 주세요. (스팸함도 확인해 주세요)", "ok"); form.reset(); pick = null; say(where, ""); }
+          else say(msgEl, (x.j && x.j.message) || "신청하지 못했어요. 잠시 뒤 다시 해 주세요.", "err");
+        }).catch(function () { btn.disabled = false; say(msgEl, "연결이 끊겼어요. 잠시 뒤 다시 해 주세요.", "err"); });
+    });
+  })();
 
   // ---------- 월간 브리핑: 자료에 다 들어온 가장 최근 한 달을 전달·작년 같은 달과 비교한다
   // 기준일이 달의 마지막 날이면 그 달, 아니면(달 중간이면) 그 전 달을 쓴다.

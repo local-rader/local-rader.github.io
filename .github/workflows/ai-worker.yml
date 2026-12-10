@@ -3,6 +3,7 @@
 #   ANTHROPIC_API_KEY      Claude API 키
 #   CLOUDFLARE_API_TOKEN   Cloudflare API 토큰 ('Edit Cloudflare Workers' 템플릿)
 #   CLOUDFLARE_ACCOUNT_ID  Cloudflare 계정 ID
+#   RESEND_API_KEY         (선택) 주변 새 건물 알림 메일 발송 키
 # workers.dev 주소와 횟수 저장소(KV)가 없으면 처음 실행 때 만든다.
 name: AI 서버 배포
 
@@ -40,6 +41,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       WRANGLER: wrangler@3.114.16
     steps:
       - uses: actions/checkout@v4
@@ -91,6 +93,8 @@ jobs:
           printf '%s' "$ANTHROPIC_API_KEY" | npx --yes "$WRANGLER" secret put ANTHROPIC_API_KEY
           # 기기·IP 해시에 섞을 값: API 키에서 만들어 따로 관리할 필요가 없게 한다
           printf '%s' "$ANTHROPIC_API_KEY" | sha256sum | cut -c1-40 | tr -d '\n' | npx --yes "$WRANGLER" secret put SALT
+          # 주변 새 건물 알림 메일(Resend). 키가 없으면 신청을 받지 않는다.
+          if [ -n "$RESEND_API_KEY" ]; then printf '%s' "$RESEND_API_KEY" | npx --yes "$WRANGLER" secret put RESEND_API_KEY; else echo "RESEND_API_KEY가 없어 알림 메일은 꺼진 채로 둡니다."; fi
           echo "AI 서버 주소: https://turnoko-ai.$SUB.workers.dev"
 
       - name: 시험

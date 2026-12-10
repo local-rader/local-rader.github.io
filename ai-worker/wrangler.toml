@@ -8,3 +8,7 @@ workers_dev = true
 [[kv_namespaces]]
 binding = "QUOTA"
 id = "__KV_ID__"
+
+# 주변 새 건물 알림: 매일 09:13(한국 시간)에 alert-feed.json을 확인한다
+[triggers]
+crons = ["13 0 * * *"]
