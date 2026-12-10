@@ -105,6 +105,21 @@ def main():
             (c["jeon"] if not r[3] else c["wol"]).setdefault(b, []).append((r[2], r[3]))
             c["year"] = c["year"] or (int(r[7]) if str(r[7]).isdigit() else None)
 
+    # ---- 아파트가 아닌 전월세 (원룸·투룸 찾는 1~2인용): 오피스텔·연립다세대·단독다가구, 60㎡ 이하
+    NR = {}
+    for k, rows in load(P("rents.json"), {"data": {}})["data"].items():
+        kind, sg, ym = k.split("|")
+        if kind not in ("offi", "rh", "sh") or sg not in gus or ym not in months:
+            continue
+        for r in rows:
+            if not (0 < (r[4] or 0) <= 60):
+                continue
+            u = unit_of(gus[sg], r[1])
+            if not u:
+                continue
+            d = NR.setdefault(u, {}).setdefault(kind, {"j": [], "w": []})
+            (d["j"] if not r[3] else d["w"]).append((r[2], r[3]))
+
     # ---- 좌표·초등학교 (apts.json), 세대수·사용승인·주차·버스 (kapt + 상세)
     A = load(P("apts.json"), {"apts": {}, "kapt": []})
     parcels = load(P("parcels.json"), {"parcels": {}})["parcels"]
@@ -124,12 +139,20 @@ def main():
 
     X = load(P("fit-extra.json"), {})
     care = [(c[1], c[2]) for c in load(P("extra.json"), {}).get("care", [])]
+    bigs = [(c[1], c[2]) for c in load(P("extra.json"), {}).get("bigstore", [])]
 
     def km(a, b, c2, d2):
         x = math.radians(d2 - b) * math.cos(math.radians((a + c2) / 2))
         return 6371 * math.hypot(x, math.radians(c2 - a))
+    # 공공임대처럼 시세와 동떨어진 전세(같은 면적 구간 도시 중앙값의 40% 미만)는 뺀다
+    cityj = {}
+    for c in cx.values():
+        for b, v in c["jeon"].items():
+            cityj.setdefault(b, []).extend(x[0] for x in v)
+    cityj = {b: med(v) for b, v in cityj.items() if v}
     apts = []
     for (gu, place, name), c in cx.items():
+        c["jeon"] = {b: v for b, v in c["jeon"].items() if not (cityj.get(b) and med([x[0] for x in v]) < 0.4 * cityj[b])}
         u = unit_of(gu, place)
         loc = A["apts"].get(f"{gu}|{place}|{name}")
         if not (u and loc):
@@ -149,7 +172,8 @@ def main():
         lots = (X.get("parking") or {}).get(key) or [None, None]
         cm = int(min(km(lat, lng, a, b) for a, b in care) * 1000) if care else None
         apts.append([u, name, place, year, lat, lng, sch, sm, hh, ppp, k2.get("bus"), sale, jeon, wol,
-                     (X.get("zone") or {}).get(key) or [], pk[0], pk[1], pk[2], lots[0], cm])
+                     (X.get("zone") or {}).get(key) or [], pk[0], pk[1], pk[2], lots[0], cm,
+                     int(min(km(lat, lng, a, b) for a, b in bigs) * 1000) if bigs else None])
 
     # ---- 동네: 중심점(단지 좌표 평균 → 없으면 경계 중심), 최근 12달 새 허가·멈춘 곳
     poly_c = {}
@@ -182,12 +206,24 @@ def main():
     for u in LV:
         mine = [a for a in apts if a[0] == u["name"]]
         cen = [round(sum(a[4] for a in mine) / len(mine), 5), round(sum(a[5] for a in mine) / len(mine), 5)] if mine else poly_c.get(u["name"])
+        nr = {}
+        for kind, d in (NR.get(u["name"]) or {}).items():
+            e = {}
+            if len(d["j"]) >= 3:
+                e["j"] = [round(med([x[0] for x in d["j"]])), len(d["j"])]
+            if len(d["w"]) >= 3:
+                e["w"] = [round(med([x[0] for x in d["w"]])), round(med([x[1] for x in d["w"]])), len(d["w"])]
+            if e:
+                nr[kind] = e
+        bd = round(min(math.hypot((cen[1] - b) * 88.8, (cen[0] - a) * 111) for a, b in bigs), 2) if (bigs and cen) else None
         units.append({"n": u["name"], "g": u["gu"], "pop": u["pop"], "sc": u["score"], "ax": u["axes"],
-                      "p": {k: u["p"].get(k) for k in KEEP_P}, "c": cen, "np": newp.get(u["name"], 0), "st": stall.get(u["name"], 0)})
+                      "p": {k: u["p"].get(k) for k in KEEP_P}, "c": cen, "np": newp.get(u["name"], 0), "st": stall.get(u["name"], 0),
+                      "nr": nr, "bd": bd})
     out = {"meta": {"city": CITY, "months": [min(months), max(months)], "bands": ["원룸급(40㎡ 이하)", "59㎡ 안팎", "84㎡ 안팎", "더 넓게(100㎡ 넘게)"],
                     "permitAsof": asof, "aptFields": ["unit", "name", "place", "year", "lat", "lng", "school", "schoolM", "households",
                                                        "parkPerHH", "busMin", "sale[band,median만원,n]", "jeonse[band,median,n]", "wolse[band,deposit,rent,n]",
-                                                       "zoneSchools", "parkName", "parkM", "bigParkM", "lots500m", "careM"],
+                                                       "zoneSchools", "parkName", "parkM", "bigParkM", "lots500m", "careM", "bigStoreM"],
+                    "unitNr": "nr = 아파트가 아닌 60㎡ 이하 전월세 {offi 오피스텔, rh 연립·다세대, sh 단독·다가구: {j:[전세 중앙값,건수], w:[보증금,월세,건수]}} (3건 이상만)",
                     "sources": ["국토교통부 아파트 매매·전월세 실거래가", "K-apt 공동주택 기본·상세 정보", "전국초중등학교위치표준데이터",
                                 "살기 좋은 동네 지수(우리동네 터놓고)", "국토교통부 건축HUB 건축인허가정보"]},
            "units": units, "apts": sorted(apts, key=lambda a: (a[0], a[1]))}
