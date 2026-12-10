@@ -102,7 +102,7 @@ def main():
 
     def one(c):
         return c, item(get(used, {"kaptCode": c, "type": "json"}))
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(3) as ex:
         res = list(ex.map(one, todo))
     for c, it in res:
         if not it:
