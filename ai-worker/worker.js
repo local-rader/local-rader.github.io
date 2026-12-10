@@ -72,6 +72,7 @@ export default {
     if (url.pathname === "/hit" && request.method === "POST") return hit(request, env, cors, ectx);
     if (url.pathname === "/use" && request.method === "POST") return useLog(request, env, cors, ectx);
     if (url.pathname === "/alert/sub" && request.method === "POST") return alertSub(request, env, json);
+    if (url.pathname === "/route" && request.method === "POST") return routeTimes(request, env, json, ectx);
 
     const who = await identity(request, env);
     const plan = await planOf(request, env);
@@ -355,6 +356,62 @@ function logAI(env, ctx, kind) {
   const key = `a:${periodKey("day")}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   const p = env.QUOTA.put(key, "1", { metadata: { k: kind }, expirationTtl: 400 * 86400 }).catch(() => {});
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+}
+
+// ---------- 맞춤 추천 통근 시간 (카카오) ----------
+// 동네 중심점(소수 셋째 자리, 약 100m) → 직장 동네 중심점의 차·대중교통 시간. 위치는 저장하지 않는다.
+// Secrets KAKAO_REST_KEY. 한 번에 도착지 최대 6곳, IP당 1시간 20번, 하루 전체 3,000번까지(무료 쿼터 보호).
+const ROUTE_IP = new Map();
+const ROUTE_CACHE = new Map();
+async function routeOne(env, m, o, d) {
+  const ck = `${m}|${o}|${d}`;
+  if (ROUTE_CACHE.has(ck)) return ROUTE_CACHE.get(ck);
+  const [olat, olng] = o.split(","), [dlat, dlng] = d.split(",");
+  const H = { Authorization: `KakaoAK ${env.KAKAO_REST_KEY}` };
+  let min = null;
+  try {
+    if (m === "car") {
+      const r = await fetch(`https://apis-navi.kakaomobility.com/v1/directions?origin=${olng},${olat}&destination=${dlng},${dlat}&priority=RECOMMEND&summary=true`, { headers: H });
+      const j = await r.json();
+      const rt = (j.routes || [])[0];
+      if (rt && rt.result_code === 0 && rt.summary) min = Math.round(rt.summary.duration / 60);
+    } else {
+      const r = await fetch(`https://dapi.kakao.com/v2/routing/publictraffic?start_x=${olng}&start_y=${olat}&end_x=${dlng}&end_y=${dlat}`, { headers: H });
+      const j = await r.json();
+      const ts = (j.routes || []).map((x) => x && x.properties && x.properties.totalTime).filter((x) => x > 0);
+      if (ts.length) min = Math.round(Math.min(...ts) / 60);
+      else if (r.ok) {   // 대중교통 경로가 없으면(가까운 거리) 도보
+        const w = await (await fetch(`https://dapi.kakao.com/v2/routing/walk?start_x=${olng}&start_y=${olat}&end_x=${dlng}&end_y=${dlat}`, { headers: H })).json();
+        const t = w && w.route && w.route.properties && w.route.properties.totalTime;
+        if (t > 0) min = Math.round(t / 60);
+      }
+      if (!r.ok) console.log("route bus", r.status, JSON.stringify(j).slice(0, 200));
+    }
+  } catch (e) { console.log("route err", String(e).slice(0, 200)); }
+  if (ROUTE_CACHE.size > 2000) ROUTE_CACHE.clear();
+  if (min != null) ROUTE_CACHE.set(ck, min);
+  return min;
+}
+async function routeTimes(request, env, json, ectx) {
+  if (!env.KAKAO_REST_KEY) return json({ error: "config", message: "통근 시간 조회를 준비하고 있어요." }, 503);
+  const ip = request.headers.get("CF-Connecting-IP") || "", now = Date.now();
+  if (ip) {
+    const h = ROUTE_IP.get(ip);
+    if (h && now - h.t < 3600e3) { if (++h.n > 20) return json({ error: "limit", message: "잠시 뒤에 다시 시도해 주세요." }, 429); } else ROUTE_IP.set(ip, { t: now, n: 1 });
+    if (ROUTE_IP.size > 5000) ROUTE_IP.clear();
+  }
+  let b = {};
+  try { const t = await request.text(); if (t.length <= 800) b = JSON.parse(t || "{}") || {}; } catch (e) {}
+  const m = b.m === "bus" ? "bus" : "car";
+  const fix = (p) => (Array.isArray(p) && p.length === 2 && p[0] > 36.2 && p[0] < 37.4 && p[1] > 127.1 && p[1] < 128.4) ? `${(+p[0]).toFixed(3)},${(+p[1]).toFixed(3)}` : null;
+  const d = fix(b.d), os = (Array.isArray(b.o) ? b.o : []).slice(0, 6).map(fix);
+  if (!d || !os.length || os.some((x) => !x)) return json({ error: "bad", message: "위치를 다시 확인해 주세요." }, 400);
+  const dk = `route:${new Date(now + 9 * 3600e3).toISOString().slice(0, 10)}`;
+  const used = +(await env.QUOTA.get(dk)) || 0;
+  if (used > 3000) return json({ error: "daily", message: "오늘 통근 시간 조회가 많아 어림값으로 보여 드려요." }, 429);
+  const mins = await Promise.all(os.map((o) => routeOne(env, m, o, d)));
+  ectx.waitUntil(env.QUOTA.put(dk, String(used + os.length), { expirationTtl: 2 * 86400 }));
+  return json({ ok: true, m, min: mins });
 }
 
 // ---------- 주변 새 건물 알림 ----------

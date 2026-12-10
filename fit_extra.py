@@ -3,9 +3,8 @@
 
 1) 공원: 전국도시공원정보표준데이터 API (공공데이터 15012890)  → 단지에서 가장 가까운 공원·거리
 2) 주차장: 전국주차장정보표준데이터 API (15012896)            → 단지 반경 500m 안 공영 주차장 수·구획 수
-3) 배정 초등학교: 한국교육시설안전원 초등학교통학구역 SHP(15159265) + 학교학구도연계정보 CSV(15159266)
-   공공데이터포털 파일을 내려받아 단지 좌표가 들어가는 통학구역의 학교를 찾는다. 공동학구면 학교가 여럿.
-   (파일을 못 받으면 이 항목만 건너뛴다)
+3) 배정 초등학교: school-zones.json (한국교육시설안전원 초등학교통학구역 SHP 15159265을 청주·충주만 잘라 WGS84로 바꾼 것)
+   단지 좌표가 들어가는 단독 학구와 공동학구를 찾는다. python fit_extra.py zone 은 이것만 다시 계산.
 결과는 단지 키 "구|동네|단지명" 기준. 인증키 DATA_GO_KR_KEY.
 """
 import csv, io, json, math, os, re, sys, time, urllib.parse, urllib.request, zipfile
@@ -93,60 +92,34 @@ def portal_file(dataset):
 
 
 def school_zones(apts):
-    import shapefile  # pyshp
-    from pyproj import Transformer
-    raw = portal_file("15159265")
-    zf = zipfile.ZipFile(io.BytesIO(raw))
-    names = zf.namelist()
-    base = next(n[:-4] for n in names if n.lower().endswith(".shp"))
-    prj = zf.read(base + ".prj").decode("utf-8", errors="replace") if base + ".prj" in names else ""
-    sf = shapefile.Reader(shp=io.BytesIO(zf.read(base + ".shp")), dbf=io.BytesIO(zf.read(base + ".dbf")),
-                          shx=io.BytesIO(zf.read(base + ".shx")), encoding="cp949")
-    fields = [f[0] for f in sf.fields[1:]]
-    print("  통학구역 필드:", fields, "도형", len(sf), "투영:", prj[:60])
-    tr = Transformer.from_crs("EPSG:4326", prj or "EPSG:5179", always_xy=True)
-    link = {}
-    try:
-        txt = portal_file("15159266")
-        if txt[:2] == b"PK":
-            z2 = zipfile.ZipFile(io.BytesIO(txt))
-            txt = z2.read(next(n for n in z2.namelist() if n.lower().endswith(".csv")))
-        for enc in ("utf-8-sig", "cp949"):
-            try:
-                rows = list(csv.DictReader(io.StringIO(txt.decode(enc))))
-                break
-            except UnicodeDecodeError:
-                rows = []
-        for r in rows:
-            if (r.get("학교급구분") or "").startswith("초"):
-                link.setdefault(r.get("학구ID"), []).append(r.get("학교명"))
-        print("  연계정보 초등", len(link))
-    except Exception as e:  # noqa: BLE001
-        print("  연계정보 실패", e)
-    idk = next((f for f in fields if "ID" in f.upper() and "학구" in f) or (f for f in fields if f.upper().startswith("HAKGU")), fields[0])
-    shapes = []
-    for sr in sf.iterShapeRecords():
-        rec = dict(zip(fields, sr.record))
-        shapes.append((sr.shape.bbox, sr.shape.points, list(sr.shape.parts) + [len(sr.shape.points)], rec))
+    """school-zones.json(초등학교 통학구역, 청주·충주만 잘라 둔 것)에서 단지 좌표가 들어가는 구역을 찾는다.
+    원본: 한국교육시설안전원 초등학교통학구역 SHP(15159265) — 3월·9월 새 판이 나오면 운영자가 받아 다시 만든다."""
+    Z = load(os.path.join(HERE, "school-zones.json"), {"zones": []})["zones"]
+    Z = [z for z in Z if z["c"] == CITY]
+    if not Z:
+        raise RuntimeError("school-zones.json 없음")
+    for z in Z:
+        xs = [p[0] for r in z["r"] for p in r]; ys = [p[1] for r in z["r"] for p in r]
+        z["bb"] = (min(xs), min(ys), max(xs), max(ys))
+
+    def inside(z, x, y):
+        if not (z["bb"][0] <= x <= z["bb"][2] and z["bb"][1] <= y <= z["bb"][3]):
+            return False
+        hit = False
+        for ring in z["r"]:
+            j = len(ring) - 1
+            for i in range(len(ring)):
+                xi, yi = ring[i]; xj, yj = ring[j]
+                if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+                    hit = not hit
+                j = i
+        return hit
     out = {}
     for key, (lat, lng) in apts.items():
-        x, y = tr.transform(lng, lat)
-        for bb, pts, parts, rec in shapes:
-            if not (bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3]):
-                continue
-            inside = False
-            for a, b in zip(parts[:-1], parts[1:]):
-                ring = pts[a:b]
-                j = len(ring) - 1
-                for i in range(len(ring)):
-                    xi, yi = ring[i]; xj, yj = ring[j]
-                    if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-                        inside = not inside
-                    j = i
-            if inside:
-                sch = link.get(str(rec.get(idk))) or [v for k, v in rec.items() if "학교" in k and isinstance(v, str) and v][:2]
-                out[key] = sorted(set(sch))
-                break
+        own = [z["n"] for z in Z if z["gb"] == "0" and inside(z, lng, lat)]
+        joint = [z["n"] for z in Z if z["gb"] != "0" and inside(z, lng, lat)]
+        if own or joint:
+            out[key] = [own[0] if own else "", joint[0] if joint else ""]
     print(f"  배정 초등학교 찾은 단지 {len(out)}/{len(apts)}")
     return out
 
@@ -155,6 +128,14 @@ def main():
     A = load(P("apts.json"), {"apts": {}})["apts"]
     apts = {k: (v[0], v[1]) for k, v in A.items()}
     X = load(P("fit-extra.json"), {"meta": {}})
+    try:
+        X["zone"] = school_zones(apts)
+        X["meta"]["zone"] = "한국교육시설안전원 초등학교통학구역(2026-09-20) — 단지 필지 무게중심이 들어가는 통학구역 [단독 학구, 공동학구]"
+    except Exception as e:  # noqa: BLE001
+        print("  통학구역 건너뜀:", e)
+    if sys.argv[1:] == ["zone"]:
+        json.dump(X, open(P("fit-extra.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        return
     parks = std_api("tn_pubr_public_cty_park_info_api")
     if parks is not None:
         pk = [(it.get("parkNm") or "", fnum(it.get("latitude")), fnum(it.get("longitude")), fnum(it.get("parkAr")) or 0) for it in parks]
@@ -177,11 +158,6 @@ def main():
             pn[key] = [len(ins), sum(p[2] for p in ins)]
         X["parking"] = pn
         X["meta"]["parking"] = f"전국주차장정보표준데이터, 주차장 {len(lt)}곳 (반경 500m 안 주차장 수·구획 수)"
-    try:
-        X["zone"] = school_zones(apts)
-        X["meta"]["zone"] = "한국교육시설안전원 초등학교통학구역(SHP)·학교학구도연계정보 — 단지 필지 무게중심이 들어가는 통학구역"
-    except Exception as e:  # noqa: BLE001
-        print("  통학구역 건너뜀:", e)
     json.dump(X, open(P("fit-extra.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(CITY, {k: len(v) for k, v in X.items() if k != "meta"})
 

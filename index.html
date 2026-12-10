@@ -1543,7 +1543,7 @@ button.nrow:hover .nk { color: var(--accent); }
   <section class="screen" id="scr-fit" aria-labelledby="fit-h" hidden>
     <div class="wrap narrow screen-pad">
       <div class="sec-head"><h2 class="sec" id="fit-h">나한테 맞는 동네는? <span class="fitbeta">베타</span></h2></div>
-      <p class="panel-note">조건을 고르면 <span class="cityname">청주</span>에서 맞는 동네 5곳과, 예산 안에서 <b>실제로 거래된 아파트 단지</b>를 골라 드려요. 넣은 예산·가족 정보는 <b>이 기기 안에서만 계산</b>하고 어디에도 보내거나 저장하지 않아요.</p>
+      <p class="panel-note">조건을 고르면 <span class="cityname">청주</span>에서 맞는 동네 5곳과, 예산 안에서 <b>실제로 거래된 아파트 단지</b>를 골라 드려요. 넣은 예산·가족 정보는 <b>이 기기 안에서만 계산</b>하고 어디에도 보내거나 저장하지 않아요. 통근 시간을 잴 때만 동네 중심 위치를 카카오 길찾기에 보내요.</p>
       <form id="fit-form" class="fitform" novalidate>
         <fieldset class="fq"><legend>1. 어떻게 구하세요? <i>필수</i></legend>
           <div class="fchips" data-name="mode"><button type="button" data-v="sale" aria-pressed="true">매매</button><button type="button" data-v="jeon" aria-pressed="false">전세</button><button type="button" data-v="wol" aria-pressed="false">월세</button></div>
@@ -1584,7 +1584,7 @@ button.nrow:hover .nk { color: var(--accent); }
         <button type="submit" class="btn primary fgo" id="fit-go">맞는 동네 찾기</button>
       </form>
       <div id="fit-out" aria-live="polite"></div>
-      <p class="fnote">실거래가는 최근 12달 국토교통부 신고 기록의 중앙값이에요. 배정 초등학교는 교육청 통학구역 자료 기준이고, 입학 전 학교·교육지원청에 꼭 확인하세요. 지금 나와 있는 매물 가격이 아니고, 가격을 예측하거나 투자를 권하지 않아요. 통근 시간은 직선거리로 어림한 값이에요. 매물 소개·중개는 하지 않아요.</p>
+      <p class="fnote">실거래가는 최근 12달 국토교통부 신고 기록의 중앙값이에요. 배정 초등학교는 교육청 통학구역 자료 기준이고, 입학 전 학교·교육지원청에 꼭 확인하세요. 지금 나와 있는 매물 가격이 아니고, 가격을 예측하거나 투자를 권하지 않아요. 통근 시간은 동네 중심에서 직장 동네 중심까지 카카오 길찾기로 잰 값이고, 안 될 때는 직선거리로 어림해요. 매물 소개·중개는 하지 않아요.</p>
     </div>
   </section>
   <!-- AI 질문: 질문 버튼(자료로 바로 답)과 직접 쓰는 질문(Claude) -->
@@ -2595,7 +2595,7 @@ button.nrow:hover .nk { color: var(--accent); }
     out.innerHTML = '<div><h2 class="fres-h">맞는 동네 ' + scored.length + "곳</h2><p class=\"fres-sub\">최근 12달(" + esc(D.meta.months[0]) + "~" + esc(D.meta.months[1]) + ") 실거래 기준이에요. 점수는 고른 조건에 맞춘 상대 점수예요.</p></div>" +
       scored.map(function (r, i) {
         var u = r.u, w = why(r), list = byU[u.n].slice().sort(function (a, b) { return aptScore(b) - aptScore(a); }).slice(0, 3);
-        var mins = r.km == null ? "" : '<p class="fwork">' + esc(work) + "까지 직선 약 " + (r.km < 1 ? "1km 안" : r.km.toFixed(1) + "km") + " · " + (move === "bus" ? "버스로 대략 " + Math.round(10 + r.km * 4) + "분" : "차로 대략 " + Math.round(5 + r.km * 2) + "분") + " (어림값)</p>";
+        var mins = r.km == null ? "" : '<p class="fwork" data-fw="' + i + '">' + esc(work) + "까지 직선 약 " + (r.km < 1 ? "1km 안" : r.km.toFixed(1) + "km") + " · " + (move === "bus" ? "대중교통으로 대략 " + Math.round(10 + r.km * 4) + "분" : "차로 대략 " + Math.round(5 + r.km * 2) + "분") + " (어림값)</p>";
         return '<article class="fdong"><h3><span class="rk">' + (i + 1) + "</span>" + esc(u.n) + " <small>" + esc(u.g) + " · 살기 좋은 동네 지수 " + u.sc + "점</small></h3>" +
           '<div class="fit-bar" aria-hidden="true"><i style="width:' + Math.round(100 * r.s / top) + '%"></i></div>' +
           (w.good.length ? "<ul>" + w.good.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "") +
@@ -2606,8 +2606,11 @@ button.nrow:hover .nk { color: var(--accent); }
             if (a[3]) bits.push(a[3] + "년 지음");
             if (a[8]) bits.push(nf(a[8]) + "세대");
             var dm = function (m) { return m < 1000 ? m + "m" : (m / 1000).toFixed(1) + "km"; };
-            if (a[14] && a[14].length) bits.push("배정 초등학교 " + esc(a[14].join("·")) + (a[14].length > 1 ? "(공동학구)" : ""));
-            else if (a[6]) bits.push("가까운 초등학교 " + esc(a[6]) + " " + dm(a[7]));
+            var zn = a[14] || [], jt = zn[1] ? zn[1].replace(/\(일방\)|공동|및.*$/g, "").replace(/초(?=[가-힣])/g, "초·") : "";
+            if (zn[0]) bits.push("배정 초등학교 " + esc(zn[0]) + "등학교");
+            if (jt) bits.push("공동학구 " + esc(jt) + "(둘 중 고를 수 있어요)");
+            if (!zn[0] && !jt && a[6]) bits.push("가까운 초등학교 " + esc(a[6]) + " " + dm(a[7]));
+            else if (a[6] && a[6].indexOf(zn[0]) !== 0) bits.push("가장 가까운 초등학교는 " + esc(a[6]) + " " + dm(a[7]));
             if (a[15] && a[16] != null && a[16] <= 1500) bits.push("공원 " + esc(a[15]) + " " + dm(a[16]));
             if (fam === "baby" && a[19] != null) bits.push("어린이집·유치원 " + dm(a[19]));
             if (a[18]) bits.push("주변 500m 주차장 " + a[18] + "곳");
@@ -2618,6 +2621,19 @@ button.nrow:hover .nk { color: var(--accent); }
           '<div class="flinks"><a class="btn" data-fitgo="report" href="#report/' + encodeURIComponent(u.n) + '">동네 리포트</a><a class="btn" data-fitgo="trade" href="#trade/' + encodeURIComponent(u.n) + '">실거래 자세히</a></div></article>';
       }).join("");
     out.querySelectorAll("[data-fitgo]").forEach(function (a) { a.addEventListener("click", function () { trackEv("fitgo_" + a.getAttribute("data-fitgo")); }); });
+    // 실제 통근 시간: 동네 중심점(약 100m 단위)만 서버를 거쳐 카카오 길찾기에 보낸다. 실패하면 어림값 그대로
+    var rbase = String(CFG.aiEndpoint || "").replace(/\/+$/, "");
+    if (wu && wu.c && rbase && scored.some(function (r) { return r.u.c; })) {
+      fetch(rbase + "/route", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ m: move, d: wu.c, o: scored.map(function (r) { return r.u.c || wu.c; }) }) })
+        .then(function (x) { return x.ok ? x.json() : null; }).then(function (j) {
+          if (!j || !j.min) return;
+          j.min.forEach(function (mn, i) {
+            var el = out.querySelector('[data-fw="' + i + '"]'), r = scored[i];
+            if (el && mn != null) el.textContent = work + "까지 " + (move === "bus" ? "대중교통" : "차") + "로 약 " + mn + "분 (카카오 길찾기, 동네 중심 기준 · 직선 " + (r.km < 1 ? "1km 안" : r.km.toFixed(1) + "km") + ")";
+          });
+        }).catch(function () {});
+    }
     out.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
