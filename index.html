@@ -186,6 +186,7 @@ h1, h2, h3 { text-wrap: balance; }
 .fstep { display: grid; gap: 16px; }
 .fstep-h { margin: 0; font-size: 18px; } .fstep-h span { font-size: 13px; font-weight: 400; color: var(--ink-2); margin-left: 6px; }
 .fnav { display: flex; gap: 8px; } .fnav .fgo { flex: 1; } .fnav #fit-prev { min-height: 50px; padding: 0 18px; }
+.fnone { justify-self: start; min-height: 40px; font-size: 14px; }
 .fskip { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; justify-self: center; padding: 6px; }
 .ffacts { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #F4F8FC); border: 1px solid var(--rule); }
 .ffacts-h { margin: 0 0 4px; font-weight: 700; font-size: 14px; }
@@ -1592,9 +1593,10 @@ button.nrow:hover .nk { color: var(--accent); }
           </fieldset>
         </div>
         <div class="fstep" data-step="3" hidden>
-          <h3 class="fstep-h">가장 중요한 걸 골라 주세요</h3>
+          <h3 class="fstep-h">가장 중요한 걸 골라 주세요 <span>안 골라도 돼요</span></h3>
           <fieldset class="fq"><legend>최대 3개</legend>
             <div class="fchips multi" data-name="pri" data-max="3"><button type="button" data-v="school" aria-pressed="false">학교·학원</button><button type="button" data-v="transit" aria-pressed="false">교통</button><button type="button" data-v="infra" aria-pressed="false">마트·병원 가까움</button><button type="button" data-v="quiet" aria-pressed="false">조용한 곳</button><button type="button" data-v="newapt" aria-pressed="false">새 아파트</button><button type="button" data-v="park" aria-pressed="false">공원·자연</button><button type="button" data-v="parking" aria-pressed="false">주차</button><button type="button" data-v="change" aria-pressed="false">개발이 활발한 곳</button></div>
+            <button type="button" class="btn fnone" id="fit-nopri">특별히 없어요 (건너뛰기)</button>
           </fieldset>
         </div>
         <div class="fstep" data-step="4" hidden>
@@ -1617,7 +1619,7 @@ button.nrow:hover .nk { color: var(--accent); }
         </div>
         <p class="af-msg" id="fit-msg" aria-live="polite"></p>
         <div class="fnav"><button type="button" class="btn" id="fit-prev" hidden>이전</button><button type="button" class="btn primary fgo" id="fit-next">다음</button><button type="submit" class="btn primary fgo" id="fit-go" hidden>맞는 동네 찾기</button></div>
-        <button type="button" class="fskip" id="fit-skip" hidden>건너뛰고 결과 보기</button>
+        <button type="button" class="fskip" id="fit-skip" hidden>4단계는 건너뛰고 바로 결과 보기</button>
       </form>
       <div id="fit-out" aria-live="polite"></div>
       <p class="fnote">넣은 예산·가족 정보는 이 기기 안에서만 계산하고 서버로 보내지 않아요. 자주 가는 곳은 카카오 주소 검색으로 찾고, 통근 시간을 잴 때만 약 100m 단위로 줄인 위치를 카카오 길찾기에 보내요(저장 안 함). 실거래가는 최근 12달 국토교통부 신고 기록의 중앙값이에요. 배정 초등학교는 교육청 통학구역 자료 기준이고, 입학 전 학교·교육지원청에 꼭 확인하세요. 지금 나와 있는 매물 가격이 아니고, 가격을 예측하거나 투자를 권하지 않아요. 통근 시간은 동네 중심에서 넣으신 곳까지 카카오 길찾기로 잰 값이고, 안 될 때는 직선거리로 어림해요. 아파트가 아닌 오피스텔·빌라·원룸은 동네별 중앙값만 보여 드려요. 매물 소개·중개는 하지 않아요.</p>
@@ -2541,7 +2543,6 @@ button.nrow:hover .nk { color: var(--accent); }
       if (!fitPick("fam")) return fitSay(msg, "누구와 사는지 골라 주세요.", "err"), false;
       if (!FIT.work && !fitPick("nowork")) return fitSay(msg, "직장이나 자주 가는 곳을 찾아 주세요. 없으면 '따로 없어요'를 누르면 돼요.", "err"), false;
     }
-    if (n === 3 && !fitPicks("pri").length) return fitSay(msg, "가장 중요한 것을 1개 이상 골라 주세요.", "err"), false;
     return true;
   }
   function fitFind() {
@@ -2590,6 +2591,10 @@ button.nrow:hover .nk { color: var(--accent); }
     document.getElementById("fit-next").onclick = function () { if (fitCheck(FIT.step)) { if (FIT.step === 1) trackEv("fitstart"); fitShow(FIT.step + 1); } };
     document.getElementById("fit-prev").onclick = function () { fitShow(FIT.step - 1); };
     document.getElementById("fit-skip").onclick = function () { if (fitCheck(3)) fitRun(); };
+    document.getElementById("fit-nopri").onclick = function () {
+      document.querySelectorAll('#fit-form [data-name="pri"] button').forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+      fitShow(4);
+    };
     document.getElementById("fit-form").addEventListener("submit", function (e) { e.preventDefault(); fitRun(); });
   }
   function drawFit() {
