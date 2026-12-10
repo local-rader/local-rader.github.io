@@ -1,0 +1,23 @@
+# 카카오 길찾기 키 확인 (시험용, 수동). 키 값은 출력하지 않는다.
+name: 카카오 길찾기 확인
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fit-v1]
+    paths: [.github/workflows/route-test.yml]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      K: ${{ secrets.KAKAO_REST_KEY }}
+    steps:
+      - name: 가경동 → 오창읍 (차·대중교통)
+        run: |
+          if [ -z "$K" ]; then echo "KAKAO_REST_KEY 없음"; exit 1; fi
+          echo "== 차 (카카오모빌리티)"
+          curl -s -w "\nHTTP %{http_code}\n" -H "Authorization: KakaoAK $K" "https://apis-navi.kakaomobility.com/v1/directions?origin=127.43538,36.62248&destination=127.43,36.72&priority=RECOMMEND&summary=true" | python3 -c "import sys,json;t=sys.stdin.read();b,_,c=t.rpartition('\n');b=b.rpartition('\n')[0] if b.endswith('}') is False else b;print(c);j=json.loads(t[:t.rfind('HTTP')]);r=(j.get('routes') or [{}])[0];print('result',r.get('result_code'),r.get('result_msg'),'분',round((r.get('summary') or {}).get('duration',0)/60))" || true
+          echo "== 대중교통 (카카오맵)"
+          curl -s -w "\nHTTP %{http_code}\n" -H "Authorization: KakaoAK $K" "https://dapi.kakao.com/v2/routing/publictraffic?start_x=127.43538&start_y=36.62248&end_x=127.43&end_y=36.72" > bus.txt; tail -1 bus.txt; python3 -c "
+          import json;t=open('bus.txt').read();j=json.loads(t[:t.rfind('HTTP')]);print('keys',list(j)[:8]);rs=j.get('routes') or [];print('경로',len(rs),'분',[round((x.get('properties') or {}).get('totalTime',0)/60) for x in rs[:3]]);print(str(j)[:300] if not rs else '')" || true
