@@ -175,6 +175,7 @@ h1, h2, h3 { text-wrap: balance; }
 .fbud { display: grid; gap: 6px; }
 .fbud label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .fbud .row { display: flex; align-items: center; gap: 8px; } .fbud .row input { flex: 1; min-width: 0; } .fbud .row span { color: var(--ink-2); white-space: nowrap; }
+.fbud-note { margin: 0; font-size: 12.5px; color: var(--ink-3); }
 .fbud .hint { font-size: 12.5px; color: var(--ink-3); margin: 0; } .fbud .fmoney { color: var(--accent); font-weight: 700; font-size: 13.5px; }
 .fmore { border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; background: var(--surface-2, var(--surface)); }
 .fmore summary { cursor: pointer; font-weight: 700; } .fmore summary span { font-weight: 400; font-size: 13px; color: var(--ink-2); margin-left: 6px; }
@@ -1565,7 +1566,12 @@ button.nrow:hover .nk { color: var(--accent); }
             <div class="fbud" id="fit-bud"></div>
           </fieldset>
           <fieldset class="fq"><legend>면적 <i>선택</i></legend>
-            <div class="fchips" data-name="band"><button type="button" data-v="" aria-pressed="true">상관없음</button><button type="button" data-v="0" aria-pressed="false">원룸급</button><button type="button" data-v="1" aria-pressed="false">59㎡ 안팎</button><button type="button" data-v="2" aria-pressed="false">84㎡ 안팎</button><button type="button" data-v="3" aria-pressed="false">더 넓게</button></div>
+            <div class="fchips" data-name="band"><button type="button" data-v="" aria-pressed="true">상관없음</button><button type="button" data-v="0" aria-pressed="false">원룸급 (12평 이하)</button><button type="button" data-v="1" aria-pressed="false">59㎡ (24평형)</button><button type="button" data-v="2" aria-pressed="false">84㎡ (34평형)</button><button type="button" data-v="3" aria-pressed="false">더 넓게 (40평형~)</button></div>
+            <p class="fbud-note">전용면적 기준이에요. 평형은 흔히 부르는 분양 평수예요.</p>
+          </fieldset>
+          <fieldset class="fq"><legend>방 개수 <i>선택</i></legend>
+            <div class="fchips" data-name="rooms"><button type="button" data-v="" aria-pressed="true">상관없음</button><button type="button" data-v="1" aria-pressed="false">1개</button><button type="button" data-v="2" aria-pressed="false">2개</button><button type="button" data-v="3" aria-pressed="false">3개</button><button type="button" data-v="4" aria-pressed="false">4개 이상</button></div>
+            <p class="fbud-note">실거래 기록에는 방 개수가 없어서, 면적으로 어림해요. 실제 구조는 단지마다 달라요.</p>
           </fieldset>
         </div>
         <div class="fstep" data-step="2" hidden>
@@ -1601,7 +1607,7 @@ button.nrow:hover .nk { color: var(--accent); }
             <div class="fchips multi" data-name="avoid"><button type="button" data-v="build" aria-pressed="false">공사 많은 곳</button><button type="button" data-v="stall" aria-pressed="false">오래 멈춘 공사장</button><button type="button" data-v="old" aria-pressed="false">오래된 동네</button></div>
           </fieldset>
           <fieldset class="fq"><legend>가까웠으면 하는 곳 <i>여러 개</i></legend>
-            <div class="fchips multi" data-name="near"><button type="button" data-v="big" aria-pressed="false">대형마트·백화점</button><button type="button" data-v="ktx" aria-pressed="false">오송역(KTX)</button><button type="button" data-v="ic" aria-pressed="false">고속도로 IC</button></div>
+            <div class="fchips multi" data-name="near"><button type="button" data-v="big" aria-pressed="false">대형마트·백화점</button><button type="button" data-v="hospital" aria-pressed="false">병원·약국</button><button type="button" data-v="lib" aria-pressed="false">도서관</button><button type="button" data-v="culture" aria-pressed="false">문화시설</button><button type="button" data-v="sports" aria-pressed="false">체육시설</button><button type="button" data-v="market" aria-pressed="false">전통시장</button><button type="button" data-v="child" aria-pressed="false">어린이 시설</button><button type="button" data-v="ktx" aria-pressed="false">오송역(KTX)</button><button type="button" data-v="ic" aria-pressed="false">고속도로 IC</button></div>
           </fieldset>
         </div>
         <p class="af-msg" id="fit-msg" aria-live="polite"></p>
@@ -2470,7 +2476,8 @@ button.nrow:hover .nk { color: var(--accent); }
   var FIT_APT = false;   // 아파트 단지 세부 결과는 나중에 공개 (지금은 동네까지만)
   var FIT = { data: null, loading: false, wired: false };
   // 축 → 사람 말. p 값은 같은 도시 안 백분위(높을수록 좋음)
-  var FIT_L = { big: ["대형마트·백화점이 가까워요", "대형마트·백화점이 먼 편이에요"], life: ["마트·병원·생활시설이 가까워요", "생활시설이 먼 편이에요"], bus: ["버스 노선이 많아요", "버스 노선이 적은 편이에요"],
+  var FIT_L = { lf_hospital: ["병원·약국이 많아요", "병원·약국이 적은 편이에요"], lf_lib: ["도서관이 가까워요", "도서관이 먼 편이에요"], lf_culture: ["문화시설이 가까워요", "문화시설이 먼 편이에요"],
+    lf_sports: ["공공 체육시설이 가까워요", "체육시설이 먼 편이에요"], lf_market: ["전통시장이 가까워요", "전통시장이 먼 편이에요"], lf_child: ["어린이 복지시설이 가까워요", "어린이 시설이 적은 편이에요"], big: ["대형마트·백화점이 가까워요", "대형마트·백화점이 먼 편이에요"], life: ["마트·병원·생활시설이 가까워요", "생활시설이 먼 편이에요"], bus: ["버스 노선이 많아요", "버스 노선이 적은 편이에요"],
     elem: ["초등학교가 가까워요", "초등학교가 먼 편이에요"], acad: ["학원이 많아요", "학원이 적은 편이에요"],
     park_d: ["큰 공원이 가까워요", "큰 공원이 먼 편이에요"], park_pc: ["주민 1명당 공원이 넓어요", "공원이 적은 편이에요"],
     new: ["10년 안에 지은 집이 많아요", "오래된 집이 많은 편이에요"], kids: ["아이 키우는 집이 많아요", "아이가 적은 동네예요"],
@@ -2593,7 +2600,12 @@ button.nrow:hover .nk { color: var(--accent); }
     for (var st = 1; st <= 3; st++) if (!fitCheck(st)) return fitShow(st), fitCheck(st);
     var mode = fitPick("mode"), fam = fitPick("fam"), pri = fitPicks("pri");
     var max = fitNum("fit-max"), dep = fitNum("fit-dep"), rent = fitNum("fit-rent");
-    var band = fitPick("band"), age = +fitPick("age") || 0, size = +fitPick("size") || 0, vibe = fitPick("vibe"), avoid = fitPicks("avoid"), far = fitPicks("near"), move = fitPick("move");
+    var rooms = fitPick("rooms"), RB = { "1": [0], "2": [0, 1], "3": [1, 2], "4": [2, 3] };
+    var bands = fitPick("band") !== "" ? [+fitPick("band")] : null;
+    if (rooms) bands = bands ? bands.filter(function (b) { return RB[rooms].indexOf(b) >= 0; }) : RB[rooms];
+    if (bands && !bands.length) bands = RB[rooms];   // 면적과 방 개수가 엇갈리면 방 개수를 따른다
+    var bandOk = function (b) { return bands ? bands.indexOf(b) >= 0 : !(b === 0 && /baby|elem|teen|senior/.test(fam)); };
+    var band = bands && bands.length === 1 ? String(bands[0]) : "", age = +fitPick("age") || 0, size = +fitPick("size") || 0, vibe = fitPick("vibe"), avoid = fitPicks("avoid"), far = fitPicks("near"), move = fitPick("move");
     var wu = FIT.work, work = wu ? wu.n : "";
     trackEv("fitrun");
     // 1) 단지: 예산·면적·연식·크기에 맞는 거래 기록이 있는 곳
@@ -2605,8 +2617,7 @@ button.nrow:hover .nk { color: var(--accent); }
       if (size && !(a[8] && a[8] >= size)) return;
       var best = null;
       a[col].forEach(function (x) {
-        if (band !== "" && x[0] !== +band) return;
-        if (band === "" && x[0] === 0 && /baby|elem|teen|senior/.test(fam)) return;   // 아이·어르신과 함께면 원룸급은 빼기
+        if (!bandOk(x[0])) return;   // 면적·방 개수 (아이·어르신과 함께면 원룸급은 빼기)
         var fits = mode === "wol" ? (x[1] <= dep && x[2] <= rent) : x[1] <= max;
         if (fits && (!best || x[x.length - 1] > best[best.length - 1])) best = x;
       });
@@ -2618,7 +2629,7 @@ button.nrow:hover .nk { color: var(--accent); }
     var byU = {}; ok.forEach(function (o) { (byU[o.a[0]] = byU[o.a[0]] || []).push(o); });
     // 혼자·둘이 전월세면 오피스텔·빌라·원룸(60㎡ 이하) 동네 중앙값도 함께
     var NRL = { offi: "오피스텔", rh: "빌라(연립·다세대)", sh: "원룸·투룸(다가구)" }, nrOk = {};
-    if ((fam === "solo" || fam === "couple") && mode !== "sale" && (band === "" || +band <= 1)) {
+    if ((fam === "solo" || fam === "couple") && mode !== "sale" && (!bands || bands.indexOf(0) >= 0 || bands.indexOf(1) >= 0)) {
       D.units.forEach(function (u) {
         var L = [];
         Object.keys(NRL).forEach(function (k) {
@@ -2651,6 +2662,7 @@ button.nrow:hover .nk { color: var(--accent); }
     if (far.indexOf("ktx") >= 0) add("ktx", 2); if (far.indexOf("ic") >= 0) add("ic", 2);
     if (wu) add("work", move === "bus" ? 6 : 5);
     if (far.indexOf("big") >= 0) add("big", 2);
+    ["hospital", "lib", "culture", "sports", "market", "child"].forEach(function (k) { if (far.indexOf(k) >= 0) add("lf_" + k, 2); });
     // 새 허가·멈춘 곳은 도시 안 백분위로 바꿔 쓴다
     var rankP = function (key, rev) {
       var vs = D.units.map(function (u) { return u[key]; }).sort(function (a, b) { return a - b; });
@@ -2667,7 +2679,7 @@ button.nrow:hover .nk { color: var(--accent); }
       var P = {}, sw = 0, s = 0;
       Object.keys(W).forEach(function (k) {
         var v = k === "quiet" ? (u.p.life == null ? null : 100 - u.p.life) : k === "busy_np" ? npHi(u.np) : k === "calm_np" ? npLo(u.np) : k === "st" ? stLo(u.st)
-          : k === "work" ? (wu && u.c ? workP(fitKm(u.c, wu.c)) : null) : k === "big" ? bigP(u.bd) : u.p[k];
+          : k === "work" ? (wu && u.c ? workP(fitKm(u.c, wu.c)) : null) : k === "big" ? bigP(u.bd) : k.indexOf("lf_") === 0 ? (u.lf ? (k === "lf_hospital" ? ((u.lf.hospital || 0) + (u.lf.pharmacy || 0)) / 2 : u.lf[k.slice(3)]) : null) : u.p[k];
         if (v == null) return;
         P[k] = v; s += v * W[k]; sw += W[k];
       });
@@ -2677,8 +2689,7 @@ button.nrow:hover .nk { color: var(--accent); }
     if (!scored.length) {
       var lo = null;
       D.apts.forEach(function (a) { a[col].forEach(function (x) {
-        if (band !== "" && x[0] !== +band) return;
-        if (band === "" && x[0] === 0 && /baby|elem|teen|senior/.test(fam)) return;
+        if (!bandOk(x[0])) return;
         var v = mode === "wol" ? x[1] + x[2] * 100 : x[1];
         if (x[x.length - 1] >= 2 && (lo == null || v < lo.v)) lo = { v: v, x: x };
       }); });

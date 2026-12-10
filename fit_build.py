@@ -216,10 +216,12 @@ def main():
             if e:
                 nr[kind] = e
         bd = round(min(math.hypot((cen[1] - b) * 88.8, (cen[0] - a) * 111) for a, b in bigs), 2) if (bigs and cen) else None
-        units.append({"n": u["name"], "g": u["gu"], "pop": u["pop"], "sc": u["score"], "ax": u["axes"],
+        la = LA.get(u["name"], {})
+        lf = {k: (la.get("pa") or {}).get(k) for k in ("lib", "culture", "sports", "market", "hospital", "pharmacy", "child")}
+        units.append({"n": u["name"], "g": u["gu"], "pop": u["pop"], "sc": u["score"], "ax": u["axes"], "lf": lf,
                       "p": {k: u["p"].get(k) for k in KEEP_P}, "c": cen, "np": newp.get(u["name"], 0), "st": stall.get(u["name"], 0),
                       "nr": nr, "bd": bd})
-    out = {"meta": {"city": CITY, "months": [min(months), max(months)], "bands": ["원룸급(40㎡ 이하)", "59㎡ 안팎", "84㎡ 안팎", "더 넓게(100㎡ 넘게)"],
+    out = {"meta": {"city": CITY, "months": [min(months), max(months)], "bands": ["원룸급(전용 40㎡·12평 이하)", "전용 59㎡ 안팎(24평형)", "전용 84㎡ 안팎(34평형)", "더 넓게(전용 100㎡·40평형 넘게)"],
                     "permitAsof": asof, "aptFields": ["unit", "name", "place", "year", "lat", "lng", "school", "schoolM", "households",
                                                        "parkPerHH", "busMin", "sale[band,median만원,n]", "jeonse[band,median,n]", "wolse[band,deposit,rent,n]",
                                                        "zoneSchools", "parkName", "parkM", "bigParkM", "lots500m", "careM", "bigStoreM"],
