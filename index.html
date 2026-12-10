@@ -187,6 +187,11 @@ h1, h2, h3 { text-wrap: balance; }
 .fstep-h { margin: 0; font-size: 18px; } .fstep-h span { font-size: 13px; font-weight: 400; color: var(--ink-2); margin-left: 6px; }
 .fnav { display: flex; gap: 8px; } .fnav .fgo { flex: 1; } .fnav #fit-prev { min-height: 50px; padding: 0 18px; }
 .fskip { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; justify-self: center; padding: 6px; }
+.ffacts { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #F4F8FC); border: 1px solid var(--rule); }
+.ffacts-h { margin: 0 0 4px; font-weight: 700; font-size: 14px; }
+.ffacts ul { margin: 0; padding-left: 16px; font-size: 13.5px; line-height: 1.65; }
+.ffacts li b { color: var(--accent); font-weight: 700; margin-right: 4px; }
+.ffacts-n { margin: 4px 0 0; font-size: 12px; color: var(--ink-3); }
 .fnr { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); font-size: 13.5px; line-height: 1.6; }
 .fnr b { font-size: 14px; }
 .ffb { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
@@ -2594,6 +2599,36 @@ button.nrow:hover .nk { color: var(--accent); }
     fetch(CITY.dir + "fit.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { FIT.data = d; FIT.loading = false; })
       .catch(function () { FIT.loading = false; fitSay(document.getElementById("fit-msg"), "자료를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.", "err"); });
   }
+  // 결과 동네마다 "내 조건에서 보면": 고른 조건마다 그 동네의 실제 시설 이름·거리·개수
+  function fitFacts(u, o, first) {
+    var nb = u.nb || {}, cn = u.cn || {}, v = u.v || {}, L = first ? [first] : [], cityN = CITY.name;
+    var dm = function (m) { return m < 1000 ? m + "m" : (m / 1000).toFixed(1) + "km"; };
+    var two = function (k) { return (nb[k] || []).map(function (x) { return esc(x[0]) + " " + dm(x[1]); }).join(", "); };
+    var add = function (lab, txt) { if (txt) L.push("<li><b>" + lab + "</b> " + txt + "</li>"); };
+    var has = function (a, x) { return a.indexOf(x) >= 0; };
+    if (o.fam === "elem" || o.fam === "baby" || has(o.pri, "school")) add("초등학교", two("elem") + (cn.academy != null && o.fam !== "baby" ? " · 학원 1km 안 " + cn.academy + "곳" : ""));
+    if (o.fam === "teen") add("학원", "1km 안 " + (cn.academy || 0) + "곳");
+    if (o.fam === "baby") add("어린이 시설", cn.care ? "어린이집·유치원 1km 안 " + cn.care + "곳" : two("child"));
+    if (o.fam === "senior" || has(o.pri, "infra") || has(o.far, "hospital")) add("병원·약국", (nb.hospital ? esc(nb.hospital[0][0]) + " " + dm(nb.hospital[0][1]) + " 등 " : "") + "1km 안 병원·의원 " + (cn.hospital || 0) + "곳, 약국 " + (cn.pharmacy || 0) + "곳");
+    if (has(o.pri, "infra")) add("마트·편의점", "1km 안 " + (cn.mart || 0) + "곳");
+    if (has(o.pri, "transit") || o.move === "bus") add("버스", "정류장 500m 안 " + (cn.bus || 0) + "곳");
+    if (has(o.far, "big")) add("대형마트·백화점", two("big"));
+    if (has(o.far, "lib")) add("도서관", two("lib"));
+    if (has(o.far, "culture")) add("문화시설", two("culture"));
+    if (has(o.far, "sports")) add("체육시설", two("sports"));
+    if (has(o.far, "market")) add("전통시장", two("market"));
+    if (has(o.far, "child") && o.fam !== "baby") add("어린이 시설", two("child"));
+    if (has(o.pri, "park") || o.fam === "baby" || o.fam === "senior") add("큰 공원", two("park"));
+    if (has(o.pri, "parking")) add("공영 주차장", "1km 안 " + (cn.parking || 0) + "곳");
+    if (has(o.far, "ktx") || (has(o.pri, "transit") && v.ktx != null)) add("오송역(KTX)", v.ktx != null ? "약 " + v.ktx.toFixed(1) + "km" : "");
+    if (has(o.far, "ic") || (has(o.pri, "transit") && o.move === "car" && v.ic != null)) add("고속도로 IC", v.ic != null ? "약 " + v.ic.toFixed(1) + "km" : "");
+    if (has(o.pri, "newapt") || has(o.avoid, "old")) add("새 집 비율", v.new != null ? "10년 안에 지은 집 " + Math.round(v.new * 100) + "%" : "");
+    if (has(o.pri, "quiet") || o.vibe === "calm" || o.vibe === "busy") add("번화한 정도", u.p && u.p.life != null ? cityN + " 안에서 생활시설이 많은 순으로 상위 " + Math.max(1, 100 - u.p.life) + "%" : "");
+    if (o.vibe === "young") add("젊은 층", v.young != null ? "20~44세 " + Math.round(v.young * 100) + "%" : "");
+    if (has(o.pri, "change") || has(o.avoid, "build")) add("최근 공사", "최근 12달 새 건축 허가 " + (u.np || 0) + "건");
+    if (has(o.avoid, "stall")) add("멈춘 공사장", "착공 기한이 지난 곳 " + (u.st || 0) + "곳");
+    return L.length ? '<div class="ffacts"><p class="ffacts-h">내 조건에서 보면</p><ul>' + L.join("") + '</ul><p class="ffacts-n">시설 거리는 동네 중심에서 잰 직선거리예요.</p></div>' : "";
+  }
   function fitRun() {
     var D = FIT.data, msg = document.getElementById("fit-msg");
     if (!D) return fitSay(msg, "자료를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.", "err");
@@ -2730,11 +2765,12 @@ button.nrow:hover .nk { color: var(--accent); }
     out.innerHTML = '<div><h2 class="fres-h">맞는 동네 ' + scored.length + "곳</h2><p class=\"fres-sub\">최근 12달(" + esc(D.meta.months[0]) + "~" + esc(D.meta.months[1]) + ") 실거래 기준이에요. 점수는 고른 조건에 맞춘 상대 점수예요.</p></div>" +
       scored.map(function (r, i) {
         var u = r.u, w = why(r), list = (byU[u.n] || []).slice().sort(function (a, b) { return aptScore(b) - aptScore(a); }).slice(0, 3);
-        var mins = r.km == null ? "" : '<p class="fwork" data-fw="' + i + '">' + esc(work) + "까지 직선 약 " + (r.km < 1 ? "1km 안" : r.km.toFixed(1) + "km") + " · " + (move === "bus" ? "대중교통으로 대략 " + Math.round(10 + r.km * 4) + "분" : "차로 대략 " + Math.round(5 + r.km * 2) + "분") + " (어림값)</p>";
+        var mins = r.km == null ? "" : '<li class="fwork" data-fw="' + i + '"><b>직장까지</b> ' + esc(work) + " — " + (move === "bus" ? "대중교통으로 대략 " + Math.round(10 + r.km * 4) + "분" : "차로 대략 " + Math.round(5 + r.km * 2) + "분") + " (직선 " + (r.km < 1 ? "1km 안" : r.km.toFixed(1) + "km") + " 어림값)</li>";
         return '<article class="fdong"><h3><span class="rk">' + (i + 1) + "</span>" + esc(u.n) + " <small>" + esc(u.g) + " · 살기 좋은 동네 지수 " + u.sc + "점</small></h3>" +
           '<div class="fit-bar" aria-hidden="true"><i style="width:' + Math.round(100 * r.s / top) + '%"></i></div>' +
           (w.good.length ? "<ul>" + w.good.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "") +
-          (w.bad.length ? '<ul class="bad">' + w.bad.map(function (t) { return "<li>아쉬운 점: " + esc(t) + "</li>"; }).join("") + "</ul>" : "") + mins +
+          (w.bad.length ? '<ul class="bad">' + w.bad.map(function (t) { return "<li>아쉬운 점: " + esc(t) + "</li>"; }).join("") + "</ul>" : "") +
+          fitFacts(u, { fam: fam, pri: pri, far: far, avoid: avoid, vibe: vibe, move: move }, mins) +
           (!FIT_APT ? '<p class="fres-sub">' + ((byU[u.n] || []).length ? "이 예산으로 최근 12달 거래된 아파트 단지 " + byU[u.n].length + "곳" : "") + ((byU[u.n] || []).length && nrOk[u.n] ? " · " : "") + (nrOk[u.n] ? "오피스텔·빌라·원룸 거래도 있어요" : "") + "</p>" : '<div class="fapts">' + list.map(function (o) {
             var a = o.a, x = o.x, bits = [];
             bits.push(esc(BL[x[0]]) + " · 거래 " + x[x.length - 1] + "건");
@@ -2775,7 +2811,7 @@ button.nrow:hover .nk { color: var(--accent); }
           if (!j || !j.min) return;
           j.min.forEach(function (mn, i) {
             var el = out.querySelector('[data-fw="' + i + '"]'), r = scored[i];
-            if (el && mn != null) el.textContent = work + "까지 " + (move === "bus" ? "대중교통" : "차") + "로 약 " + mn + "분 (카카오 길찾기, 동네 중심에서 · 직선 " + (r.km < 1 ? "1km 안" : r.km.toFixed(1) + "km") + ")";
+            if (el && mn != null) el.innerHTML = "<b>직장까지</b> " + esc(work) + " — " + (move === "bus" ? "대중교통" : "차") + "로 약 " + mn + "분 (카카오 길찾기, 직선 " + (r.km < 1 ? "1km 안" : r.km.toFixed(1) + "km") + ")";
           });
         }).catch(function () {});
     }

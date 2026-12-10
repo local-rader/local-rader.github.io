@@ -202,6 +202,54 @@ def main():
             due = r["delay"] if r.get("delay") and r["delay"] > r["pms"] else f"{int(r['pms'][:4]) + Y}{r['pms'][4:]}"
             if asof > due:
                 stall[u] = stall.get(u, 0) + 1
+    # ---- 동네 중심에서 가까운 시설 (이름·거리) — 결과에서 "내 조건에서 보면"에 쓴다
+    ND = load(P("newdata.json"), {}).get("items", {})
+    PO = load(P("pois.json"), {})
+    FA = load(P("facilities.json"), {})
+    EX = load(P("extra.json"), {})
+    BS = load(P("busstops.json"), {}).get("stops", [])
+    def pts(rows, i_lat, i_lng, i_name=0, keep=None):
+        out = []
+        for r in rows or []:
+            try:
+                if keep and not keep(r):
+                    continue
+                out.append((r[i_name], float(r[i_lat]), float(r[i_lng])))
+            except (TypeError, ValueError, IndexError):
+                pass
+        return out
+    KINDS = {
+        "big": pts(EX.get("bigstore"), 1, 2),
+        "hospital": pts(FA.get("hospital"), 1, 2),
+        "bighos": pts(ND.get("hospital"), 3, 4, keep=lambda r: r[1] in ("병원", "종합병원", "상급종합병원")),
+        "pharmacy": pts(FA.get("pharmacy"), 1, 2),
+        "lib": pts(PO.get("lib"), 1, 2),
+        "culture": pts(ND.get("culture"), 3, 4),
+        "sports": pts(ND.get("sports"), 3, 4),
+        "market": pts(PO.get("market"), 1, 2),
+        "child": pts(ND.get("child"), 3, 4),
+        "care": pts(EX.get("care"), 1, 2),
+        "park": pts(PO.get("park"), 1, 2, keep=lambda r: r[3] in ("근린공원", "체육공원", "수변공원", "문화공원", "역사공원", "도시자연공원구역")),
+        "elem": pts(FA.get("school"), 1, 2, keep=lambda r: "초등학교" in r[0]),
+        "academy": pts(EX.get("academy"), 1, 2),
+        "parking": pts(ND.get("parking"), 3, 4),
+        "mart": pts(FA.get("mart"), 1, 2),
+    }
+    bus = [(str(b[0]), float(b[1]), float(b[2])) for b in BS if b[1] and b[2]]
+
+    def near_info(c):
+        if not c:
+            return {}, {}
+        nb, cn = {}, {}
+        for k, L in KINDS.items():
+            if not L:
+                continue
+            ds = sorted((km(c[0], c[1], la, lo), nm) for nm, la, lo in L)
+            nb[k] = [[nm, int(d * 1000)] for d, nm in ds[:2]]
+            cn[k] = sum(1 for d, _ in ds if d <= 1.0)
+        cn["bus"] = sum(1 for _, la, lo in bus if km(c[0], c[1], la, lo) <= 0.5)
+        return nb, cn
+
     units = []
     for u in LV:
         mine = [a for a in apts if a[0] == u["name"]]
@@ -218,13 +266,17 @@ def main():
         bd = round(min(math.hypot((cen[1] - b) * 88.8, (cen[0] - a) * 111) for a, b in bigs), 2) if (bigs and cen) else None
         la = LA.get(u["name"], {})
         lf = {k: (la.get("pa") or {}).get(k) for k in ("lib", "culture", "sports", "market", "hospital", "pharmacy", "child")}
-        units.append({"n": u["name"], "g": u["gu"], "pop": u["pop"], "sc": u["score"], "ax": u["axes"], "lf": lf,
+        nb, cn = near_info(cen)
+        vv = u.get("v") or {}
+        units.append({"n": u["name"], "g": u["gu"], "pop": u["pop"], "sc": u["score"], "ax": u["axes"], "lf": lf, "nb": nb, "cn": cn,
+                      "v": {k: vv.get(k) for k in ("new", "young", "kids", "growth", "ktx", "ic", "park_d")},
                       "p": {k: u["p"].get(k) for k in KEEP_P}, "c": cen, "np": newp.get(u["name"], 0), "st": stall.get(u["name"], 0),
                       "nr": nr, "bd": bd})
     out = {"meta": {"city": CITY, "months": [min(months), max(months)], "bands": ["원룸급(전용 40㎡·12평 이하)", "전용 59㎡ 안팎(24평형)", "전용 84㎡ 안팎(34평형)", "더 넓게(전용 100㎡·40평형 넘게)"],
                     "permitAsof": asof, "aptFields": ["unit", "name", "place", "year", "lat", "lng", "school", "schoolM", "households",
                                                        "parkPerHH", "busMin", "sale[band,median만원,n]", "jeonse[band,median,n]", "wolse[band,deposit,rent,n]",
                                                        "zoneSchools", "parkName", "parkM", "bigParkM", "lots500m", "careM", "bigStoreM"],
+                    "unitNear": "nb = 동네 중심(단지 좌표 평균)에서 가장 가까운 시설 2곳 [이름, m], cn = 1km 안 개수(bus는 500m 안 정류장)",
                     "unitNr": "nr = 아파트가 아닌 60㎡ 이하 전월세 {offi 오피스텔, rh 연립·다세대, sh 단독·다가구: {j:[전세 중앙값,건수], w:[보증금,월세,건수]}} (3건 이상만)",
                     "sources": ["국토교통부 아파트 매매·전월세 실거래가", "K-apt 공동주택 기본·상세 정보", "전국초중등학교위치표준데이터",
                                 "살기 좋은 동네 지수(우리동네 터놓고)", "국토교통부 건축HUB 건축인허가정보"]},
