@@ -52,7 +52,7 @@ def std_api(name):
         except Exception as e:  # noqa: BLE001
             print("  ", name, "실패", str(e)[:200])
             return None
-        body = (j.get("response") or {}).get("body") or {}
+        body = (j.get("response") or j).get("body") or {}
         if not body:
             print("  ", name, "응답 이상:", str(j)[:300])
             return None
@@ -82,6 +82,8 @@ def portal_file(dataset):
     html = fget(f"https://www.data.go.kr/data/{dataset}/fileData.do").decode("utf-8", errors="replace")
     m = re.search(r"atchFileId['\"]?\s*[:=]\s*['\"]?(FILE_[0-9A-Za-z]+)", html) or re.search(r"(FILE_\d{12,})", html)
     if not m:
+        hints = sorted(set(re.findall(r"[A-Za-z_]*(?:atch|file|down|Detail|uddi|publicDataPk)[A-Za-z_]*\s*[:=(]\s*['\"]?[\w\-./?=&%]{3,80}", html)))[:40]
+        print("  파일 단서:", hints)
         raise RuntimeError(f"{dataset} 파일 번호를 못 찾음")
     sn = re.search(r"fileDetailSn['\"]?\s*[:=]\s*['\"]?(\d+)", html)
     url = f"https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId={m.group(1)}&fileDetailSn={sn.group(1) if sn else 1}"
