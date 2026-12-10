@@ -1,0 +1,187 @@
+"""맞춤 추천(나한테 맞는 동네는?) 자료 → fit.json (충주는 chungju/fit.json)
+  python fit_build.py           # 청주
+  TURNOKO_CITY=충주 python fit_build.py
+
+계산은 모두 공개 자료로 하고, 사용자가 넣는 예산·가족·직장은 브라우저에서만 쓴다(이 파일과 무관).
+
+units  동네(살기 좋은 동네 지수의 법정동 묶음) — 6개 축 점수, 세부 백분위, 중심점, 최근 12달 새 허가·멈춘 곳
+apts   아파트 단지 — 최근 12달 실거래(매매)·전월세를 면적 구간별 중앙값으로, 좌표·가까운 초등학교, 세대수·사용승인,
+       K-apt 상세(주차 대수·버스 정류장 걸리는 시간)
+"""
+import calendar, json, math, os, re, statistics
+from datetime import date
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CITY = os.environ.get("TURNOKO_CITY", "청주").strip() or "청주"
+CITY_DIR = {"청주": "", "충주": "chungju"}[CITY]
+P = lambda n: os.path.join(HERE, CITY_DIR, n)
+R = lambda n: os.path.join(HERE, n)
+BANDS = [(0, 40), (40, 70), (70, 100), (100, 999)]          # 원룸급 / 59㎡ 안팎 / 84㎡ 안팎 / 더 넓게
+KEEP_P = ["life", "new", "park_d", "park_pc", "growth", "kids", "young", "bus", "ktx", "ic", "elem", "acad", "jeonse"]
+
+
+def load(p, d):
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError):
+        return d
+
+
+def band(a):
+    for i, (lo, hi) in enumerate(BANDS):
+        if lo < a <= hi:
+            return i
+    return None
+
+
+def med(v):
+    return statistics.median(v) if v else None
+
+
+def num(s):
+    m = re.search(r"\d+", s or "")
+    return int(m.group()) if m else None
+
+
+def main():
+    LV = [u for u in load(R("livable-score-bj.json"), {"units": []})["units"] if u["city"] == CITY]
+    LA = {u["name"]: u for u in load(R("life-all-bj.json"), {"units": []})["units"]}
+    # 법정동(·리 앞의 읍면) → 동네 묶음
+    m2u = {}
+    for u in LV:
+        for m in (LA.get(u["name"], {}).get("members") or [u["name"]]):
+            m2u[(u["gu"], m)] = u["name"]
+        m2u[(u["gu"], u["name"])] = u["name"]
+
+    def unit_of(gu, place):
+        place = (place or "").split(" ")[0]
+        return m2u.get((gu, place)) or m2u.get((gu, re.sub(r"\(.*\)", "", place)))
+
+    codes = load(P("codes.json"), {"gus": {}, "areas": {}})
+    gus = {"청주": {"43111": "상당구", "43112": "서원구", "43113": "흥덕구", "43114": "청원구"}, "충주": {"43130": "충주시"}}[CITY]
+
+    # ---- 최근 12달 (다 들어온 달까지: 신고 기한 30일 → 지난달 제외)
+    t = date.today()
+    y, m = t.year, t.month - 1
+    if m == 0:
+        y, m = y - 1, 12
+    months = []
+    for _ in range(12):
+        y2, m2 = (y, m - 1) if m > 1 else (y - 1, 12)
+        y, m = y2, m2
+        months.append(f"{y:04d}-{m:02d}")
+    months = set(months)
+
+    cx = {}
+
+    def C(gu, place, name):
+        k = (gu, place, name)
+        if k not in cx:
+            cx[k] = {"sale": {}, "jeon": {}, "wol": {}, "year": None, "last": ""}
+        return cx[k]
+    for k, rows in load(P("trades.json"), {"data": {}})["data"].items():
+        kind, sg, ym = k.split("|")
+        if kind != "apt" or sg not in gus or ym not in months:
+            continue
+        for r in rows:   # [계약일, 동네, 금액(만원), 면적, 이름, 층, 건축년도, ?, 지번, ?, 해제]
+            if len(r) > 10 and r[10]:
+                continue
+            b = band(r[3] or 0)
+            if b is None or not r[2]:
+                continue
+            c = C(gus[sg], r[1], r[4])
+            c["sale"].setdefault(b, []).append(r[2])
+            c["year"] = c["year"] or (int(r[6]) if str(r[6]).isdigit() else None)
+            c["last"] = max(c["last"], r[0])
+    for k, rows in load(P("rents.json"), {"data": {}})["data"].items():
+        kind, sg, ym = k.split("|")
+        if kind != "apt" or sg not in gus or ym not in months:
+            continue
+        for r in rows:   # [계약일, 동네, 보증금, 월세, 면적, 이름, 층, 건축년도, 구분, 지번, 계약구분, 갱신요구]
+            b = band(r[4] or 0)
+            if b is None:
+                continue
+            c = C(gus[sg], r[1], r[5])
+            (c["jeon"] if not r[3] else c["wol"]).setdefault(b, []).append((r[2], r[3]))
+            c["year"] = c["year"] or (int(r[7]) if str(r[7]).isdigit() else None)
+
+    # ---- 좌표·초등학교 (apts.json), 세대수·사용승인·주차·버스 (kapt + 상세)
+    A = load(P("apts.json"), {"apts": {}, "kapt": []})
+    parcels = load(P("parcels.json"), {"parcels": {}})["parcels"]
+    K = load(P("kapt.json"), {"apts": {}})["apts"]
+    D = load(P("kapt-detail.json"), {"apts": {}})["apts"]
+    by_xy = {}
+    for code, (nm, bjd, addr, hh, ud) in K.items():
+        mm = re.search(r"\s(산\s?)?(\d+)(?:-(\d+))?(?:\s|$)", addr or "")
+        if not (re.fullmatch(r"\d{10}", bjd or "") and mm):
+            continue
+        pnu = f"{bjd}{'2' if mm.group(1) else '1'}{int(mm.group(2)):04d}{int(mm.group(3) or 0):04d}"
+        v = parcels.get(pnu)
+        if v:
+            d = D.get(code) or []
+            park = (d[0] or 0) + (d[1] or 0) if d else None
+            by_xy[(round(v[0], 6), round(v[1], 6))] = {"hh": hh, "ud": (ud or "")[:4], "park": park, "bus": num(d[2]) if d else None}
+
+    apts = []
+    for (gu, place, name), c in cx.items():
+        u = unit_of(gu, place)
+        loc = A["apts"].get(f"{gu}|{place}|{name}")
+        if not (u and loc):
+            continue
+        lat, lng, sch, sm = loc
+        k2 = by_xy.get((round(lat, 6), round(lng, 6))) or {}
+        hh = k2.get("hh") or None
+        year = c["year"] or (int(k2["ud"]) if (k2.get("ud") or "").isdigit() else None)
+        sale = [[b, round(med(v)), len(v)] for b, v in sorted(c["sale"].items())]
+        jeon = [[b, round(med([x[0] for x in v])), len(v)] for b, v in sorted(c["jeon"].items())]
+        wol = [[b, round(med([x[0] for x in v])), round(med([x[1] for x in v])), len(v)] for b, v in sorted(c["wol"].items())]
+        if not (sale or jeon or wol):
+            continue
+        ppp = round(k2["park"] / hh, 2) if hh and k2.get("park") else None
+        apts.append([u, name, place, year, lat, lng, sch, sm, hh, ppp, k2.get("bus"), sale, jeon, wol])
+
+    # ---- 동네: 중심점(단지 좌표 평균 → 없으면 경계 중심), 최근 12달 새 허가·멈춘 곳
+    poly_c = {}
+    for u in LA.values():
+        pts = []
+        for poly in (json.loads(u["polys"]) if isinstance(u.get("polys"), str) else (u.get("polys") or [])):
+            ring = poly[0] if poly and isinstance(poly[0][0], list) else poly
+            pts += ring
+        if pts:
+            poly_c[u["name"]] = [round(sum(p[1] for p in pts) / len(pts), 5), round(sum(p[0] for p in pts) / len(pts), 5)]
+    s = open(P("data.js"), encoding="utf-8").read()
+    J = json.loads(s[s.index("{"):s.rstrip().rstrip(";").rindex("}") + 1])
+    Fd = J["fields"]
+    asof = J["meta"]["asof"]
+    y0 = f"{int(asof[:4]) - 1}{asof[4:]}"
+    newp, stall = {}, {}
+    for row in J["rows"]:
+        r = dict(zip(Fd, row))
+        u = unit_of(gus.get(str(r["sg"]), ""), r["place"])
+        if not u or r["gb"] not in ("신축", "증축", "개축", "재축", "이전"):
+            continue
+        if (r["pms"] or "") >= y0:
+            newp[u] = newp.get(u, 0) + 1
+        if r["pms"] and not r["stcns"]:
+            Y = 3 if "공장" in (r["purp"] or "") else 2
+            due = r["delay"] if r.get("delay") and r["delay"] > r["pms"] else f"{int(r['pms'][:4]) + Y}{r['pms'][4:]}"
+            if asof > due:
+                stall[u] = stall.get(u, 0) + 1
+    units = []
+    for u in LV:
+        mine = [a for a in apts if a[0] == u["name"]]
+        cen = [round(sum(a[4] for a in mine) / len(mine), 5), round(sum(a[5] for a in mine) / len(mine), 5)] if mine else poly_c.get(u["name"])
+        units.append({"n": u["name"], "g": u["gu"], "pop": u["pop"], "sc": u["score"], "ax": u["axes"],
+                      "p": {k: u["p"].get(k) for k in KEEP_P}, "c": cen, "np": newp.get(u["name"], 0), "st": stall.get(u["name"], 0)})
+    out = {"meta": {"city": CITY, "months": [min(months), max(months)], "bands": ["원룸급(40㎡ 이하)", "59㎡ 안팎", "84㎡ 안팎", "더 넓게(100㎡ 넘게)"],
+                    "permitAsof": asof, "aptFields": ["unit", "name", "place", "year", "lat", "lng", "school", "schoolM", "households",
+                                                       "parkPerHH", "busMin", "sale[band,median만원,n]", "jeonse[band,median,n]", "wolse[band,deposit,rent,n]"],
+                    "sources": ["국토교통부 아파트 매매·전월세 실거래가", "K-apt 공동주택 기본·상세 정보", "전국초중등학교위치표준데이터",
+                                "살기 좋은 동네 지수(우리동네 터놓고)", "국토교통부 건축HUB 건축인허가정보"]},
+           "units": units, "apts": sorted(apts, key=lambda a: (a[0], a[1]))}
+    json.dump(out, open(P("fit.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"{CITY}: 동네 {len(units)}, 단지 {len(apts)} (주차 있음 {sum(1 for a in apts if a[9])}), 파일 {os.path.getsize(P('fit.json')) // 1024}KB")
+
+
+if __name__ == "__main__":
+    main()

@@ -160,6 +160,42 @@ h1, h2, h3 { text-wrap: balance; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; } .btn.primary:hover { filter: brightness(1.08); } .btn.primary:disabled { opacity: .6; }
 #alert-open { margin-top: 4px; }
 .alertcard h2 { margin: 0 0 4px; font-size: 18px; }
+/* 나한테 맞는 동네는? */
+.fitbeta { font-size: 12px; font-weight: 700; color: var(--s-work-ink); border: 1px solid currentColor; border-radius: 99px; padding: 1px 7px; vertical-align: middle; }
+.fitform { display: grid; gap: 14px; margin-top: 14px; }
+.fq { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fq legend { font-weight: 700; font-size: 15.5px; margin-bottom: 8px; padding: 0; }
+.fq legend i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--ink-3); margin-left: 4px; }
+.fchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fchips button { min-height: 42px; padding: 8px 14px; border-radius: 99px; border: 1.5px solid var(--rule-2); background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; cursor: pointer; }
+.fchips.small button { min-height: 36px; padding: 5px 12px; font-size: 13.5px; }
+.fchips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 700; }
+.fchips button:focus-visible, .fsel:focus-visible, .fbud input:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.fsel, .fbud input { height: 46px; border: 1px solid var(--rule-2); border-radius: 10px; padding: 0 12px; font: inherit; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+.fbud { display: grid; gap: 6px; }
+.fbud label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.fbud .row { display: flex; align-items: center; gap: 8px; } .fbud .row input { flex: 1; min-width: 0; } .fbud .row span { color: var(--ink-2); white-space: nowrap; }
+.fbud .hint { font-size: 12.5px; color: var(--ink-3); margin: 0; }
+.fmore { border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; background: var(--surface-2, var(--surface)); }
+.fmore summary { cursor: pointer; font-weight: 700; } .fmore summary span { font-weight: 400; font-size: 13px; color: var(--ink-2); margin-left: 6px; }
+.fmore[open] summary { margin-bottom: 12px; } .fmore .fq + .fq { margin-top: 12px; }
+.fgo { min-height: 50px; font-size: 16px; }
+#fit-out { margin-top: 18px; display: grid; gap: 14px; }
+.fres-h { margin: 0; font-size: 17px; }
+.fres-sub { margin: 4px 0 0; color: var(--ink-2); font-size: 13.5px; }
+.fdong { border: 1px solid var(--rule); border-radius: 14px; padding: 14px 16px; background: var(--surface); }
+.fdong h3 { margin: 0; font-size: 18px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.fdong h3 .rk { color: var(--accent); }
+.fdong h3 small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.fdong .fit-bar { height: 6px; border-radius: 99px; background: var(--rule); margin: 8px 0 10px; overflow: hidden; } .fdong .fit-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.fdong ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; } .fdong ul.bad { color: var(--ink-2); }
+.fdong .fwork { font-size: 13.5px; margin: 6px 0 0; color: var(--ink-2); }
+.fapts { margin-top: 12px; display: grid; gap: 8px; }
+.fapt { border-top: 1px solid var(--rule); padding-top: 10px; }
+.fapt b { font-size: 15px; } .fapt .pr { color: var(--accent); font-weight: 700; margin-left: 6px; }
+.fapt p { margin: 3px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+.fdong .flinks { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.fnote { font-size: 12.5px; color: var(--ink-3); margin-top: 18px; line-height: 1.6; }
 .alertform { display: grid; gap: 8px; margin-top: 12px; }
 .alertform input[type=text], .alertform input[type=email] { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--rule-2); border-radius: 10px; font: inherit; background: var(--surface); color: var(--ink); box-sizing: border-box; }
 .af-row { display: flex; gap: 8px; } .af-row input { flex: 1; min-width: 0; }
@@ -1063,7 +1099,7 @@ button.nrow:hover .nk { color: var(--accent); }
         </a>
         <a class="qbtn" href="#fit" data-q="fit">
           <b>나한테 맞는 동네는?</b>
-          <span>예산·가족·직장 조건을 넣으면 맞는 동네와 아파트 단지를 골라 줘요 <em>준비 중</em></span>
+          <span>예산·가족·직장 조건을 넣으면 맞는 동네와 아파트 단지를 골라 줘요 <em>베타</em></span>
         </a>
       </nav>
 
@@ -1501,6 +1537,54 @@ button.nrow:hover .nk { color: var(--accent); }
       </div>
       <nav class="next" id="nextbox" aria-label="이어서 보기"></nav>
       <p class="qlink" id="qlink"><a href="#quality">자료 상태 보기</a> · 공공데이터에 빈칸이 얼마나 있는지 그대로 보여줍니다.</p>
+    </div>
+  </section>
+  <!-- 나한테 맞는 동네는?: 조건을 넣으면 동네 5곳과 예산 안에서 거래된 아파트 단지를 고른다. 입력값은 이 기기 안에서만 계산 -->
+  <section class="screen" id="scr-fit" aria-labelledby="fit-h" hidden>
+    <div class="wrap narrow screen-pad">
+      <div class="sec-head"><h2 class="sec" id="fit-h">나한테 맞는 동네는? <span class="fitbeta">베타</span></h2></div>
+      <p class="panel-note">조건을 고르면 <span class="cityname">청주</span>에서 맞는 동네 5곳과, 예산 안에서 <b>실제로 거래된 아파트 단지</b>를 골라 드려요. 넣은 예산·가족 정보는 <b>이 기기 안에서만 계산</b>하고 어디에도 보내거나 저장하지 않아요.</p>
+      <form id="fit-form" class="fitform" novalidate>
+        <fieldset class="fq"><legend>1. 어떻게 구하세요? <i>필수</i></legend>
+          <div class="fchips" data-name="mode"><button type="button" data-v="sale" aria-pressed="true">매매</button><button type="button" data-v="jeon" aria-pressed="false">전세</button><button type="button" data-v="wol" aria-pressed="false">월세</button></div>
+          <div class="fbud" id="fit-bud"></div>
+        </fieldset>
+        <fieldset class="fq"><legend>2. 누구와 사세요? <i>필수</i></legend>
+          <div class="fchips" data-name="fam"><button type="button" data-v="solo" aria-pressed="false">혼자</button><button type="button" data-v="couple" aria-pressed="false">부부·둘이</button><button type="button" data-v="baby" aria-pressed="false">미취학 자녀</button><button type="button" data-v="elem" aria-pressed="false">초등 자녀</button><button type="button" data-v="teen" aria-pressed="false">중·고등 자녀</button><button type="button" data-v="senior" aria-pressed="false">어르신과 함께</button></div>
+        </fieldset>
+        <fieldset class="fq"><legend>3. 직장이나 자주 가는 곳은? <i>필수</i></legend>
+          <select id="fit-work" class="fsel" aria-label="직장이나 자주 가는 동네"></select>
+          <div class="fchips small" data-name="move"><button type="button" data-v="car" aria-pressed="true">주로 차</button><button type="button" data-v="bus" aria-pressed="false">주로 버스</button></div>
+        </fieldset>
+        <fieldset class="fq"><legend>4. 가장 중요한 것 (최대 3개) <i>필수</i></legend>
+          <div class="fchips multi" data-name="pri" data-max="3"><button type="button" data-v="school" aria-pressed="false">학교·학원</button><button type="button" data-v="transit" aria-pressed="false">교통</button><button type="button" data-v="infra" aria-pressed="false">마트·병원 가까움</button><button type="button" data-v="quiet" aria-pressed="false">조용한 곳</button><button type="button" data-v="newapt" aria-pressed="false">새 아파트</button><button type="button" data-v="park" aria-pressed="false">공원·자연</button><button type="button" data-v="parking" aria-pressed="false">주차</button><button type="button" data-v="change" aria-pressed="false">개발이 활발한 곳</button></div>
+        </fieldset>
+        <details class="fmore" id="fit-more">
+          <summary>더 정확하게 (선택) <span>답할수록 결과가 더 맞춰져요</span></summary>
+          <fieldset class="fq"><legend>면적</legend>
+            <div class="fchips" data-name="band"><button type="button" data-v="" aria-pressed="true">상관없음</button><button type="button" data-v="0" aria-pressed="false">원룸급</button><button type="button" data-v="1" aria-pressed="false">59㎡ 안팎</button><button type="button" data-v="2" aria-pressed="false">84㎡ 안팎</button><button type="button" data-v="3" aria-pressed="false">더 넓게</button></div>
+          </fieldset>
+          <fieldset class="fq"><legend>아파트 연식</legend>
+            <div class="fchips" data-name="age"><button type="button" data-v="" aria-pressed="true">상관없음</button><button type="button" data-v="5" aria-pressed="false">5년 안</button><button type="button" data-v="10" aria-pressed="false">10년 안</button><button type="button" data-v="20" aria-pressed="false">20년 안</button></div>
+          </fieldset>
+          <fieldset class="fq"><legend>단지 크기</legend>
+            <div class="fchips" data-name="size"><button type="button" data-v="" aria-pressed="true">상관없음</button><button type="button" data-v="500" aria-pressed="false">500세대 이상</button><button type="button" data-v="1000" aria-pressed="false">1,000세대 이상</button></div>
+          </fieldset>
+          <fieldset class="fq"><legend>동네 분위기</legend>
+            <div class="fchips" data-name="vibe"><button type="button" data-v="" aria-pressed="true">상관없음</button><button type="button" data-v="busy" aria-pressed="false">번화한 곳</button><button type="button" data-v="calm" aria-pressed="false">한적한 곳</button><button type="button" data-v="young" aria-pressed="false">젊은 동네</button></div>
+          </fieldset>
+          <fieldset class="fq"><legend>피하고 싶은 것</legend>
+            <div class="fchips multi" data-name="avoid"><button type="button" data-v="build" aria-pressed="false">공사 많은 곳</button><button type="button" data-v="stall" aria-pressed="false">오래 멈춘 공사장</button><button type="button" data-v="old" aria-pressed="false">오래된 동네</button></div>
+          </fieldset>
+          <fieldset class="fq"><legend>자주 가는 먼 곳</legend>
+            <div class="fchips multi" data-name="far"><button type="button" data-v="ktx" aria-pressed="false">오송역(KTX)</button><button type="button" data-v="ic" aria-pressed="false">고속도로 IC</button></div>
+          </fieldset>
+        </details>
+        <p class="af-msg" id="fit-msg" aria-live="polite"></p>
+        <button type="submit" class="btn primary fgo" id="fit-go">맞는 동네 찾기</button>
+      </form>
+      <div id="fit-out" aria-live="polite"></div>
+      <p class="fnote">실거래가는 최근 12달 국토교통부 신고 기록의 중앙값이에요. 지금 나와 있는 매물 가격이 아니고, 가격을 예측하거나 투자를 권하지 않아요. 통근 시간은 직선거리로 어림한 값이에요. 매물 소개·중개는 하지 않아요.</p>
     </div>
   </section>
   <!-- AI 질문: 질문 버튼(자료로 바로 답)과 직접 쓰는 질문(Claude) -->
@@ -2237,10 +2321,6 @@ button.nrow:hover .nk { color: var(--accent); }
       location.href = location.pathname + "?city=" + other + location.hash;
     };
   }
-  // 나한테 맞는 동네는?: 아직 준비 중이라 누르면 안내만 띄운다 (화면 이동 없음)
-  document.querySelectorAll('a[href="#fit"]').forEach(function (a) {
-    a.addEventListener("click", function (e) { e.preventDefault(); toast("나한테 맞는 동네 추천은 준비 중이에요"); });
-  });
 
   // ---------- 이번 달 카드: 사람이 느는 곳 / 곧 완공이 몰린 곳 / 새 허가가 많은 곳 / 오래 멈춘 곳
   var POPB = { data: null, loading: false };
@@ -2360,6 +2440,178 @@ button.nrow:hover .nk { color: var(--accent); }
   }
 
   // ---------- 주변 새 건물 알림 신청: 주소는 브라우저에서 위치로만 바꾸고, 서버에는 반올림한 위치·반경·이메일만 보낸다
+  // ---------- 나한테 맞는 동네는? (입력값은 이 기기 안에서만 계산, 서버로 보내지 않음)
+  function fitSay(el, t, cls) { el.textContent = t; el.className = "af-msg" + (cls ? " " + cls : ""); }
+  var FIT = { data: null, loading: false, wired: false };
+  // 축 → 사람 말. p 값은 같은 도시 안 백분위(높을수록 좋음)
+  var FIT_L = { life: ["마트·병원·생활시설이 가까워요", "생활시설이 먼 편이에요"], bus: ["버스 노선이 많아요", "버스 노선이 적은 편이에요"],
+    elem: ["초등학교가 가까워요", "초등학교가 먼 편이에요"], acad: ["학원이 많아요", "학원이 적은 편이에요"],
+    park_d: ["큰 공원이 가까워요", "큰 공원이 먼 편이에요"], park_pc: ["주민 1명당 공원이 넓어요", "공원이 적은 편이에요"],
+    new: ["10년 안에 지은 집이 많아요", "오래된 집이 많은 편이에요"], kids: ["아이 키우는 집이 많아요", "아이가 적은 동네예요"],
+    young: ["20~44세가 많은 젊은 동네예요", "젊은 층이 적은 편이에요"], growth: ["인구가 늘고 있어요", "인구가 줄고 있어요"],
+    ktx: ["오송역(KTX)이 가까워요", "오송역(KTX)이 먼 편이에요"], ic: ["고속도로 IC가 가까워요", "고속도로 IC가 먼 편이에요"],
+    quiet: ["상가가 적어 한적한 편이에요", "상가가 많아 번화한 편이에요"], calm_np: ["최근 공사(새 허가)가 적어요", "최근 새 허가가 많아 공사가 잦을 수 있어요"],
+    busy_np: ["최근 새 허가가 많아 동네가 바뀌는 중이에요", "새로 들어서는 건물이 적어요"], st: ["오래 멈춘 공사장이 적어요", "착공 기한이 지난 채 멈춘 곳이 있어요"],
+    work: ["직장까지 가까워요", "직장까지 먼 편이에요"] };
+  function fitPick(name) { var b = document.querySelector('#fit-form .fchips[data-name="' + name + '"] button[aria-pressed="true"]'); return b ? b.getAttribute("data-v") : ""; }
+  function fitPicks(name) { return Array.prototype.map.call(document.querySelectorAll('#fit-form .fchips[data-name="' + name + '"] button[aria-pressed="true"]'), function (b) { return b.getAttribute("data-v"); }); }
+  function fitKm(a, b) { var r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return Math.sqrt(x * x + y * y) * 6371; }
+  function fitBudget() {
+    var mode = fitPick("mode"), box = document.getElementById("fit-bud");
+    var inp = function (id, lab, ph, unit, hint) { return '<label for="' + id + '">' + lab + '</label><div class="row"><input id="' + id + '" inputmode="numeric" autocomplete="off" placeholder="' + ph + '"><span>' + unit + '</span></div>' + (hint ? '<p class="hint">' + hint + "</p>" : ""); };
+    box.innerHTML = mode === "wol" ? inp("fit-dep", "보증금 최대", "예: 3000", "만원", "") + inp("fit-rent", "월세 최대", "예: 70", "만원", "")
+      : inp("fit-max", (mode === "sale" ? "매매가" : "전세 보증금") + " 최대", mode === "sale" ? "예: 30000 (3억)" : "예: 20000 (2억)", "만원", "1억은 10000만원이에요. 대출 한도는 계산하지 않아요.");
+  }
+  function fitNum(id) { var e = document.getElementById(id); var v = e ? +String(e.value).replace(/[^\d]/g, "") : 0; return v > 0 ? v : 0; }
+  function fitWire() {
+    if (FIT.wired) return; FIT.wired = true;
+    document.querySelectorAll("#fit-form .fchips").forEach(function (g) {
+      g.addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        if (g.classList.contains("multi")) {
+          var on = b.getAttribute("aria-pressed") !== "true", max = +g.getAttribute("data-max") || 99;
+          if (on && g.querySelectorAll('[aria-pressed="true"]').length >= max) { fitSay(document.getElementById("fit-msg"), "최대 " + max + "개까지 고를 수 있어요.", "err"); return; }
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        } else {
+          g.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+          if (g.getAttribute("data-name") === "mode") fitBudget();
+        }
+        fitSay(document.getElementById("fit-msg"), "");
+      });
+    });
+    fitBudget();
+    document.getElementById("fit-form").addEventListener("submit", function (e) { e.preventDefault(); fitRun(); });
+  }
+  function drawFit() {
+    fitWire();
+    if (FIT.data) return fitWorkList();
+    if (FIT.loading) return; FIT.loading = true;
+    fetch(CITY.dir + "fit.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { FIT.data = d; FIT.loading = false; fitWorkList(); })
+      .catch(function () { FIT.loading = false; fitSay(document.getElementById("fit-msg"), "자료를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.", "err"); });
+  }
+  function fitWorkList() {
+    var sel = document.getElementById("fit-work"); if (sel.options.length) return;
+    var us = FIT.data.units.slice().sort(function (a, b) { return a.g === b.g ? a.n.localeCompare(b.n, "ko") : a.g.localeCompare(b.g, "ko"); });
+    sel.innerHTML = '<option value="">동네를 골라 주세요</option><option value="-">따로 없어요 (재택·은퇴 등)</option>' +
+      us.map(function (u) { return '<option value="' + esc(u.n) + '">' + esc((u.g !== CITY.full ? u.g + " " : "") + u.n) + "</option>"; }).join("");
+  }
+  function fitRun() {
+    var D = FIT.data, msg = document.getElementById("fit-msg");
+    if (!D) return fitSay(msg, "자료를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.", "err");
+    var mode = fitPick("mode"), fam = fitPick("fam"), work = document.getElementById("fit-work").value, pri = fitPicks("pri");
+    var max = fitNum("fit-max"), dep = fitNum("fit-dep"), rent = fitNum("fit-rent");
+    if (mode !== "wol" && !max) return fitSay(msg, "예산(최대 금액)을 넣어 주세요.", "err");
+    if (mode === "wol" && !(dep && rent)) return fitSay(msg, "보증금과 월세 최대 금액을 넣어 주세요.", "err");
+    if (!fam) return fitSay(msg, "누구와 사는지 골라 주세요.", "err");
+    if (!work) return fitSay(msg, "직장이나 자주 가는 동네를 골라 주세요. 없으면 '따로 없어요'를 고르면 돼요.", "err");
+    if (!pri.length) return fitSay(msg, "가장 중요한 것을 1개 이상 골라 주세요.", "err");
+    var band = fitPick("band"), age = +fitPick("age") || 0, size = +fitPick("size") || 0, vibe = fitPick("vibe"), avoid = fitPicks("avoid"), far = fitPicks("far"), move = fitPick("move");
+    trackEv("fitrun");
+    // 1) 단지: 예산·면적·연식·크기에 맞는 거래 기록이 있는 곳
+    var yNow = new Date().getFullYear();
+    var col = mode === "sale" ? 11 : mode === "jeon" ? 12 : 13;
+    var ok = [];
+    D.apts.forEach(function (a) {
+      if (age && !(a[3] && yNow - a[3] <= age)) return;
+      if (size && !(a[8] && a[8] >= size)) return;
+      var best = null;
+      a[col].forEach(function (x) {
+        if (band !== "" && x[0] !== +band) return;
+        var fits = mode === "wol" ? (x[1] <= dep && x[2] <= rent) : x[1] <= max;
+        if (fits && (!best || x[x.length - 1] > best[best.length - 1])) best = x;
+      });
+      if (best) ok.push({ a: a, x: best });
+    });
+    var byU = {}; ok.forEach(function (o) { (byU[o.a[0]] = byU[o.a[0]] || []).push(o); });
+    // 2) 동네 점수: 고른 조건에 맞춰 가중치를 두고 백분위를 평균
+    var W = { life: 1, bus: 1, park_d: 0.5, growth: 0.5 };
+    var add = function (k, w) { W[k] = (W[k] || 0) + w; };
+    if (fam === "solo" || fam === "couple") { add("young", 1); add("life", 1); }
+    if (fam === "baby") { add("kids", 1.5); add("park_d", 1); add("park_pc", 0.5); add("elem", 0.5); }
+    if (fam === "elem") { add("elem", 2.5); add("acad", 1); add("kids", 1); }
+    if (fam === "teen") { add("acad", 2.5); add("elem", 0.3); }
+    if (fam === "senior") { add("life", 2); add("park_d", 1); }
+    pri.forEach(function (p) {
+      if (p === "school") { add("elem", 2); add("acad", 2); }
+      if (p === "transit") { add("bus", 3); if (move === "car") add("ic", 1); }
+      if (p === "infra") add("life", 3);
+      if (p === "quiet") add("quiet", 3);
+      if (p === "newapt") add("new", 3);
+      if (p === "park") { add("park_d", 2); add("park_pc", 1.5); }
+      if (p === "change") add("busy_np", 3);
+    });
+    if (vibe === "busy") add("life", 2); if (vibe === "calm") add("quiet", 2); if (vibe === "young") add("young", 2);
+    if (avoid.indexOf("build") >= 0) add("calm_np", 2); if (avoid.indexOf("stall") >= 0) add("st", 2); if (avoid.indexOf("old") >= 0) add("new", 2);
+    if (far.indexOf("ktx") >= 0) add("ktx", 2); if (far.indexOf("ic") >= 0) add("ic", 2);
+    var wu = work && work !== "-" ? D.units.filter(function (u) { return u.n === work; })[0] : null;
+    if (wu) add("work", move === "bus" ? 5 : 4);
+    // 새 허가·멈춘 곳은 도시 안 백분위로 바꿔 쓴다
+    var rankP = function (key, rev) {
+      var vs = D.units.map(function (u) { return u[key]; }).sort(function (a, b) { return a - b; });
+      return function (v) { var i = 0; while (i < vs.length && vs[i] < v) i++; var p = vs.length > 1 ? 100 * i / (vs.length - 1) : 50; return rev ? 100 - p : p; };
+    };
+    var npHi = rankP("np", false), npLo = rankP("np", true), stLo = rankP("st", true);
+    var scored = D.units.filter(function (u) { return byU[u.n]; }).map(function (u) {
+      var P = {}, sw = 0, s = 0;
+      Object.keys(W).forEach(function (k) {
+        var v = k === "quiet" ? (u.p.life == null ? null : 100 - u.p.life) : k === "busy_np" ? npHi(u.np) : k === "calm_np" ? npLo(u.np) : k === "st" ? stLo(u.st)
+          : k === "work" ? (wu && u.c && wu.c ? Math.max(0, 100 - fitKm(u.c, wu.c) * 8) : null) : u.p[k];
+        if (v == null) return;
+        P[k] = v; s += v * W[k]; sw += W[k];
+      });
+      return { u: u, s: sw ? s / sw : 0, P: P, km: wu && u.c && wu.c ? fitKm(u.c, wu.c) : null };
+    }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+    var out = document.getElementById("fit-out");
+    if (!scored.length) {
+      out.innerHTML = '<div class="fdong"><h3>조건에 맞는 거래 기록이 없어요</h3><p class="fres-sub">최근 12달 동안 이 예산과 조건으로 거래된 아파트가 없어요. 예산을 조금 올리거나 면적·연식·단지 크기 조건을 풀어 보세요.</p></div>';
+      return out.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    // 3) 동네마다 단지 3곳: 조건에 가까운 순
+    var pk = pri.indexOf("parking") >= 0, wantElem = fam === "elem" || fam === "baby" || pri.indexOf("school") >= 0;
+    var aptScore = function (o) {
+      var a = o.a, s = 0;
+      s += Math.min(o.x[o.x.length - 1], 20);                      // 거래가 많을수록 값이 믿을 만함
+      if (wantElem && a[7]) s += Math.max(0, 30 - a[7] / 30);      // 초등학교 가까움
+      if (pk && a[9]) s += a[9] * 15;                               // 세대당 주차
+      if (pri.indexOf("newapt") >= 0 && a[3]) s += Math.max(0, 25 - (yNow - a[3]));
+      if (a[8]) s += Math.min(a[8] / 100, 10);                      // 큰 단지
+      if (a[10] != null) s += Math.max(0, 10 - a[10]);              // 버스 정류장 가까움
+      return s;
+    };
+    var BL = D.meta.bands, money = function (x) {
+      return mode === "wol" ? "보증금 " + won(x[1]) + " / 월 " + nf(x[2]) + "만" : won(x[1]);
+    };
+    var why = function (r) {
+      var ks = Object.keys(r.P).filter(function (k) { return FIT_L[k]; });
+      var good = ks.filter(function (k) { return r.P[k] >= 60; }).sort(function (a, b) { return W[b] * r.P[b] - W[a] * r.P[a]; }).slice(0, 3);
+      var bad = ks.filter(function (k) { return r.P[k] < 35 && W[k] >= 1; }).sort(function (a, b) { return r.P[a] * W[b] - r.P[b] * W[a]; }).slice(0, 2);
+      return { good: good.map(function (k) { return FIT_L[k][0]; }), bad: bad.map(function (k) { return FIT_L[k][1]; }) };
+    };
+    var top = scored[0].s || 1;
+    out.innerHTML = '<div><h2 class="fres-h">맞는 동네 ' + scored.length + "곳</h2><p class=\"fres-sub\">최근 12달(" + esc(D.meta.months[0]) + "~" + esc(D.meta.months[1]) + ") 실거래 기준이에요. 점수는 고른 조건에 맞춘 상대 점수예요.</p></div>" +
+      scored.map(function (r, i) {
+        var u = r.u, w = why(r), list = byU[u.n].slice().sort(function (a, b) { return aptScore(b) - aptScore(a); }).slice(0, 3);
+        var mins = r.km == null ? "" : '<p class="fwork">' + esc(work) + "까지 직선 약 " + (r.km < 1 ? "1km 안" : r.km.toFixed(1) + "km") + " · " + (move === "bus" ? "버스로 대략 " + Math.round(10 + r.km * 4) + "분" : "차로 대략 " + Math.round(5 + r.km * 2) + "분") + " (어림값)</p>";
+        return '<article class="fdong"><h3><span class="rk">' + (i + 1) + "</span>" + esc(u.n) + " <small>" + esc(u.g) + " · 살기 좋은 동네 지수 " + u.sc + "점</small></h3>" +
+          '<div class="fit-bar" aria-hidden="true"><i style="width:' + Math.round(100 * r.s / top) + '%"></i></div>' +
+          (w.good.length ? "<ul>" + w.good.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "") +
+          (w.bad.length ? '<ul class="bad">' + w.bad.map(function (t) { return "<li>아쉬운 점: " + esc(t) + "</li>"; }).join("") + "</ul>" : "") + mins +
+          '<div class="fapts">' + list.map(function (o) {
+            var a = o.a, x = o.x, bits = [];
+            bits.push(esc(BL[x[0]]) + " · 거래 " + x[x.length - 1] + "건");
+            if (a[3]) bits.push(a[3] + "년 지음");
+            if (a[8]) bits.push(nf(a[8]) + "세대");
+            if (a[6]) bits.push(esc(a[6]) + " " + (a[7] < 1000 ? a[7] + "m" : (a[7] / 1000).toFixed(1) + "km"));
+            if (a[9]) bits.push("세대당 주차 " + a[9] + "대");
+            if (a[10] != null) bits.push("버스 정류장 " + a[10] + "분");
+            return '<div class="fapt"><b>' + esc(a[1]) + '</b><span class="pr">' + money(x) + "</span><p>" + bits.join(" · ") + "</p></div>";
+          }).join("") + (byU[u.n].length > 3 ? '<p class="fres-sub">이 동네에서 조건에 맞게 거래된 단지는 모두 ' + byU[u.n].length + "곳이에요.</p>" : "") + "</div>" +
+          '<div class="flinks"><a class="btn" data-fitgo="report" href="#report/' + encodeURIComponent(u.n) + '">동네 리포트</a><a class="btn" data-fitgo="trade" href="#trade/' + encodeURIComponent(u.n) + '">실거래 자세히</a></div></article>';
+      }).join("");
+    out.querySelectorAll("[data-fitgo]").forEach(function (a) { a.addEventListener("click", function () { trackEv("fitgo_" + a.getAttribute("data-fitgo")); }); });
+    out.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   (function alertForm() {
     var open = document.getElementById("alert-open"), form = document.getElementById("alert-form");
     if (!open || !form) return;
@@ -5330,7 +5582,7 @@ button.nrow:hover .nk { color: var(--accent); }
 
   // ---------- 화면 전환: 주소(#home #map #supply #analysis #stall #p=번호)가 화면을 정한다. 뒤로 가기도 그대로 된다.
   var screen = "";
-  var TITLES = { home: "우리동네 터놓고", map: "개발지도", analysis: "자료실", ask: "AI 질문" };
+  var TITLES = { home: "우리동네 터놓고", map: "개발지도", analysis: "자료실", ask: "AI 질문", fit: "나한테 맞는 동네는?" };
   // 이 동네 어때?·어디가 변하는 동네?·자료실은 한 화면(scr-analysis)을 나눠 쓰고, 묶음마다 보이는 탭이 다르다
   var GRP = { report: "town", flow: "outlook", supply: "outlook", stall: "outlook", stats: "analysis", compare: "town", trade: "town", popu: "town", aging: "town", near: "town", life: "town", livable: "town", quality: "analysis" };
   var GRP_T = { outlook: "어디가 변하는 동네?", analysis: "자료실", town: "이 동네 어때?" };
@@ -5357,7 +5609,6 @@ button.nrow:hover .nk { color: var(--accent); }
     // 새 메뉴 이름으로 들어와도 같은 화면 (예전 주소 #outlook #analysis #town도 그대로 동작)
     if (target === "change") target = "outlook";
     if (target === "data") target = "analysis";
-    if (target === "fit") { target = "home"; setTimeout(function () { toast("나한테 맞는 동네 추천은 준비 중이에요"); }, 300); try { history.replaceState(null, "", location.pathname + location.search + "#home"); } catch (e) {} }
     if (GRP[target]) { sub = target; grp = GRP[target]; if (GRP_LAST[grp]) GRP_LAST[grp] = sub; target = "analysis"; }
     else if (GRP_LAST[target]) { grp = target; sub = GRP_LAST[grp]; target = "analysis"; }
     if (!TITLES[target]) target = "home";
@@ -5385,6 +5636,7 @@ button.nrow:hover .nk { color: var(--accent); }
     }
     if (screen === "analysis") drawAnalysis();
     if (screen === "ask") drawAsk();
+    if (screen === "fit") drawFit();
     drawPlacebar();
     syncHash();
   }

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [fit-v1]
-    paths: [fit_data.py, .github/workflows/fit-data.yml]
+    paths: [fit_data.py, fit_build.py, .github/workflows/fit-data.yml]
 
 permissions:
   contents: write
@@ -25,9 +25,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 응답 항목 확인
-        continue-on-error: true
-        run: python fit_data.py probe
       - name: 단지 상세 청주
         continue-on-error: true
         run: python fit_data.py
@@ -36,10 +33,15 @@ jobs:
         env:
           TURNOKO_CITY: 충주
         run: python fit_data.py
+      - name: 맞춤 추천 자료 만들기
+        continue-on-error: true
+        run: |
+          python fit_build.py
+          TURNOKO_CITY=충주 python fit_build.py
       - name: 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add kapt-detail.json chungju/kapt-detail.json 2>/dev/null || true
+          git add kapt-detail.json chungju/kapt-detail.json fit.json chungju/fit.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "맞춤 추천: 단지 상세 정보 갱신"
           git push

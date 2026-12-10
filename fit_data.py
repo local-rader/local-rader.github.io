@@ -30,10 +30,10 @@ def load(n, d):
 def get(path, q):
     k = os.environ.get("DATA_GO_KR_KEY", "").strip()
     last = None
-    for i in range(3):
+    for i in range(2):
         try:
             req = urllib.request.Request(BASE + path + "?" + urllib.parse.urlencode(dict(q, serviceKey=k)), headers={"User-Agent": "turnoko-fit"})
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 t = r.read().decode("utf-8", errors="replace")
             try:
                 return json.loads(t)
@@ -41,7 +41,7 @@ def get(path, q):
                 return {"_raw": t[:300]}
         except Exception as e:  # noqa: BLE001
             last = e
-            time.sleep((3, 8, 15)[i])
+            time.sleep((3, 8)[i])
     return {"_err": str(last)}
 
 
@@ -97,18 +97,21 @@ def main():
     old = (datetime.now(KST) - timedelta(days=30)).strftime("%Y-%m-%d")
     todo = [c for c in K["apts"] if c not in D["apts"] or (D["apts"][c][-1] or "") < old]
     print(f"{CITY} 단지 {len(K['apts'])}곳, 상세 정보 받을 곳 {len(todo)}")
-    used, ok = None, 0
-    for c in todo:
-        path, it = pick_detail(c) if not used else (used, item(get(used, {"kaptCode": c, "type": "json"})))
+    used, ok = DETAIL[0], 0
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(c):
+        return c, item(get(used, {"kaptCode": c, "type": "json"}))
+    with ThreadPoolExecutor(6) as ex:
+        res = list(ex.map(one, todo))
+    for c, it in res:
         if not it:
             continue
-        used = path
         D["apts"][c] = [num(it.get("kaptdPcnt")), num(it.get("kaptdPcntu")), it.get("kaptdWtimebus") or "", it.get("kaptdWtimesub") or "",
                         " ".join(x for x in [it.get("subwayLine") or "", it.get("subwayStation") or ""] if x),
                         it.get("convenientFacility") or "", it.get("educationFacility") or "", it.get("welfareFacility") or "",
                         num(it.get("kaptdEcnt")), num(it.get("kaptdCccnt")), today]
         ok += 1
-        time.sleep(0.1)
     for c in list(D["apts"]):
         if c not in K["apts"]:
             D["apts"].pop(c)
