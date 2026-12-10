@@ -1,0 +1,45 @@
+# 맞춤 추천 자료: 단지 상세 정보(주차·버스·편의시설). 수동 실행, fit-v1 브랜치에 올리면 시험으로 한 번 돈다.
+name: 맞춤 추천 자료
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fit-v1]
+    paths: [fit_data.py, .github/workflows/fit-data.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fit-data
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 응답 항목 확인
+        continue-on-error: true
+        run: python fit_data.py probe
+      - name: 단지 상세 청주
+        continue-on-error: true
+        run: python fit_data.py
+      - name: 단지 상세 충주
+        continue-on-error: true
+        env:
+          TURNOKO_CITY: 충주
+        run: python fit_data.py
+      - name: 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add kapt-detail.json chungju/kapt-detail.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "맞춤 추천: 단지 상세 정보 갱신"
+          git push
