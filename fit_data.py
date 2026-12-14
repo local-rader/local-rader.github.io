@@ -16,7 +16,7 @@ CITY_DIR = {"청주": "", "충주": "chungju"}[CITY]
 P = lambda n: os.path.join(HERE, CITY_DIR, n)
 BASE = "https://apis.data.go.kr/1613000/"
 KST = timezone(timedelta(hours=9))
-DETAIL = ["AptBasisInfoServiceV5/getAphusDtlInfoV5", "AptBasisInfoServiceV4/getAphusDtlInfoV4", "AptBasisInfoServiceV3/getAphusDtlInfoV3"]
+DETAIL = ["AptBasisInfoServiceV6/getAphusDtlInfoV6", "AptBasisInfoServiceV5/getAphusDtlInfoV5", "AptBasisInfoServiceV4/getAphusDtlInfoV4", "AptBasisInfoServiceV3/getAphusDtlInfoV3"]
 FIELDS = ["parkGround", "parkUnder", "busMin", "subwayMin", "subway", "convenient", "education", "welfare", "elevators", "cctv", "fetched"]
 
 

@@ -19,6 +19,7 @@ CITY = os.environ.get("TURNOKO_CITY", "청주").strip() or "청주"
 CITY_DIR = {"청주": "", "충주": "chungju"}[CITY]
 GU = {"청주": {"43111": "상당구", "43112": "서원구", "43113": "흥덕구", "43114": "청원구"}, "충주": {"43130": "충주시"}}[CITY]
 P = lambda n: os.path.join(HERE, CITY_DIR, n)
+BASIC = ["AptBasisInfoServiceV6/getAphusBassInfoV6", "AptBasisInfoServiceV5/getAphusBassInfoV5"]
 
 
 def load(n, d):
@@ -83,10 +84,17 @@ def kapt():
     new = [c for c in codes if c not in K["apts"]]
     print(f"K-apt 단지 {len(codes)}곳, 기본 정보 새로 받을 곳 {len(new)}")
     for i, c in enumerate(new):
-        try:
-            its, _ = items_of(api_get(base + "AptBasisInfoServiceV5/getAphusBassInfoV5", {"kaptCode": c, "type": "json"}))
-        except Exception as e:  # noqa: BLE001
-            print("  기본 정보 실패", c, e)
+        its, err = [], None
+        for path in BASIC:   # 새 버전(V6)을 먼저 부르고, 안 되면 예전 버전으로
+            try:
+                its, _ = items_of(api_get(base + path, {"kaptCode": c, "type": "json"}))
+            except Exception as e:  # noqa: BLE001
+                err = e
+                continue
+            if its:
+                break
+        if not its and err:
+            print("  기본 정보 실패", c, err)
             continue
         it = its[0] if its else {}
         K["apts"][c] = [it.get("kaptName") or codes[c][0], str(it.get("bjdCode") or codes[c][1]), it.get("kaptAddr") or "",
