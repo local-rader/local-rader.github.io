@@ -27,6 +27,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: V6 응답 확인 (로그만 본다)
+        continue-on-error: true
+        run: python fit_data.py probe
       - name: 단지 상세 청주
         continue-on-error: true
         run: python fit_data.py

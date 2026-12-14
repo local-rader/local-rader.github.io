@@ -97,16 +97,18 @@ def main():
     old = (datetime.now(KST) - timedelta(days=30)).strftime("%Y-%m-%d")
     todo = [c for c in K["apts"] if c not in D["apts"] or (D["apts"][c][-1] or "") < old]
     print(f"{CITY} 단지 {len(K['apts'])}곳, 상세 정보 받을 곳 {len(todo)}")
-    used, ok = DETAIL[0], 0
+    used, ok = D.get("meta", {}).get("service") or DETAIL[-1], 0
     from concurrent.futures import ThreadPoolExecutor
 
     def one(c):
-        return c, item(get(used, {"kaptCode": c, "type": "json"}))
+        path, it = pick_detail(c)   # V6 → V5 → V4 → V3 순서로, 되는 것을 쓴다
+        return c, path, it
     with ThreadPoolExecutor(3) as ex:
         res = list(ex.map(one, todo))
-    for c, it in res:
+    for c, path, it in res:
         if not it:
             continue
+        used = path
         D["apts"][c] = [num(it.get("kaptdPcnt")), num(it.get("kaptdPcntu")), it.get("kaptdWtimebus") or "", it.get("kaptdWtimesub") or "",
                         " ".join(x for x in [it.get("subwayLine") or "", it.get("subwayStation") or ""] if x),
                         it.get("convenientFacility") or "", it.get("educationFacility") or "", it.get("welfareFacility") or "",
