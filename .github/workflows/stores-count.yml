@@ -24,6 +24,21 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python stores_count.py
+      - name: 상가 스냅샷 보관 (자료 전용 브랜치 data-stores, 사이트에 안 올라감)
+        run: |
+          git config --global user.name "dongne-radar-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          M=$(TZ=Asia/Seoul date +%Y-%m)
+          if git ls-remote --exit-code --heads origin data-stores >/dev/null; then
+            git fetch -q origin data-stores && git worktree add -q /tmp/ds origin/data-stores && git -C /tmp/ds checkout -q -B data-stores
+          else
+            git worktree add -q --detach /tmp/ds && git -C /tmp/ds checkout -q --orphan data-stores && git -C /tmp/ds rm -rfq .
+          fi
+          mkdir -p /tmp/ds/stores && cp stores-snap.json.gz "/tmp/ds/stores/$M.json.gz"
+          printf '상가 월별 스냅샷 (터놓고). 사이트에 쓰이지 않음. 형식: stores_count.py, 판별: stores_diff.py\n' > /tmp/ds/README.md
+          git -C /tmp/ds add -A
+          git -C /tmp/ds diff --cached --quiet || git -C /tmp/ds commit -qm "상가 스냅샷 $M"
+          git -C /tmp/ds push -q origin data-stores
       - name: 저장
         run: |
           git config user.name "dongne-radar-bot"
