@@ -143,7 +143,19 @@ def main():
         v = parcels.get(c.get("pnu") or "")
         if v:
             axy.setdefault(apt_match.xy(v), []).append({"name": c["name"], "hh": c.get("hh"), "y": c.get("y"), "park": c.get("park"),
-                                                         "elev": c.get("elev"), "varea": c.get("varea")})
+                                                         "elev": c.get("elev"), "varea": c.get("varea"), "pnu": c.get("pnu")})
+    # 총괄표제부 주차(필지 전체 합계): 그 필지에 대장 단지가 하나뿐일 때만 쓴다
+    RC = load(P("recap-park.json"), {"pnu": {}})["pnu"]
+    ag_per_pnu = {}
+    for c in AG:
+        if c.get("pnu"):
+            ag_per_pnu[c["pnu"]] = ag_per_pnu.get(c["pnu"], 0) + 1
+    k_per_pnu = {}
+    for code, (nm, bjd, addr, hh, ud) in K.items():
+        pp = apt_match.kapt_pnu(bjd, addr)
+        if pp:
+            k_per_pnu[pp] = k_per_pnu.get(pp, 0) + 1
+    KPNU = {code: apt_match.kapt_pnu(bjd, addr) for code, (nm, bjd, addr, hh, ud) in K.items()}
     groups = {}
     for (gu, place, name) in cx:
         loc = A["apts"].get(f"{gu}|{place}|{name}")
@@ -236,6 +248,11 @@ def main():
             park, park_src, park_hh = aa["park"], "건축물대장", aa["hh"]
         else:
             park, park_src, park_hh = None, None, None
+            for pp, ok in ((aa.get("pnu"), ag_per_pnu.get(aa.get("pnu"), 0) == 1), (KPNU.get(kk.get("code") or ""), k_per_pnu.get(KPNU.get(kk.get("code") or ""), 0) == 1)):
+                rc = RC.get(pp or "") or {}
+                if ok and rc.get("park") and (hh or rc.get("hh")):
+                    park, park_src, park_hh = rc["park"], "건축물대장 총괄표제부", hh or rc["hh"]
+                    break
         ppp = round(park / park_hh, 2) if park and park_hh else None
         elev = kk.get("elev") if kk.get("elev") is not None else (aa.get("elev") or None)   # 대장의 0대도 자료 없음
         kb = KB.get(kk.get("code") or "") or {}

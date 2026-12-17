@@ -933,6 +933,7 @@ button.nrow:hover .nk { color: var(--accent); }
 .apt-t { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 10px; } .apt-t th { text-align: left; color: var(--ink-3); font-weight: 500; width: 38%; padding: 6px 6px 6px 0; vertical-align: top; } .apt-t td { padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .apt-t small, .cmp-t small { color: var(--ink-3); display: block; font-size: 12px; } .apt-h { margin: 14px 0 4px; font-size: 15px; color: var(--navy); } .na { color: var(--ink-3); } .na-note { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 8px; }
 .apt-sc { margin: 4px 0 10px; font-size: 14px; } .apt-sc b { font-size: 22px; color: var(--navy); margin-right: 6px; } .apt-sc small { color: var(--ink-3); }
+body.has-cmp .totop { bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom, 0px) + 86px); }
 .cmpbar { position: sticky; bottom: calc(var(--nav-h, 0px) + 8px); display: flex; gap: 10px; align-items: center; justify-content: space-between; background: var(--surface); border: 1.5px solid var(--accent); border-radius: var(--r-card); padding: 10px 12px; margin-top: 12px; font-size: 14px; }
 .cmp-wrap { overflow-x: auto; } .cmp-t th, .cmp-t td { min-width: 96px; font-size: 13.5px; }
 .rc-top li small { font-size: 12px; color: var(--ink-3); font-weight: 400; margin-left: 4px; }
@@ -994,6 +995,8 @@ button.nrow:hover .nk { color: var(--accent); }
 .grp-ex { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .grp-ex:empty { display: none; }
 .olk-b[hidden] { display: none; }
+button.olk-b:disabled { cursor: default; opacity: .85; }
+.dc-row span { font-size: 13.5px; }
 .olk-x { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
 .olk-b { text-align: left; border: 1px solid var(--line, #dfe5ee); background: var(--card, #fff); border-radius: 12px; padding: 10px 12px; font: inherit; color: inherit; }
 button.olk-b { cursor: pointer; }
@@ -1300,8 +1303,9 @@ button.olk-b { cursor: pointer; }
       <p class="grp-ex" id="grp-ex"></p>
       <div class="olk-x" id="olk-x" hidden>
         <button type="button" class="olk-b" id="olk-grow"><b>사람이 늘어나는 동네</b><span>3년 인구 증감으로 본 순위 ›</span></button>
-        <div class="olk-b olk-wait"><b>큰 개발사업(도시개발·택지)</b><span>공공데이터 신청 후 위치·기간·세대 수를 붙일 예정이에요</span></div>
-        <div class="olk-b olk-wait"><b>상권 변화</b><span>2026년 12월 가게 목록을 기준점으로 저장했어요. 다달이 쌓이면 새로 연 곳·닫은 곳을 보여 드려요</span></div>
+        <button type="button" class="olk-b" id="olk-mig"><b>이사 오는 동네</b><span id="olk-mig-t">최근 12달 전입·전출 자료를 불러오는 중…</span></button>
+        <button type="button" class="olk-b" id="olk-dev"><b>큰 개발사업(도시개발)</b><span id="olk-dev-t">자료를 불러오는 중…</span></button>
+        <button type="button" class="olk-b" id="olk-food"><b>음식점 개업·폐업</b><span id="olk-food-t">자료를 불러오는 중…</span></button>
         <button type="button" class="olk-b" id="olk-alert"><b>새 건물 메일 알림</b><span>우리 집 근처에 새 건물 허가가 나면 메일로 알려 드려요 ›</span></button>
       </div>
 
@@ -1693,7 +1697,7 @@ button.olk-b { cursor: pointer; }
         <button type="button" class="fskip" id="fit-skip" hidden>4단계는 건너뛰고 바로 결과 보기</button>
       </form>
       <div id="fit-out" aria-live="polite"></div>
-      <p class="fnote">넣은 예산·가족 정보는 이 기기 안에서만 계산하고 서버로 보내지 않아요. 자주 가는 곳은 카카오 주소 검색으로 찾고, 통근 시간을 잴 때만 약 100m 단위로 줄인 위치를 카카오 길찾기에 보내요(저장 안 함). 실거래가는 최근 12달 국토교통부 신고 기록의 중앙값이에요. 배정 초등학교는 교육청 통학구역 자료 기준이고, 입학 전 학교·교육지원청에 꼭 확인하세요. 지금 나와 있는 매물 가격이 아니고, 가격을 예측하거나 투자를 권하지 않아요. 통근 시간은 동네 중심에서 넣으신 곳까지 카카오 길찾기로 잰 값이고, 안 될 때는 직선거리로 어림해요. 아파트가 아닌 오피스텔·빌라·원룸은 동네별 중앙값만 보여 드려요. 매물 소개·중개는 하지 않아요.</p>
+      <p class="fnote">넣은 예산·소득·보유자금·대출·가족 정보는 이 기기 안에서만 계산하고 서버로 보내거나 저장하지 않아요(AI 질문·이용 통계에도 넘기지 않아요). 자주 가는 곳은 카카오 주소 검색으로 찾고, 통근 시간을 잴 때만 약 100m 단위로 줄인 위치를 카카오 길찾기에 보내요(저장 안 함). 실거래가는 최근 12달 국토교통부 신고 기록의 중앙값이에요. 배정 초등학교는 교육청 통학구역 자료 기준이고, 입학 전 학교·교육지원청에 꼭 확인하세요. 지금 나와 있는 매물 가격이 아니고, 가격을 예측하거나 투자를 권하지 않아요. 통근 시간은 동네 중심에서 넣으신 곳까지 카카오 길찾기로 잰 값이고, 안 될 때는 직선거리로 어림해요. 아파트가 아닌 오피스텔·빌라·원룸은 동네별 중앙값만 보여 드려요. 매물 소개·중개는 하지 않아요.</p>
     </div>
   </section>
   <!-- AI 질문: 질문 버튼(자료로 바로 답)과 직접 쓰는 질문(Claude) -->
@@ -2934,6 +2938,7 @@ button.olk-b { cursor: pointer; }
     var out = document.getElementById("fit-out"); if (!out || !FIT_APT) return;
     var bar = document.getElementById("fit-cmpbar");
     if (!bar) { bar = document.createElement("div"); bar.id = "fit-cmpbar"; bar.className = "cmpbar"; out.appendChild(bar); }
+    document.body.classList.toggle("has-cmp", FIT.cmp.length > 0);
     if (!FIT.cmp.length) { bar.hidden = true; return; }
     bar.hidden = false;
     bar.innerHTML = "<span>비교함 " + FIT.cmp.length + "곳: " + FIT.cmp.map(function (i) { return esc(FIT.data.apts[i][1]); }).join(", ") + '</span><button type="button" class="btn primary" id="cmp-go"' + (FIT.cmp.length < 2 ? " disabled" : "") + ">비교하기</button>";
@@ -5812,6 +5817,89 @@ button.olk-b { cursor: pointer; }
   }
   var DIDX = null, DIDX_LOADING = false;
   var DSUM = null;
+  // 새 공공데이터 요약(인구이동·일반음식점·도시개발사업). 없거나 실패하면 '자료 준비 중'
+  var ND = { d: null, loading: false, cbs: [] };
+  function loadND(cb) {
+    if (ND.d) return cb(ND.d);
+    ND.cbs.push(cb);
+    if (ND.loading) return;
+    ND.loading = true;
+    fetch("newdata-summary.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { ND.d = d; }).catch(function () { ND.d = { failed: true }; })
+      .then(function () { var c = ND.cbs; ND.cbs = []; c.forEach(function (f) { f(ND.d); }); });
+  }
+  var ndNorm = function (x) { return String(x || "").replace(/\(.*?\)/g, "").replace(/[·\s]/g, ""); };
+  // 법정동 이름 → 같은 이름을 품은 행정동(경계가 다를 수 있음). 나누어 배분하지 않고 그 행정동 자료를 그대로 보여 준다
+  function ndHj(units, city, place) {
+    var base = ndNorm(place).replace(/\d+(?=동$)/, ""), keys = Object.keys(units || {}).filter(function (k) { return units[k].city === city; });
+    var exact = keys.filter(function (k) { return ndNorm(k) === ndNorm(place); });
+    if (exact.length) return exact;
+    return keys.filter(function (k) {
+      return k.split("·").map(function (p, i, A) { p = ndNorm(p); return /[동읍면가리]$/.test(p) ? p : p + "동"; }).some(function (p) { return p.replace(/\d+(?=동$)/, "") === base; });
+    });
+  }
+  function ndMigLine(d, city, place) {
+    var M = d && d.migration; if (!M || !M.units) return "";
+    var ks = ndHj(M.units, city, place); if (!ks.length) return "";
+    var i = 0, o = 0; ks.forEach(function (k) { i += M.units[k].in; o += M.units[k].out; });
+    var w = M.window || [], f = function (x) { return x ? x.slice(0, 4) + "." + x.slice(4) : ""; };
+    return '<p class="dc-row"><b>이사</b><span>최근 12달(' + f(w[0]) + "~" + f(w[1]) + ") 들어옴 " + nf(i) + "명 · 나감 " + nf(o) + "명 · 순이동 " + (i - o >= 0 ? "+" : "") + nf(i - o) + "명</span></p>" +
+      '<p class="dc-note">행정동 ' + esc(ks.join("·")) + " 기준 전입신고 자료예요(같은 구 안에서 옮긴 것 포함). 법정동과 경계가 다를 수 있어 나누어 계산하지 않았어요.</p>";
+  }
+  function ndFoodLine(d, unitName) {
+    var R = d && d.restaurants, r = R && R.units && R.units[unitName]; if (!r) return "";
+    return '<p class="dc-row"><b>음식점</b><span>일반음식점 영업 중 ' + nf(r.open_now) + "곳 · 최근 12달 새로 연 곳 " + nf(r.opened12) + " · 닫은 곳 " + nf(r.closed12) + "</span></p>" +
+      '<p class="dc-note">일반음식점 인허가 자료만 센 것이라 카페 일부·다른 가게는 빠져 있어요. 전체 상권의 개업·폐업이 아니에요.</p>';
+  }
+  function drawOlkND() {
+    loadND(function (d) {
+      var city = CITY.name.replace(/시$/, ""), M = d.migration, R = d.restaurants, U = d.urban_dev;
+      var mt = document.getElementById("olk-mig-t"), dt = document.getElementById("olk-dev-t"), ft = document.getElementById("olk-food-t");
+      if (!mt) return;
+      var mu = M && M.units ? Object.keys(M.units).filter(function (k) { return M.units[k].city === city; }) : [];
+      if (mu.length) {
+        var top = mu.slice().sort(function (a, b) { return M.units[b].net - M.units[a].net; }).slice(0, 3);
+        mt.textContent = "최근 12달 순이동이 많은 행정동: " + top.map(function (k) { return k + " " + (M.units[k].net >= 0 ? "+" : "") + nf(M.units[k].net) + "명"; }).join(", ") + " ›";
+      } else mt.textContent = "자료 준비 중이에요.";
+      var du = U && U.rows ? U.rows.filter(function (r) { return r.city === city; }) : [];
+      dt.textContent = du.length ? city + " 도시개발사업 " + du.length + "곳 (사업 기간·수용 세대) ›" : (U && U.status && U.status !== "자료 없음" ? "청주·충주 자료가 아직 공공데이터로 등록되지 않았어요." : "자료 준비 중이에요.");
+      document.getElementById("olk-dev").disabled = !du.length;
+      var cm = R && R.city_monthly && R.city_monthly[city];
+      if (cm) {
+        var ms = Object.keys(cm).sort().slice(-12), op = 0, cl = 0; ms.forEach(function (m) { op += cm[m][0]; cl += cm[m][1]; });
+        ft.textContent = "최근 12달 일반음식점 새로 연 곳 " + nf(op) + " · 닫은 곳 " + nf(cl) + " (음식점만, 전체 상권 아님) ›";
+      } else ft.textContent = "자료 준비 중이에요.";
+      document.getElementById("olk-food").disabled = !cm;
+      document.getElementById("olk-mig").disabled = !mu.length;
+    });
+  }
+  function openND(kind) {
+    var d = ND.d || {}, city = CITY.name.replace(/시$/, ""), h = "";
+    var f = function (x) { return x ? String(x).slice(0, 4) + "." + String(x).slice(4, 6) : ""; };
+    if (kind === "mig") {
+      var M = d.migration, ks = Object.keys(M.units).filter(function (k) { return M.units[k].city === city; }).sort(function (a, b) { return M.units[b].net - M.units[a].net; });
+      h = '<p class="result">' + f(M.window[0]) + "~" + f(M.window[1]) + " 주민등록 전입·전출(행정동). 같은 구 안에서 옮긴 것도 포함해요. " + esc(M.status === "ok" ? "" : M.status) + "</p>" +
+        '<table class="rk-table"><thead><tr><th>행정동</th><th>들어옴</th><th>나감</th><th>순이동</th></tr></thead><tbody>' +
+        ks.map(function (k) { var u = M.units[k]; return "<tr><td>" + esc(k) + "</td><td>" + nf(u.in) + "</td><td>" + nf(u.out) + "</td><td><b>" + (u.net >= 0 ? "+" : "") + nf(u.net) + "</b></td></tr>"; }).join("") + "</tbody></table>" +
+        '<p class="dc-note">출처: 행정안전부 지역별 인구이동 현황. 행정동 자료라 법정동으로 나누지 않았어요.</p>';
+      openSheet("nd", "이사 오는 동네 · " + city, h);
+    } else if (kind === "dev") {
+      var L = (d.urban_dev.rows || []).filter(function (r) { return r.city === city; });
+      h = '<p class="result">지자체가 공공데이터로 등록한 도시개발사업이에요. 착공·준공 같은 실제 진행 단계는 이 자료로 알 수 없어요.</p>' + L.map(function (r) {
+        return '<article class="card"><h3>' + esc(r.name) + '</h3><p class="dc-note">' + esc(r.addr) + "</p><dl class=\"fapt-dl\"><dt>사업 기간</dt><dd>" + (r.start ? f(r.start) + " ~ " + f(r.end) : "자료 없음") +
+          "</dd><dt>수용 세대</dt><dd>" + (r.hh ? nf(+r.hh) + "세대" : "자료 없음") + "</dd><dt>사업 면적</dt><dd>" + (r.area ? nf(Math.round(+r.area)) + "㎡" : "자료 없음") +
+          "</dd><dt>방식</dt><dd>" + (esc(r.way) || "자료 없음") + "</dd><dt>1㎞ 안 아파트</dt><dd>" + r.apts1km + "단지</dd></dl></article>";
+      }).join("") + '<p class="dc-note">출처: 전국도시개발사업정보표준데이터(' + esc(d.urban_dev.updated || "") + ")</p>";
+      openSheet("nd", "큰 개발사업 · " + city, h);
+    } else {
+      var cm = d.restaurants.city_monthly[city], ms = Object.keys(cm).sort().slice(-24);
+      h = '<p class="result">일반음식점 인허가일·폐업일로 센 달별 개업·폐업이에요. 휴게음식점(카페 일부)과 다른 가게는 빠져 있어서 전체 상권 변화로 보면 안 돼요.</p>' +
+        '<table class="rk-table"><thead><tr><th>달</th><th>새로 연 곳</th><th>닫은 곳</th></tr></thead><tbody>' +
+        ms.slice().reverse().map(function (m) { return "<tr><td>" + f(m) + "</td><td>" + nf(cm[m][0]) + "</td><td>" + nf(cm[m][1]) + "</td></tr>"; }).join("") + "</tbody></table>" +
+        '<p class="dc-note">출처: 행정안전부 식품_일반음식점(' + esc(d.restaurants.updated || "") + " 기준). 최근 달은 신고가 늦게 들어와 늘어날 수 있어요.</p>";
+      openSheet("nd", "음식점 개업·폐업 · " + city, h);
+    }
+  }
   function loadDongIdx(cb) {
     if (DIDX) return cb();
     if (DIDX_LOADING) return;
@@ -5832,6 +5920,7 @@ button.olk-b { cursor: pointer; }
       (u.강점분야.length ? '<p class="dc-row"><b>강점</b>' + chips(u.강점분야, "up") + "</p>" : "") +
       (u.약점분야.length ? '<p class="dc-row"><b>약점</b>' + chips(u.약점분야, "down") + "</p>" : "") +
       (!u.강점분야.length && !u.약점분야.length ? '<p class="result">분야 점수가 84곳 중 가운데쯤이라 두드러진 강점·약점이 없어요.</p>' : "") +
+      (ND.d ? ndMigLine(ND.d, u.도시, u.동네) + ndFoodLine(ND.d, u.동네) : "") +
       '<p class="dc-note">' + esc(u.기준) + ". 상가는 사는 곳(집) 기준 직선 1㎞, 동네 경계 밖 가게도 포함한 주민 가중 평균이에요.</p></article>";
   }
   function drawReport() {
@@ -5850,6 +5939,7 @@ button.olk-b { cursor: pointer; }
     loadDongIdx(function () { setTimeout(function () {
       var el = document.getElementById("rp-page"); if (!el || !DIDX) return;
       var sl = DIDX[CITY.name + "|" + p] || DIDX[CITY.name + "|" + p.split(" ")[0]];
+      if (!ND.d) loadND(function () { var e2 = document.getElementById("rp-page"); if (e2 && sl && e2.querySelector(".dcard")) { var tmp = document.createElement("div"); tmp.innerHTML = dongCardHtml(sl); e2.querySelector(".dcard").replaceWith(tmp.firstChild); } });
       el.innerHTML = sl ? dongCardHtml(sl) + '<a href="/동네/' + encodeURIComponent(sl) + '/">' + esc(p) + " 한 장 요약 보기 — 상권(집에서 1㎞)·아파트·인구 변화 ›</a>" : "";
     }, 0); });
     if (FIT_APT) fitLoad(function () { setTimeout(function () { drawTownApts(p); }, 0); });
@@ -6247,9 +6337,13 @@ button.olk-b { cursor: pointer; }
     var ox = document.getElementById("olk-x");
     if (ox) {
       ox.hidden = !(screen === "analysis" && grp === "outlook");
+      if (!ox.hidden) drawOlkND();
       if (!ox.hidden && !ox._on) {
         ox._on = 1;
         if (!CFG.alertOn) document.getElementById("olk-alert").hidden = true;   // 메일 알림을 켠 때만
+        document.getElementById("olk-mig").onclick = function () { trackEv("olkmig"); openND("mig"); };
+        document.getElementById("olk-dev").onclick = function () { trackEv("olkdev"); openND("dev"); };
+        document.getElementById("olk-food").onclick = function () { trackEv("olkfood"); openND("food"); };
         document.getElementById("olk-grow").onclick = function () { trackEv("olkgrow"); loadGrowth(function () { openGrow(); }); };
         document.getElementById("olk-alert").onclick = function () {
           trackEv("olkalert"); location.hash = "#home";
