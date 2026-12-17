@@ -3,5 +3,5 @@ python restaurants.py
 TURNOKO_CITY=청주 RECAP_BUDGET=1500 python recap_park.py
 TURNOKO_CITY=충주 RECAP_BUDGET=600 python recap_park.py
 python roadpop.py
-MIG_MONTHS=12 MIG_BUDGET=3500 python migration.py
+MIG_MONTHS=3 MIG_BUDGET=1800 python migration.py
 python newdata_summary.py
