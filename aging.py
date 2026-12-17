@@ -7,6 +7,8 @@
 
 인증키: 환경변수 DATA_GO_KR_KEY (공공데이터포털 '국토교통부_건축HUB_건축물대장정보 서비스' 활용신청 필요)
 건물 하나하나의 기록은 저장하지 않고, 동네별 연도 집계와 20세대 이상 공동주택 단지 목록만 남긴다.
+(2026-12 추가) 동네별 주거 유형별 [건물 수, 세대·가구 수, 용적률 산정 연면적, 전체 연면적],
+              단지별 주차 대수(옥내·옥외 자주식·기계식 합)·승강기 수·연면적도 남긴다. 기존 항목은 그대로.
 """
 import json
 import os
@@ -35,7 +37,7 @@ BASES = [
 KST = timezone(timedelta(hours=9))
 PAUSE = 0.2
 BUDGET = int(os.environ.get("AGING_BUDGET", 60 * 60))
-REFRESH_DAYS = 30
+REFRESH_DAYS = int(os.environ.get("AGING_REFRESH_DAYS", 30))   # 0이면 전부 다시 받기 (새 항목을 채울 때)
 MIN_HHLD = 20
 
 
@@ -124,6 +126,24 @@ def year(v):
     return None
 
 
+def num(v):
+    try:
+        return float(v or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+# 주거 유형 (세대·가구 기준이 다름: 공동주택은 세대수, 다가구는 가구수, 단독은 1)
+def htype(purp, sub):
+    p, s2 = (purp or "").strip(), (sub or "").strip()
+    for t in ("아파트", "연립주택", "다세대주택", "다가구주택", "다중주택"):
+        if t in p or t in s2:
+            return t
+    if "단독주택" in p or "공관" in p:
+        return "단독주택"
+    return None
+
+
 def base_name(n):
     n = (n or "").strip()
     n = re.sub(r"\s*(제?\s*\d+\s*동|[A-Z가-힣]?\d*동)$", "", n).strip()  # '○○아파트 101동' → '○○아파트'
@@ -134,12 +154,34 @@ def summarize(items, sg, bj):
     """한 동네의 표제부 기록 → 연도 집계와 공동주택 단지 목록"""
     yrs = {"house": Counter(), "apt": Counter(), "etc": Counter()}
     unknown = 0
-    sites = defaultdict(lambda: {"names": Counter(), "years": [], "hhld": 0, "dongs": 0, "addr": ""})
+    sites = defaultdict(lambda: {"names": Counter(), "years": [], "hhld": 0, "dongs": 0, "addr": "",
+                                 "park": 0, "elev": 0, "varea": 0.0, "tarea": 0.0, "park_n": 0})
+    hs = defaultdict(lambda: [0, 0, 0.0, 0.0, 0])   # 유형 → [건물, 세대·가구, 용적률 연면적, 전체 연면적, 면적 제외 건물]
     for it in items:
         if str(it.get("mainAtchGbCd", "0")).strip() not in ("0", ""):
             continue  # 부속건축물(창고·화장실 등)은 뺀다
         k = kind(it.get("mainPurpsCdNm"))
         y = year(it.get("useAprDay"))
+        t = htype(it.get("mainPurpsCdNm"), it.get("etcPurps"))
+        if t:
+            va, ta = num(it.get("vlRatEstmTotArea")), num(it.get("totArea"))
+            if t in ("아파트", "연립주택", "다세대주택"):
+                units = num(it.get("hhldCnt"))
+            elif t == "다가구주택":
+                units = num(it.get("fmlyCnt")) or num(it.get("hhldCnt"))
+            elif t == "단독주택":
+                units = 1
+            else:
+                units = 0   # 다중주택: 세대·가구 단위가 아님 → 면적 계산에서 뺌
+            h = hs[t]
+            h[0] += 1
+            area = va if va > 0 else ta
+            if units > 0 and area > 0 and 10 <= area / units <= 400:
+                h[1] += units
+                h[2] += va if va > 0 else ta
+                h[3] += ta
+            else:
+                h[4] += 1   # 세대·면적이 비었거나 세대당 10㎡ 미만·400㎡ 초과(오류·혼합 용도 의심)
         if y is None:
             unknown += 1
         else:
@@ -158,6 +200,13 @@ def summarize(items, sg, bj):
                 pass
             s["dongs"] += 1
             s["addr"] = s["addr"] or (it.get("platPlc") or "").strip()
+            pk = sum(num(it.get(f)) for f in ("indrAutoUtcnt", "oudrAutoUtcnt", "indrMechUtcnt", "oudrMechUtcnt"))
+            if any(f in it for f in ("indrAutoUtcnt", "oudrAutoUtcnt")):
+                s["park"] += pk
+                s["park_n"] += 1
+            s["elev"] += num(it.get("rideUseElvtCnt"))
+            s["varea"] += num(it.get("vlRatEstmTotArea"))
+            s["tarea"] += num(it.get("totArea"))
     complexes = []
     for (mt, bun, ji), s in sites.items():
         if s["hhld"] < MIN_HHLD or not s["years"]:
@@ -166,10 +215,13 @@ def summarize(items, sg, bj):
             "name": s["names"].most_common(1)[0][0] if s["names"] else "",
             "addr": s["addr"], "y": min(s["years"]), "y2": max(s["years"]),
             "hh": s["hhld"], "dongs": s["dongs"],
+            "park": int(s["park"]) if s["park_n"] else None, "elev": int(s["elev"]),
+            "varea": round(s["varea"]), "tarea": round(s["tarea"]),
             "pnu": sg + bj + mt + bun.zfill(4)[-4:] + ji.zfill(4)[-4:] if bun.isdigit() else "",
         })
     return {"y": {k: {str(a): b for a, b in sorted(v.items())} for k, v in yrs.items()},
-            "unknown": unknown, "complexes": complexes}
+            "unknown": unknown, "complexes": complexes,
+            "hs": {t: [v[0], int(v[1]), round(v[2]), round(v[3]), v[4]] for t, v in hs.items()}}
 
 
 def fetch_area(base, k, sg, bj, deadline):
@@ -257,8 +309,11 @@ def build(store=None):
     cen = centroids()
     places, complexes = [], []
     for code, s in sorted(store["areas"].items()):
-        places.append({"code": code, "gu": s.get("gu", ""), "place": s.get("place", ""),
-                       "y": s["y"], "unknown": s.get("unknown", 0), "at": cen.get(code)})
+        p = {"code": code, "gu": s.get("gu", ""), "place": s.get("place", ""),
+             "y": s["y"], "unknown": s.get("unknown", 0), "at": cen.get(code)}
+        if "hs" in s:
+            p["hs"] = s["hs"]
+        places.append(p)
         for c in s.get("complexes", []):
             c = dict(c, gu=s.get("gu", ""), place=s.get("place", ""))
             complexes.append(c)
@@ -269,6 +324,11 @@ def build(store=None):
         m = merged.get(k)
         if m:
             m["hh"] += c["hh"]; m["dongs"] += c["dongs"]; m["y2"] = max(m["y2"], c["y2"]); m["lots"] += 1
+            for f in ("elev", "varea", "tarea"):
+                if f in c:
+                    m[f] = (m.get(f) or 0) + (c[f] or 0)
+            if "park" in c:
+                m["park"] = None if (m.get("park") is None or c["park"] is None) else m["park"] + c["park"]
         else:
             merged[k] = dict(c, lots=1)
     complexes = sorted(merged.values(), key=lambda c: (c["y"], -c["hh"]))
@@ -279,6 +339,8 @@ def build(store=None):
             "checked": store.get("checked", ""), "oldest": got[0] if got else "", "newest": got[-1] if got else "",
             "areas": len(places), "total_areas": len(areas()),
             "note": "주건축물만 셈(부속건축물 제외). 연도는 사용승인일 기준. 공동주택 단지는 같은 지번의 공동주택 표제부를 묶은 것으로 20세대 이상만.",
+            "hs_fields": ["건물 수", "세대·가구 수(공동주택 세대, 다가구 가구, 단독 1)", "용적률 산정 연면적㎡(없으면 전체 연면적)", "전체 연면적㎡", "면적 계산에서 뺀 건물"],
+            "complex_fields_new": {"park": "주차 대수(옥내·옥외 자주식+기계식, 표제부 합)", "elev": "승객용 승강기 수", "varea": "용적률 산정 연면적㎡", "tarea": "전체 연면적㎡"},
         },
         "places": places, "complexes": complexes,
     }
