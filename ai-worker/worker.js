@@ -334,7 +334,7 @@ function dongInfo(D, CN, picked) {
   picked.forEach((n) => { const s = D.idx[city + "|" + n] || D.idx[city + "|" + n.split(" ")[0]]; if (s && U[s]) out[n] = U[s]; });
   const grow = Object.values(U).filter((u) => u.도시 === city && u["3년인구증감률"] != null)
     .sort((a, b) => b["3년인구증감률"] - a["3년인구증감률"]).slice(0, 5)
-    .map((u) => ({ 동네: u.동네, "3년인구증감률": u["3년인구증감률"], 인구적음: u.인구적음 }));
+    .map((u) => ({ 동네: u.동네, "3년인구증감률퍼센트": Math.round(u["3년인구증감률"] * 1000) / 10, 인구적음: u.인구적음 }));
   // 새 공공데이터: 인구이동(행정동 단위, 법정동으로 나누지 않음)·일반음식점·도시개발사업. 자료가 없으면 넣지 않는다
   const N = D.nd || {}, norm = (x) => String(x || "").replace(/[·\s]/g, "").replace(/\(.*?\)/g, "");
   const mig = {}, food = {};
