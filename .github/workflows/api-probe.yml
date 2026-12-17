@@ -1,35 +1,31 @@
-# 새 API 접속 확인 → api-probe.json (작업 브랜치에서만 자동 실행)
+# 시험 브랜치 전용(main 병합 금지): GitHub 서버에서 공식 파일 제공처에 닿는지 확인
 name: API 접속 확인
-
 on:
   workflow_dispatch:
-  push:
-    branches: [api-connect]
-    paths: [api_probe.py, .github/workflows/api-probe.yml]
-
-permissions:
-  contents: write
-
+    inputs:
+      job:
+        description: "files"
+        required: false
+        default: "files"
 jobs:
-  probe:
+  files:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: 확인
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          RTMS_KEY: ${{ secrets.RTMS_KEY }}
-          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
-          VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
-        run: python api_probe.py
-      - name: 저장
+      - name: 접속 확인
         run: |
-          git config user.name "dongne-radar-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add api-probe.json
-          git commit -m "API 접속 확인 결과" || exit 0
-          git push origin HEAD:"$GITHUB_REF_NAME"
+          for u in \
+            "https://file.localdata.go.kr/file/general_restaurants/info" \
+            "https://www.localdata.go.kr/" \
+            "https://jumin.mois.go.kr/" \
+            "https://kosis.kr/openapi/" \
+            "https://www.data.go.kr/" \
+            "https://apis.data.go.kr/" \
+            "https://api.vworld.kr/" ; do
+            for i in 1 2; do
+              r=$(curl -sS -L -o /tmp/b -r 0-4095 --max-time 40 -w "%{http_code} %{time_total}s %{size_download}B %{content_type}" "$u" 2>&1 | tail -1)
+              echo "$u | $i | $r"
+            done
+            head -c 300 /tmp/b 2>/dev/null | tr -d '\0' | tr '\n' ' ' | cut -c1-300; echo
+          done
+          curl -sSI -L --max-time 40 "https://file.localdata.go.kr/file/general_restaurants/info" 2>&1 | grep -iE "^(HTTP|content-length|content-disposition|content-type|location)" | head -12
