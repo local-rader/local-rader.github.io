@@ -1009,6 +1009,8 @@ button.olk-b { cursor: pointer; }
 #fc-go { margin-top: 12px; } .fc-res { margin-top: 12px; border-top: 1px solid var(--rule, #e5e7eb); padding-top: 10px; }
 .fc-big { font-size: 15px; margin: 0 0 8px; } .fc-big b { color: var(--navy, #13294b); font-size: 19px; }
 .fc-res dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: 14px; } .fc-res dt { color: var(--ink-3); } .fc-res dd { margin: 0; text-align: right; font-weight: 600; }
+.fc-alt { background: var(--accent-soft, #eef3ff); border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; } .fc-alt .lab { margin: 0 0 4px; font-size: 13px; font-weight: 700; } .fc-alt dd small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; } #fc-use2 { margin-left: 6px; }
+.ar-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 10px 0; font-size: 13px; } .ar-filters label { display: flex; flex-direction: column; gap: 4px; color: var(--ink-3); } .ar-filters select { font-size: 14px; padding: 6px; } .ar-list { list-style: none; padding: 0; margin: 0; } .ar-list li { display: flex; gap: 10px; border-top: 1px solid var(--rule); padding: 10px 0; } .ar-list .rk { min-width: 28px; font-weight: 700; color: var(--accent); } .ar-list p { margin: 2px 0 6px; font-size: 13px; color: var(--ink-2); } .ar-list .btn { font-size: 12.5px; padding: 4px 10px; }
 .hint.err { color: #b42318; }
 .fq-note { font-size: 12px; color: var(--muted, #667085); margin: 6px 0 0; }
 .olk-wait { background: transparent; border-style: dashed; }
@@ -1701,6 +1703,20 @@ button.olk-b { cursor: pointer; }
     </div>
   </section>
   <!-- AI 질문: 질문 버튼(자료로 바로 답)과 직접 쓰는 질문(Claude) -->
+  <section class="screen" id="scr-aptrank" aria-labelledby="ar-h" hidden>
+    <div class="wrap narrow screen-pad">
+      <div class="sec-head"><h2 class="sec" id="ar-h">아파트 단지 점수 순위</h2></div>
+      <p class="panel-note" id="ar-note">가격은 점수에 넣지 않아요. 단지 여건·생활 편의·교통·환경·교육·지역 활력 6개 분야를 같은 비중으로 평균한 상대 점수예요. 필수 자료(세대수·사용승인·주차·위치)가 모두 있는 단지만 순위에 넣어요.</p>
+      <div class="ar-filters">
+        <label>범위 <select id="ar-scope"><option value="city">도시 전체</option><option value="all">청주·충주 전체</option></select></label>
+        <label>동네 <select id="ar-unit"><option value="">전체</option></select></label>
+        <label>매매가(최근 12달 중앙값) <select id="ar-price"><option value="">상관없음</option><option value="0-20000">2억 이하</option><option value="20000-30000">2억~3억</option><option value="30000-40000">3억~4억</option><option value="40000-">4억 넘게</option></select></label>
+        <label>정렬 <select id="ar-axis"><option value="">종합 점수</option></select></label>
+      </div>
+      <ol class="ar-list" id="ar-list"></ol>
+      <p class="fnote">지금 나와 있는 매물이 아니라 공공데이터(건축물대장·K-apt·실거래·시설 위치)로 계산한 점수예요. 집값 전망이나 투자 판단이 아니에요. 같은 동네 안 순위·가격대별 순위는 고른 범위 안에서 다시 센 순위예요.</p>
+    </div>
+  </section>
   <section class="screen" id="scr-ask" aria-labelledby="ask-h" hidden>
     <div class="wrap narrow screen-pad">
       <div class="sec-head"><h2 class="sec" id="ask-h">우리동네 <span class="teo">터</span>놓고 물어보기</h2><span id="ask-asof"></span></div>
@@ -2641,12 +2657,14 @@ button.olk-b { cursor: pointer; }
     return '<details class="fcalc" id="fit-calc"><summary>내 소득으로 구입 예산 알아보기 <i>선택</i></summary>' +
       '<p class="hint">세 가지만 넣으면 돼요. 넣은 숫자는 이 기기 안에서만 계산하고 어디에도 보내거나 저장하지 않아요.</p>' +
       f("fc-inc", "가구 세전 월소득 (부부라면 합쳐서)", "예: 500", "만원") +
+      '<p class="hint">맞벌이 소득을 합친 값은 단순 계산용이에요. 실제 대출 심사에서 인정되는 소득과 다를 수 있어요.</p>' +
       f("fc-own", "집 사는 데 쓸 수 있는 보유자금", "예: 1억 또는 10000", "만원") +
       '<p class="lab">지금 갚고 있는 대출이 있나요?</p><div class="fchips small" id="fc-has"><button type="button" data-v="0" aria-pressed="true">없어요</button><button type="button" data-v="1" aria-pressed="false">있어요</button></div>' +
       '<div id="fc-debt-w" hidden>' + f("fc-debt", "기존 대출 한 달 상환액 (원금+이자)", "예: 40", "만원") + "</div>" +
       '<details class="fcalc-adv"><summary>세부 계산 조건 보기 및 변경</summary>' +
       '<p class="hint">아래 값은 계산을 위한 가정이에요. 실제 금융 규정이나 대출 승인 조건이 아니에요.</p>' +
-      f("fc-dsr", "소득 중 대출 갚는 데 쓰는 비율 (DSR)", "40", "%", ' value="40"') +
+      f("fc-dsr", "소득 중 대출 갚는 데 쓰는 비율", "40", "%", ' value="40"') +
+      f("fc-ltv", "집값 중 대출로 내는 비율 (최대)", "70", "%", ' value="70"') +
       f("fc-rate", "대출 금리 (연)", "4", "%", ' value="4"') +
       f("fc-yrs", "대출 기간", "30", "년", ' value="30"') +
       f("fc-cost", "취득세·중개보수 등 부대비용 (집값 대비)", "2", "%", ' value="2"') +
@@ -2654,14 +2672,20 @@ button.olk-b { cursor: pointer; }
       '<button type="button" class="btn" id="fc-go">계산하기</button><div id="fc-out" aria-live="polite"></div></details>';
   }
   function fitCalc(v) {
-    // v: {inc 월소득, own 보유자금, debt 기존 월상환, dsr %, rate %, yrs, cost %} (만원) → 결과 (만원)
-    var cap = v.inc * v.dsr / 100 - v.debt, r = v.rate / 1200, n = Math.round(v.yrs * 12), c = v.cost / 100;
+    // v: {inc 월소득, own 보유자금, debt 기존 월상환, dsr %, ltv %, rate %, yrs, cost %} (만원) → 결과 (만원)
+    // 두 가지 제약을 따로 계산하고 낮은 쪽을 예산으로 쓴다
+    //  ① 소득 기준: 월 상환 여력(소득×DSR−기존 상환)으로 빌릴 수 있는 원금 → 집값 = (보유자금+원금)/(1+부대비용)
+    //  ② 집값 대비 대출(LTV) 기준: 대출 ≤ 집값×LTV → 집값 = 보유자금/(1+부대비용−LTV)
+    var cap = v.inc * v.dsr / 100 - v.debt, r = v.rate / 1200, n = Math.round(v.yrs * 12), c = v.cost / 100, L = v.ltv / 100;
     if (cap < 0) cap = 0;
-    var loanMax = r > 0 ? cap * (1 - Math.pow(1 + r, -n)) / r : cap * n;
-    var price = (v.own + loanMax) / (1 + c);
+    var ann = function (loan) { return loan > 0 ? (r > 0 ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n) : 0; };
+    var loanDsr = r > 0 ? cap * (1 - Math.pow(1 + r, -n)) / r : cap * n;
+    var priceDsr = (v.own + loanDsr) / (1 + c);
+    var priceLtv = 1 + c - L > 0 ? v.own / (1 + c - L) : Infinity;
+    var price = Math.min(priceDsr, priceLtv);
     var loan = Math.max(0, price * (1 + c) - v.own);
-    var pay = loan > 0 ? (r > 0 ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n) : 0;
-    return { price: price, loan: loan, pay: pay, own: v.own, cap: cap, costs: price * c };
+    return { price: price, loan: loan, pay: ann(loan), own: v.own, cap: cap, costs: price * c,
+      priceDsr: priceDsr, loanDsr: loanDsr, priceLtv: priceLtv, by: cap <= 0 ? "own" : priceLtv < priceDsr ? "ltv" : "dsr" };
   }
   function fitCalcWire() {
     var has = document.getElementById("fc-has"); if (!has) return;
@@ -2675,35 +2699,46 @@ button.olk-b { cursor: pointer; }
       var out = document.getElementById("fc-out");
       var v = { inc: fitMoney(document.getElementById("fc-inc").value), own: fitMoney(document.getElementById("fc-own").value),
         debt: has.querySelector('[aria-pressed="true"]').getAttribute("data-v") === "1" ? fitMoney(document.getElementById("fc-debt").value) : 0,
-        dsr: num("fc-dsr", 40), rate: num("fc-rate", 4), yrs: num("fc-yrs", 30), cost: num("fc-cost", 2) };
+        dsr: num("fc-dsr", 40), ltv: num("fc-ltv", 70), rate: num("fc-rate", 4), yrs: num("fc-yrs", 30), cost: num("fc-cost", 2) };
       if (!v.inc) return (out.innerHTML = '<p class="hint err">가구 세전 월소득을 넣어 주세요.</p>');
-      if (!(v.dsr > 0 && v.dsr <= 100) || !(v.rate >= 0 && v.rate <= 20) || !(v.yrs >= 1 && v.yrs <= 50) || !(v.cost >= 0 && v.cost <= 15))
-        return (out.innerHTML = '<p class="hint err">세부 계산 조건 값을 확인해 주세요. (DSR 1~100%, 금리 0~20%, 기간 1~50년, 부대비용 0~15%)</p>');
+      if (!(v.dsr > 0 && v.dsr <= 100) || !(v.ltv >= 0 && v.ltv <= 100) || !(v.rate >= 0 && v.rate <= 20) || !(v.yrs >= 1 && v.yrs <= 50) || !(v.cost >= 0 && v.cost <= 15))
+        return (out.innerHTML = '<p class="hint err">세부 계산 조건 값을 확인해 주세요. (소득 대비 상환 1~100%, 집값 대비 대출 0~100%, 금리 0~20%, 기간 1~50년, 부대비용 0~15%)</p>');
       var R = fitCalc(v), round = function (x) { return Math.floor(x / 100) * 100; };
+      var amt = function (x) { return x >= 100 ? won(round(x)) + "원" : "없음"; };
+      var mon = function (x) { return x >= 10000 ? "약 " + won(Math.round(x)) + "원" : "약 " + nf(Math.round(x)) + "만원"; };
       trackEv("fitcalc");   // 계산했다는 사실만 센다 (숫자는 보내지 않음)
-      var low = R.loan > 0 && R.loan / R.price > 0.7;
-      out.innerHTML = '<div class="fc-res"><p class="fc-big">단순 계산상 구입 예산 <b>' + won(round(R.price)) + '원</b></p><dl>' +
-        "<dt>내 돈(보유자금)</dt><dd>" + won(round(R.own)) + "원</dd>" +
-        "<dt>예상 대출 원금</dt><dd>" + won(round(R.loan)) + "원</dd>" +
-        "<dt>매월 예상 상환액</dt><dd>" + (R.pay ? "약 " + nf(Math.round(R.pay)) + "만원" : "없음") + "</dd>" +
-        "<dt>부대비용(가정)</dt><dd>약 " + won(round(R.costs)) + "원</dd></dl>" +
-        (R.cap <= 0 ? '<p class="hint err">기존 대출 상환액이 가정한 소득 비율을 넘어서, 새 대출 없이 보유자금만으로 계산했어요.</p>' : "") +
-        (low ? '<p class="hint err">보유자금에 비해 대출 비중이 커요. 실제로는 집값 대비 대출 비율(LTV) 한도 때문에 이만큼 빌리기 어려울 수 있어요.</p>' : "") +
-        '<p class="hint">연 금리 ' + v.rate + "%, " + v.yrs + "년 원리금균등상환, 소득의 " + v.dsr + "%를 대출 상환에 쓴다고 가정한 단순 계산이에요. " +
-        "실제 대출 가능액이 아니에요. 은행 심사, LTV(집값 대비 대출 비율), 스트레스 DSR, 지역별 규제, 신용 상태에 따라 크게 달라질 수 있어요. " +
-        "계산상 최대치이니 생활비와 저축을 생각해 더 낮게 잡아도 좋아요.</p>" +
-        '<button type="button" class="btn primary" id="fc-use">이 금액을 매매가 최대에 넣기</button></div>';
-      document.getElementById("fc-use").onclick = function () {
-        var m = document.getElementById("fit-max"); m.value = String(round(R.price));
+      var easy = v.dsr > 30 ? fitCalc(Object.assign({}, v, { dsr: 30 })) : null;      // 상환 부담을 낮춘 예산(소득의 30%)
+      var why = R.by === "ltv" ? "<b>지금은 보유자금이 예산을 정하고 있어요.</b> 집값의 " + v.ltv + "%까지만 빌린다고 가정하면, 소득이 더 높아도 이 예산은 그대로예요. 예산을 올리려면 보유자금이 더 필요해요."
+        : R.by === "dsr" ? "<b>지금은 소득이 예산을 정하고 있어요.</b> 월 상환 여력으로 빌릴 수 있는 만큼이 먼저 차서, 보유자금이 더 있어도 대출이 늘지 않으면 예산이 크게 오르지 않아요."
+        : "<b>기존 대출 상환액이 가정한 소득 비율을 넘어서</b>, 새 대출 없이 보유자금만으로 계산했어요.";
+      out.innerHTML = '<div class="fc-res"><p class="fc-big">단순 계산상 구입 예산 <b>' + amt(R.price) + '</b></p><dl>' +
+        "<dt>내 돈(보유자금)</dt><dd>" + amt(R.own) + "</dd>" +
+        "<dt>계산상 대출 원금</dt><dd>" + amt(R.loan) + "</dd>" +
+        "<dt>매월 예상 상환액</dt><dd>" + (R.pay >= 1 ? mon(R.pay) : "없음") + "</dd>" +
+        "<dt>부대비용(가정)</dt><dd>" + (R.costs >= 100 ? "약 " + amt(R.costs) : "100만원 미만") + "</dd></dl>" +
+        '<div class="fc-alt"><p class="lab">무엇이 예산을 정하나요?</p><dl>' +
+        "<dt>소득 기준</dt><dd>" + amt(R.priceDsr) + " <small>(소득의 " + v.dsr + "%를 대출 상환에 쓸 때 계산상 원금 " + amt(R.loanDsr) + ")</small></dd>" +
+        "<dt>보유자금 기준</dt><dd>" + (isFinite(R.priceLtv) ? amt(R.priceLtv) : "제한 없음") + " <small>(대출을 집값의 " + v.ltv + "%까지만 쓴다고 가정)</small></dd>" +
+        (easy && easy.pay >= 1 && easy.price < R.price - 100 ? "<dt>상환 부담을 낮추면</dt><dd>" + amt(easy.price) + " <small>(소득의 30%만 상환, 월 " + mon(easy.pay) + ")</small></dd>" : "") +
+        '</dl><p class="hint">' + why + "</p></div>" +
+        '<p class="hint">모든 값은 시뮬레이션 가정이에요(연 금리 ' + v.rate + "%, " + v.yrs + "년 원리금균등상환, 소득 대비 상환 " + v.dsr + "%, 집값 대비 대출 " + v.ltv + "%). " +
+        "실제로 빌릴 수 있는 금액이나 은행 승인 결과가 아니에요. 실제 한도는 은행 심사, 스트레스 DSR, 지역·주택 수·생애최초 여부, 신용 상태에 따라 크게 달라요. " +
+        "취득세·중개보수 등 부대비용은 집값의 " + v.cost + "%로 어림했어요. 실제 취득세는 집값·주택 수·면적에 따라 달라요. 생활비와 저축을 생각해 더 낮게 잡아도 좋아요.</p>" +
+        '<button type="button" class="btn primary" id="fc-use">이 금액을 매매가 최대에 넣기</button>' +
+        (easy && easy.pay >= 1 && easy.price < R.price - 100 ? '<button type="button" class="btn" id="fc-use2">부담을 낮춘 금액 넣기</button>' : "") + "</div>";
+      var useAmt = function (a) {
+        var m = document.getElementById("fit-max"); m.value = String(round(a));
         m.dispatchEvent(new Event("input")); m.focus();
         fitSay(document.getElementById("fit-msg"), "매매가 최대에 넣었어요. 직접 낮추거나 고칠 수 있어요.", "ok");
       };
+      document.getElementById("fc-use").onclick = function () { useAmt(R.price); };
+      var u2 = document.getElementById("fc-use2"); if (u2) u2.onclick = function () { useAmt(easy.price); };
     };
   }
   // '3억', '3억 5천', '3.5억', '2억5000', '500만', '30000' → 만원
   function fitMoney(t) {
     t = String(t || "").replace(/[,\s원]/g, "");
-    if (!t) return 0;
+    if (!t || /^-/.test(t)) return 0;   // 음수는 받지 않는다 (0으로 보고 '넣어 주세요'로 안내)
     var m = /^(\d+(?:\.\d+)?)억(?:(\d+(?:\.\d+)?)(천|백)?(?:만)?)?$/.exec(t);
     if (m) { var r = m[2] ? +m[2] * (m[3] === "천" ? 1000 : m[3] === "백" ? 100 : 1) : 0; return Math.round(+m[1] * 10000 + r); }
     m = /^(\d+(?:\.\d+)?)(천|백)?만?$/.exec(t);
@@ -2865,7 +2900,7 @@ button.olk-b { cursor: pointer; }
     if (has(o.far, "ktx") || (has(o.pri, "transit") && v.ktx != null)) add("오송역(KTX)", v.ktx != null ? "약 " + v.ktx.toFixed(1) + "km" : "");
     if (has(o.far, "ic") || (has(o.pri, "transit") && o.move === "car" && v.ic != null)) add("고속도로 IC", v.ic != null ? "약 " + v.ic.toFixed(1) + "km" : "");
     if (has(o.pri, "newapt") || has(o.avoid, "old")) add("새 집 비율", v.new != null ? "10년 안에 지은 집 " + Math.round(v.new * 100) + "%" : "");
-    if (has(o.pri, "quiet") || o.vibe === "calm" || o.vibe === "busy") add("번화한 정도", u.p && u.p.life != null ? cityN + " 안에서 생활시설이 많은 순으로 상위 " + Math.max(1, 100 - u.p.life) + "%" : "");
+    if (has(o.pri, "quiet") || o.vibe === "calm" || o.vibe === "busy") add("번화한 정도", u.p && u.p.life != null ? cityN + " 안에서 생활시설이 많은 순으로 상위 " + Math.max(1, 100 - u.p.life) + "% (소음 측정이 아니라 시설·상가 수로 본 간접 지표)" : "");
     if (o.vibe === "young") add("젊은 층", v.young != null ? "20~44세 " + Math.round(v.young * 100) + "%" : "");
     if (has(o.pri, "change") || has(o.avoid, "build")) add("최근 공사", "최근 12달 새 건축 허가 " + (u.np || 0) + "건");
     if (has(o.avoid, "stall")) add("멈춘 공사장", "착공 기한이 지난 곳 " + (u.st || 0) + "곳");
@@ -2918,6 +2953,50 @@ button.olk-b { cursor: pointer; }
       row("공원", (o.parkName ? esc(o.parkName) + " " : "") + dmTxt(o.parkM) + (o.bigParkM != null ? " · 큰 공원 " + dmTxt(o.bigParkM) : "")) +
       row("500m 안 최근 12달 건축 허가", o.permits500m12 != null ? o.permits500m12 + "건" : null) +
       "</tbody></table><p class=\"na-note\">학교까지 거리는 통학 접근성이고 배정과는 달라요. 1㎞는 직선거리이며 동 경계 밖도 포함해요.</p>";
+  }
+  // 아파트 단지 순위 (apt-score.json meta.rank_enabled가 true일 때만. 작업 브랜치 미리보기는 ?rankpreview=1)
+  var AR = { all: null };
+  function rankOpen() { return (FIT.score && FIT.score.meta && FIT.score.meta.rank_enabled) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]rankpreview=1/.test(location.search)); }   // 미리보기는 내 컴퓨터에서만
+  function drawAptRank() {
+    var L = document.getElementById("ar-list");
+    fitLoad(function () { loadAptScore(function () {
+      if (!rankOpen()) { L.innerHTML = '<li class="empty">단지 순위는 자료 검증이 끝난 뒤 보여 드려요. 지금은 각 단지의 상세 정보만 볼 수 있어요.</li>'; return; }
+      var S = FIT.score, D = FIT.data, F = D.meta.aptFields, ix = {}; F.forEach(function (k, i) { ix[k] = i; });
+      var axSel = document.getElementById("ar-axis"), unitSel = document.getElementById("ar-unit");
+      if (!axSel._on) {
+        axSel._on = 1;
+        Object.keys(S.meta.axes).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = k + " 점수"; axSel.appendChild(o); });
+        ["ar-scope", "ar-unit", "ar-price", "ar-axis"].forEach(function (id) { document.getElementById(id).onchange = function () { trackEv("aptrank"); drawAptRank(); }; });
+      }
+      var units = {}; D.apts.forEach(function (a) { units[a[ix.unit]] = 1; });
+      if (unitSel.options.length <= 1) Object.keys(units).sort().forEach(function (u) { var o = document.createElement("option"); o.value = u; o.textContent = u; unitSel.appendChild(o); });
+      var scope = document.getElementById("ar-scope").value, unit = unitSel.value, pr = document.getElementById("ar-price").value, ax = axSel.value;
+      var lo = 0, hi = Infinity; if (pr) { var pp = pr.split("-"); lo = +pp[0]; hi = pp[1] ? +pp[1] : Infinity; }
+      var rows = [];
+      Object.keys(S.apts).forEach(function (k) {
+        var s = S.apts[k], c = k.split("|")[0];
+        if (!s.rankOk) return;
+        if (scope === "city" && c !== CITY.name) return;
+        var ai = c === CITY.name ? D.apts.findIndex(function (a) { return a[ix.unit] === k.split("|")[1] && a[ix.name] === k.split("|").slice(2).join("|"); }) : -1;
+        var a = ai >= 0 ? D.apts[ai] : null;
+        if (unit && k.split("|")[1] !== unit) return;
+        var sale = a ? (a[ix["sale[band,median만원,n]"]] || []) : [];
+        var med = sale.length ? Math.max.apply(null, sale.map(function (x) { return x[x.length - 1] >= 3 ? x[1] : 0; })) : 0;
+        if (pr && !(a && sale.some(function (x) { return x[x.length - 1] >= 3 && x[1] >= lo && x[1] <= hi; }))) return;
+        rows.push({ k: k, c: c, u: k.split("|")[1], n: k.split("|").slice(2).join("|"), s: s, v: ax ? s.axes[ax] : s.score, ai: ai, a: a });
+      });
+      rows.sort(function (x, y) { return y.v - x.v || y.s.score - x.s.score; });
+      var shown = rows.slice(0, 50);
+      L.innerHTML = rows.length ? shown.map(function (r, i) {
+        var hh = r.a && r.a[ix.households] ? nf(r.a[ix.households]) + "세대" : "", yr = r.a && r.a[ix.year] ? r.a[ix.year] + "년" : "";
+        return '<li><span class="rk">' + (i + 1) + '</span><div><b>' + esc(r.n) + '</b> <small>' + esc((scope === "all" ? r.c + " " : "") + r.u) + '</small>' +
+          '<p>' + (ax ? esc(ax) + " " + r.v + "점 · 종합 " + r.s.score + "점" : "종합 " + r.s.score + "점") + (hh || yr ? " · " + [yr, hh].filter(Boolean).join(" · ") : "") + "</p>" +
+          (r.ai >= 0 ? '<button type="button" class="btn" data-aptgo="' + r.ai + '">상세</button>' : "") + "</div></li>";
+      }).join("") + (rows.length > 50 ? '<li class="empty">상위 50곳만 보여요 (조건에 맞는 단지 ' + rows.length + "곳)</li>" : "")
+        : '<li class="empty">조건에 맞는 단지가 없어요. 동네나 가격대를 넓혀 보세요.</li>';
+      document.getElementById("ar-note").dataset.n = rows.length;
+      L.querySelectorAll("[data-aptgo]").forEach(function (b) { b.onclick = function () { openApt(+b.getAttribute("data-aptgo")); }; });
+    }); });
   }
   function openApt(i) {
     var a = FIT.data && FIT.data.apts[i]; if (!a) return;
@@ -3136,7 +3215,8 @@ button.olk-b { cursor: pointer; }
             var inCmp = FIT.cmp.indexOf(ai) >= 0;
             return '<div class="fapt" data-apt="' + ai + '"><div class="fapt-h"><b>' + esc(a[1]) + '</b><span class="pr">' + money(x) + "</span></div>" +
               '<p class="fapt-sub">' + esc(BL[x[0]]) + " · 최근 12달 실거래 중앙값 · " + x[x.length - 1] + "건 (" + esc(D.meta.months[0]) + "~" + esc(D.meta.months[1]) + ")" + (x[x.length - 1] < 3 ? ' · <span class="na">거래가 적어 값이 흔들릴 수 있어요</span>' : "") + "</p>" +
-              '<dl class="fapt-dl">' + row("사용승인", a[3] ? a[3] + "년" : na) + row("세대수", a[8] ? nf(a[8]) + "세대" : na) +
+              '<dl class="fapt-dl">' + row("가격 신뢰도", a[31] ? esc(a[31]) + " <small>(최근 12달 매매 " + (a[30] || 0) + "건 · 5건 이상 보통, 3~4 낮음, 1~2 매우 낮음)</small>" : na) +
+              row("사용승인", a[3] ? a[3] + "년" : na) + row("세대수", a[8] ? nf(a[8]) + "세대" : na) +
               row("단지 주차", a[9] != null ? "세대당 " + a[9] + "대" : na) +
               row("주변 상권", a[32] != null ? "1km 안 상가 " + nf(a[32]) + "곳" + (a[33] != null ? " · 필수 업종 " + a[33] + "/15" : "") : na) +
               row("학교", school || na) + row("교통", tr.length ? tr.join(" · ") : na) +
@@ -6282,7 +6362,7 @@ button.olk-b { cursor: pointer; }
 
   // ---------- 화면 전환: 주소(#home #map #supply #analysis #stall #p=번호)가 화면을 정한다. 뒤로 가기도 그대로 된다.
   var screen = "";
-  var TITLES = { home: "우리동네 터놓고", map: "개발지도", analysis: "자료실", ask: "AI 질문", fit: "나한테 맞는 동네는?" };
+  var TITLES = { home: "우리동네 터놓고", map: "개발지도", analysis: "자료실", ask: "AI 질문", fit: "나한테 맞는 동네는?", aptrank: "아파트 단지 점수 순위" };
   // 이 동네 어때?·어디가 변하는 동네?·자료실은 한 화면(scr-analysis)을 나눠 쓰고, 묶음마다 보이는 탭이 다르다
   var GRP = { report: "town", flow: "outlook", supply: "outlook", stall: "outlook", stats: "analysis", compare: "town", trade: "town", popu: "town", aging: "town", near: "town", life: "town", livable: "town", quality: "analysis" };
   var GRP_T = { outlook: "어디가 변하는 동네?", analysis: "자료실", town: "이 동네 어때?" };
@@ -6354,6 +6434,7 @@ button.olk-b { cursor: pointer; }
     if (screen === "analysis") drawAnalysis();
     if (screen === "ask") drawAsk();
     if (screen === "fit") drawFit();
+    if (screen === "aptrank") drawAptRank();
     drawPlacebar();
     syncHash();
   }

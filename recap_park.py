@@ -38,7 +38,10 @@ def main():
         p = apt_match.kapt_pnu(bjd, addr)
         if p:
             pnus.add(p)
-    todo = [p for p in sorted(pnus) if (out["pnu"].get(p) or {}).get("got", "") < stale]
+    # 주차 자료가 없는 대장 단지의 필지를 먼저 받는다(순위 공개 조건의 병목이 주차라서)
+    prio = {c["pnu"] for c in AG if c.get("pnu") and not c.get("park")}
+    todo = sorted([p for p in pnus if (out["pnu"].get(p) or {}).get("got", "") < stale], key=lambda p: (p not in prio, p))
+    print(CITY, "주차 없는 단지 필지 먼저:", sum(1 for p in todo if p in prio))
     print(CITY, "필지", len(pnus), "받을 곳", len(todo))
     for p in todo:
         if CALLS["n"] >= budget:
@@ -54,7 +57,7 @@ def main():
         its = items_of(o)
         rec = {"got": date.today().isoformat(), "n": len(its)}
         if its:
-            park = sum(num(it.get(k)) for it in its for k in PARK)
+            park = sum(num(it.get(k)) for it in its for k in PARK) or sum(num(it.get("totPkngCnt")) for it in its)   # 칸별이 비면 총주차수
             rec.update(park=park or None, hh=sum(num(it.get("hhldCnt")) for it in its) or None,
                        name=(its[0].get("bldNm") or "").strip(), fields=sorted(its[0].keys()) if not out["meta"].get("fields") else None)
             if rec.get("fields"):

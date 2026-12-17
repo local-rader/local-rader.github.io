@@ -44,6 +44,9 @@ def num(s):
     return int(m.group()) if m else None
 
 
+PARK_DROP = []   # 믿기 어려워 뺀 대장 주차 [단지, 출처, 세대당]
+
+
 def main():
     LV = [u for u in load(R("livable-score-bj.json"), {"units": []})["units"] if u["city"] == CITY]
     LA = {u["name"]: u for u in load(R("life-all-bj.json"), {"units": []})["units"]}
@@ -146,6 +149,7 @@ def main():
                                                          "elev": c.get("elev"), "varea": c.get("varea"), "pnu": c.get("pnu")})
     # 총괄표제부 주차(필지 전체 합계): 그 필지에 대장 단지가 하나뿐일 때만 쓴다
     RC = load(P("recap-park.json"), {"pnu": {}})["pnu"]
+    PARK_DROP.clear()
     ag_per_pnu = {}
     for c in AG:
         if c.get("pnu"):
@@ -254,6 +258,10 @@ def main():
                     park, park_src, park_hh = rc["park"], "건축물대장 총괄표제부", hh or rc["hh"]
                     break
         ppp = round(park / park_hh, 2) if park and park_hh else None
+        # 대장 주차는 필지·건물 단위라 단지와 어긋나게 붙는 경우가 있다(세대당 0.02대, 12대 등) → 믿기 어려운 값은 '자료 없음'으로
+        if ppp is not None and park_src != "K-apt" and not (0.2 <= ppp <= 3.0):
+            PARK_DROP.append([name, park_src, ppp])
+            park, park_src, park_hh, ppp = None, None, None, None
         elev = kk.get("elev") if kk.get("elev") is not None else (aa.get("elev") or None)   # 대장의 0대도 자료 없음
         kb = KB.get(kk.get("code") or "") or {}
         priv = None
@@ -402,7 +410,8 @@ def main():
                                                        "hhSrc", "parkTotal", "parkSrc", "elev", "heat", "mparea[60이하,60~85,85~135,135초과]", "privPerHH",
                                                        "dongs", "topFloor", "sale12n", "priceTrust", "shop1km", "shopEss15", "kaptCode", "linkNote", "useYmd",
                                                        "martM", "hospitalM", "pharmacyM", "academy1km", "bus500", "busM", "middleM", "permits500m12", "excl12n"],
-                    "aptNote": "세대수·주차는 같은 필지의 단지를 하나씩 맞춘 경우만(apt_match.py). 못 맞추면 빈칸. privPerHH = K-apt 단지 전용면적 합계 ÷ 세대수. shop1km = 단지 좌표에서 직선 1㎞ 안 상가 수(경계 밖 포함). priceTrust: 최근 12달 매매 5건 이상 보통, 3~4 낮음, 1~2 매우 낮음, 0 거래 없음. 직거래·지분거래와 해제 거래는 가격 통계에서만 빼고 단지는 남긴다(excl12n = 뺀 직거래·지분 수).",
+                    "aptNote": "세대수·주차는 같은 필지의 단지를 하나씩 맞춘 경우만(apt_match.py). 못 맞추면 빈칸. privPerHH = K-apt 단지 전용면적 합계 ÷ 세대수. 건축물대장(표제부·총괄표제부)에서 온 세대당 주차가 0.2~3.0대 밖이면 단지와 어긋난 값으로 보고 빈칸(parkDropped). shop1km = 단지 좌표에서 직선 1㎞ 안 상가 수(경계 밖 포함). priceTrust: 최근 12달 매매 5건 이상 보통, 3~4 낮음, 1~2 매우 낮음, 0 거래 없음. 직거래·지분거래와 해제 거래는 가격 통계에서만 빼고 단지는 남긴다(excl12n = 뺀 직거래·지분 수).",
+                    "parkDropped": PARK_DROP,
                     "unitNear": "nb = 동네 중심(단지 좌표 평균)에서 가장 가까운 시설 2곳 [이름, m], cn = 1km 안 개수(bus는 500m 안 정류장)",
                     "unitNr": "nr = 아파트가 아닌 60㎡ 이하 전월세 {offi 오피스텔, rh 연립·다세대, sh 단독·다가구: {j:[전세 중앙값,건수], w:[보증금,월세,건수]}} (3건 이상만)",
                     "sources": ["국토교통부 아파트 매매·전월세 실거래가", "K-apt 공동주택 기본·상세 정보", "전국초중등학교위치표준데이터",

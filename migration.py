@@ -60,7 +60,7 @@ def scope(ours, other):
 
 
 def fetch(region, ym, inbound, budget):
-    q = {"srchFrYm": ym, "srchToYm": ym, "lv": 3, "type": "JSON", "numOfRows": 100, "pageNo": 1,
+    q = {"srchFrYm": ym, "srchToYm": ym, "lv": 3, "type": "JSON", "numOfRows": int(os.environ.get("MIG_ROWS", "1000")), "pageNo": 1,
          "mvinAdmmCd": region if inbound else ALL, "mvtAdmmCd": ALL if inbound else region}
     rows, total, page = [], None, 1
     while True:
@@ -85,6 +85,7 @@ def main():
         return
     n = int(os.environ.get("MIG_MONTHS", "12"))
     budget = int(os.environ.get("MIG_BUDGET", "1500"))
+    t_end = time.time() + int(os.environ.get("MIG_SECONDS", "1080"))   # 단계 시간 제한(timeout 1200)보다 먼저 멈추고 저장
     D = load(OUT, {"meta": {}, "units": {}, "done": {}})
     want = months_back(n)
     recent = set(want[:2])
@@ -96,6 +97,9 @@ def main():
                 got = dn.get("got", "") if isinstance(dn, dict) else ""
                 if dn is not None and (ym not in recent or got >= (date.today() - timedelta(days=7)).isoformat()):
                     continue   # 받은 달은 건너뜀. 최근 2달만 일주일에 한 번 다시 받음(늦은 신고 반영)
+                if time.time() > t_end:
+                    D["meta"]["stopped"] = f"시간 제한으로 {key} 앞에서 멈춤 (다음 실행 때 이어받음)"
+                    return finish(D)
                 rows = fetch(region, ym, inbound, budget)
                 if rows is None:
                     D["meta"]["stopped"] = f"예산·오류로 {key}에서 멈춤 (다음 실행 때 이어받음)"
@@ -126,8 +130,7 @@ def main():
                     mm["i" if inbound else "o"] = [a["t"], a["age"], a["sc"], dict(sorted(a["p"].items(), key=lambda x: -x[1])[:8])]
                 D["done"][key] = {"n": len(rows), "got": date.today().isoformat()}
                 print(key, len(rows), "건, 호출", CALLS["n"], flush=True)
-                if CALLS["n"] // 300 != (CALLS["n"] - len(rows) // 100 - 1) // 300:
-                    finish(D)   # 가끔 중간 저장
+                finish(D)   # 한 묶음(지역·달·방향)을 받을 때마다 저장 — 단계가 강제로 끝나도 받은 만큼은 남는다
     D["meta"].pop("stopped", None)
     finish(D)
 

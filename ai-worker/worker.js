@@ -35,6 +35,8 @@ const SYSTEM = [
   "16. 살기 좋은지, 괜찮은지처럼 판단을 물으면 점수로 좋다·나쁘다를 단정하지 말고, 자료에서 보이는 강점과 약점을 나눠서 말해. 어떤 사람에게 맞는지는 사용자가 정하도록 남겨 둬.",
   "19. '살기 좋은 동네' 순위·지수 질문(예: 4위가 어디야, 1등은?, 교육 점수가 높은 동네)은 <자료>의 livable.순위로 답해. 순위·동네·점수·분야 점수를 그대로 말하고, 보통 상위 3~5곳 또는 물은 동네만 짚어. 점수는 참고 지표이며 좋고 나쁨을 단정하는 건 아니라고 한 문장으로 덧붙여. 순위는 규칙 16과 달리 사실이니 단정해서 말해도 돼. 생활권점수와는 다른 지표니 섞지 마.",
   "18. '왜' 질문에는 숫자만 말하지 마. <자료>에서 같은 기간의 관련 기록(신규 허가·착공·사용승인, 공급 예고, 인구 변화)을 찾아 시기가 맞물리는지 보고, 규칙 1-1·1-2대로 검색한 배경과 함께 해석해. 검색 결과에도 <자료>에도 없는 사업명·사건은 만들지 마.",
+  "22. '요즘·최근 인구가 늘어난 동네'를 물으면 사이트 '사람이 늘어나는 동네'와 같은 dong.사람이늘어나는동네(법정동 3년 증감률)를 먼저 쓰고, 오래된 기간(2014년부터 등)의 행정동 자료를 쓸 때는 기간이 다르다고 분명히 나눠 말해. 거리는 dong 자료의 '직선km'이 동네 중심에서 잰 직선거리이고 도로 거리·이동 시간이 아니라고 말해.",
+  "21. 아파트 단지 질문(단지 이름, 예산으로 살 수 있는 단지, 주차·세대수·연식)은 <자료>의 '아파트' 항목만 써. 가격은 최근 12달 매매 실거래 중앙값(계약일 기준)이고 지금 나와 있는 매물이나 호가가 아니라고 밝혀. 가격을 말할 땐 면적대와 거래 건수, 기간을 같이 말하고, 거래가 3건 미만이면 값이 흔들릴 수 있다고 말해. '아파트.질문한단지찾음'이 false면 그 이름의 단지를 터놓고 자료에서 찾지 못했다고 말하고 숫자를 만들지 마. '아파트' 항목이 없으면 단지별 자료가 이 답에는 없다고 말하고 '나한테 맞는 동네는?' 화면이나 동네 리포트의 아파트 목록을 안내해. 단지 순위·추천 순위는 만들지 마(순위는 아직 검증 중).",
   "20. 한 동네의 최근 12달 건축 허가 건수는 기준을 밝혀서 말해. 동네요약의 '최근12달건축허가기록_모든종류'는 용도변경·대수선 등을 포함한 전체 허가 기록 수이고, '최근12달건축허가_신축증축개축재축이전만'은 건물을 새로 짓거나 늘리는 허가만 센 수라 값이 달라도 오류가 아니야. 두 숫자를 같이 말할 땐 각각의 기준을 붙이고, 하나만 말할 땐 어느 기준인지 꼭 밝혀. 동네요약은 그 동네에 묶인 법정동(묶음에포함된법정동)을 합친 값이라, 법정동 하나만 센 지역 요약(places)의 숫자와 다를 수 있어. 이 경우엔 동네요약 숫자를 쓰고 묶음 범위를 밝혀.",
   "17. 사용자가 청주나 충주 중 한쪽을 물으면 그 도시의 <자료>만 써. <자료>의 city 값이 질문한 도시와 다르면 그 사실을 미리 밝히고 답해.",
   "8. '실거래'는 매매 실거래 요약이야(계약일 기준, 해제 거래 제외, ㎡당 가격은 근사 중앙값). 기간과 종류를 밝혀서 거래 건수·중앙값 사실만 말하고, 가격이 오를지 내릴지는 말하지 마. 자세한 건 지역 분석의 '실거래' 탭을 안내해.",
@@ -80,7 +82,14 @@ export default {
     const P = PLANS[plan];
     const pk = periodKey(P.per);
     const userKey = `u:${plan}:${pk}:${who.id}`;
-    const used = +(await env.QUOTA.get(userKey)) || 0;
+    let used = +(await env.QUOTA.get(userKey)) || 0;
+    // 무료 횟수는 이용자마다 Durable Object 하나가 차례대로 센다(동시에 여러 번 물어도 한도를 넘지 않게). 없으면 예전 KV 방식
+    const gate = env.QUOTA_DO ? env.QUOTA_DO.get(env.QUOTA_DO.idFromName(plan + ":" + who.id)) : null;
+    const gateCall = async (op, extra) => {
+      const r = await gate.fetch("https://gate/", { method: "POST", body: JSON.stringify({ op, pk, limit: P.limit, seed: used, ...extra }) });
+      return r.json();
+    };
+    if (gate) { try { used = (await gateCall("get")).used; } catch (e) {} }
     const quota = { plan, planName: P.name, limit: P.limit, used, remaining: Math.max(0, P.limit - used), per: P.per, resetAt: resetAt(P.per) };
 
     if (url.pathname === "/quota" && request.method === "GET") return json(quota);
@@ -118,6 +127,11 @@ export default {
     try { livable = await loadLivable(env, CN); } catch (e) { livable = undefined; }
     const place = typeof body.place === "string" ? body.place.slice(0, 30) : "";
     const picked = pickPlaces(ctx, q, place);
+    // 같은 이름의 동네가 다른 도시에도 있으면 AI가 어느 도시인지 밝히게 한다
+    let twin = [];
+    if (!q.includes("청주") && !q.includes("충주")) {
+      try { const oc = city === "chungju" ? "cheongju" : "chungju"; const op = pickPlaces(await loadContext(env, oc), q, ""); twin = picked.filter((n) => op.includes(n)); } catch (e) {}
+    }
     const data = {
       asof: ctx.asof, briefMonth: ctx.briefMonth, periods: ctx.periods, definitions: ctx.definitions,
       rankings: ctx.rankings,
@@ -125,9 +139,21 @@ export default {
       livable,
       places: Object.fromEntries([[CN + " 전체", ctx.places[CN + " 전체"]], ...picked.map((n) => [n, ctx.places[n]])]),
       note: picked.length ? undefined : "질문에서 동네 이름을 찾지 못해 " + CN + " 전체 자료만 넣었어요.",
+      같은이름다른도시: twin.length ? twin.join(", ") + "은(는) " + (city === "chungju" ? "청주시" : "충주시") + "에도 있어요. 이 답은 " + CN + " 자료예요. 답 첫 문장에서 어느 도시인지 밝히고, 다른 도시를 원하면 도시 이름을 넣어 다시 물어 달라고 해." : undefined,
     };
     try { data.dong = dongInfo(await loadDong(env), CN, picked); } catch (e) { data.dong = undefined; }
+    try { data.아파트 = aptInfo(await loadApts(env, city), q, picked); } catch (e) { data.아파트 = undefined; }
 
+    // 이번 질문 한 번을 미리 잡아 둔다. 답을 받으면 확정, 실패하면 돌려준다. 앞 질문의 답을 기다리는 중이면 새 질문은 받지 않는다(중복 클릭·동시 요청)
+    const rid = crypto.randomUUID();
+    let held = false;
+    if (gate) {
+      let g;
+      try { g = await gateCall("reserve", { rid }); } catch (e) { g = null; }
+      if (g && !g.ok && g.reason === "limit") { logAI(env, ectx, "limit"); return json({ error: "limit", message: limitMessage(P), ...quota, used: g.used, remaining: 0 }, 429); }
+      if (g && !g.ok && g.reason === "busy") return json({ error: "busy_user", message: "앞 질문의 답을 만드는 중이에요. 답이 나온 뒤 다시 물어봐 주세요. 횟수는 줄지 않았어요.", ...quota }, 429);
+      if (g && g.ok) { held = true; used = g.used - 1; }
+    }
     // ---- 앞선 대화(최대 2번)를 이어서 보낸다
     const messages = [];
     (Array.isArray(body.history) ? body.history.slice(-2) : []).forEach((h) => {
@@ -136,6 +162,7 @@ export default {
     });
     messages.push({ role: "user", content: "<자료>\n" + JSON.stringify(data) + "\n</자료>\n\n질문: " + q });
 
+    const tok = { i: 0, o: 0, w: 0 };   // 실제 원가를 재려고 토큰 수만 남긴다(질문·답 내용은 남기지 않음)
     let answer, why = "", useWeb = env.WEB_SEARCH !== "off", msgs = messages;
     const sources = [];
     try {
@@ -158,6 +185,9 @@ export default {
           throw new Error(why);
         }
         const out = await r.json();
+        const u = out.usage || {};
+        tok.i += (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+        tok.o += u.output_tokens || 0; tok.w += (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;
         if (out.stop_reason === "pause_turn") { msgs = [...messages, { role: "assistant", content: out.content }]; continue; }
         const texts = (out.content || []).filter((c) => c.type === "text");
         texts.forEach((c) => (c.citations || []).forEach((x) => {
@@ -170,6 +200,7 @@ export default {
     } catch (e) {
       if (!why) why = String(e && e.message || e).slice(0, 300);
       console.log("ai fail:", why);
+      if (held) { try { await gateCall("release", { rid }); } catch (e) {} }
       logAI(env, ectx, "fail");
       return json({ error: "ai", message: "AI가 지금 답하지 못했어요. 횟수는 줄지 않았어요. 잠시 뒤 다시 시도해 주세요.", detail: why, ...quota }, 502);
     }
@@ -177,12 +208,19 @@ export default {
     // ---- 답을 받은 경우에만 횟수를 센다 (저장이 잠깐 실패해도 답은 돌려준다)
     try {
       await Promise.all([
-        env.QUOTA.put(userKey, String(used + 1), { expirationTtl: P.per === "day" ? 2 * 86400 : 8 * 86400 }),
+        env.QUOTA.put(userKey, String(used + 1), { metadata: { n: used + 1 }, expirationTtl: P.per === "day" ? 2 * 86400 : 8 * 86400 }),
+        held ? gateCall("commit", { rid }) : null,
         env.QUOTA.put(ipKey, String(ipUsed + 1), { expirationTtl: 8 * 86400 }),
         env.QUOTA.put(allKey, String(allUsed + 1), { expirationTtl: 2 * 86400 }),
       ]);
     } catch (e) {}
-    logAI(env, ectx, "ok");
+    // 유료화 재검토 지표(주별 합계만): 이번 주 처음 질문한 이용자 수, 주 한도를 다 쓴 이용자 수. 누구인지는 남기지 않는다
+    if (P.per === "week") {
+      const bump = async (k) => { const v = +(await env.QUOTA.get(k)) || 0; await env.QUOTA.put(k, String(v + 1), { expirationTtl: 400 * 86400 }); };
+      if (used + 1 === 1) ectx.waitUntil(bump(`w:ask:${pk}`).catch(() => {}));
+      if (used + 1 === P.limit) ectx.waitUntil(bump(`w:reach:${pk}`).catch(() => {}));
+    }
+    logAI(env, ectx, "ok", tok);
     return json({ answer, sources, places: picked, asof: ctx.asof, ...quota, used: used + 1, remaining: Math.max(0, P.limit - used - 1) });
   },
   // 주변 새 건물 알림: 매일 한 번 alert-feed.json을 받아 등록된 위치와 거리를 재고, 새 기록이 있는 사람에게만 메일을 보낸다.
@@ -227,6 +265,64 @@ function limitMessage(P) {
 
 // 자료는 한 시간 동안 기억해 두고 다시 쓴다
 // 도시: cheongju(기본) → ai-context.json, chungju → chungju/ai-context.json
+// 아파트 단지 자료(fit.json — 맞춤 화면과 같은 파일). 거리·필터·가격 비교는 여기서 코드로 하고, AI는 결과만 설명한다.
+const APTS = {};
+async function loadApts(env, city) {
+  const c = APTS[city];
+  if (c && Date.now() - c.t < 3600e3) return c.v;
+  const base = (env.CONTEXT_URL || "https://turnoko.kr/ai-context.json").replace(/ai-context\.json$/, "");
+  const r = await fetch(base + (city === "chungju" ? "chungju/fit.json" : "fit.json"), { cf: { cacheTtl: 3600, cacheEverything: true } });
+  if (!r.ok) throw new Error("fit " + r.status);
+  const v = await r.json();
+  APTS[city] = { t: Date.now(), v };
+  return v;
+}
+export function budgetOf(q) {   // "3억", "3억5천", "2.5억", "30000만원" → 만원
+  const s = String(q).replace(/[,\s]/g, "");
+  let m = /(\d+(?:\.\d+)?)억(?:(\d+)천)?/.exec(s);
+  if (m) return Math.round(+m[1] * 10000 + (m[2] ? +m[2] * 1000 : 0));
+  m = /(\d{4,6})만/.exec(s);
+  return m ? +m[1] : null;
+}
+export function aptInfo(D, q, picked) {
+  const F = D.meta.aptFields, ix = Object.fromEntries(F.map((k, i) => [k, i])), BL = D.meta.bands;
+  const norm = (x) => String(x || "").replace(/[\s·()\-]/g, "").replace(/(아파트|APT)$/i, "");
+  const nq = norm(q);
+  const fmt = (a) => ({
+    단지: a[ix.name], 동네: a[ix.unit], 사용승인: a[ix.year] || null, 세대수: a[ix.households] || null,
+    세대당주차: a[ix.parkPerHH], 주차자료: a[ix.parkSrc] || null, 엘리베이터: a[ix.elev] == null ? null : a[ix.elev] > 0,
+    매매중앙값: (a[ix["sale[band,median만원,n]"]] || []).map((x) => ({ 면적: BL[x[0]], 중앙값만원: x[1], 거래: x[x.length - 1] })),
+    가격신뢰도: a[ix.priceTrust], 최근12달매매: a[ix.sale12n] || 0,
+  });
+  const units = picked.map((n) => n.split(" ")[0]);
+  const inUnit = (a) => units.some((u) => norm(a[ix.unit]) === norm(u) || norm(a[ix.unit]).startsWith(norm(u)));
+  // 질문 속 단지 이름 후보: 조사·'아파트'를 떼고 3글자 이상, 동네 이름·흔한 말은 뺀다
+  const STOP = /^(청주|충주|아파트|단지|실거래|실거래가|가격|주차|세대수|세대|세대당|몇|대야|엘리베이터|승강기|얼마|얼마야|어때|알려줘|알려|요즘|근처|주변|동네|이하|이상|정도|최근|지금|매물|살수|있는|없는|좋은|싼|새|오래된|무슨|어느|어떤)$/;
+  const toks = q.split(/\s+/).map((w) => w.replace(/[?!.,]+$/, "").replace(/(아파트|단지)?(들|은|는|이|가|을|를|의|에서|에|로|도|랑|하고|이야|야)?$/, ""))
+    .filter((w) => w.length >= 3 && !/(동|읍|면|리|가)$/.test(w) && !STOP.test(w) && !/^\d/.test(w) && !/억|만원/.test(w));
+  const exact = D.apts.filter((a) => { const n = norm(a[ix.name]); return n.length >= 3 && nq.includes(n); });
+  const part = exact.length ? [] : D.apts.filter((a) => toks.some((w) => norm(a[ix.name]).includes(norm(w))));
+  const near = part.filter(inUnit);
+  const named = (exact.length ? exact : near.length ? near : part).slice(0, 6);
+  const pre = (/([가-힣A-Za-z0-9]+)\s*(?:아파트|단지)/.exec(q) || [])[1] || "";   // '아파트' 바로 앞 낱말
+  const asked = !named.length && pre.length >= 3 && !/(동|읍|면|리)$/.test(pre) && !STOP.test(pre) && !/^\d/.test(pre) ? pre : null;
+  const out = { 설명: "아파트 매매 실거래 최근 12달(" + D.meta.months.join("~") + ") 단지·면적대별 중앙값(만원). 직거래·지분거래·해제 거래는 가격에서 뺌. 매물·호가 아님. 단지 순위는 공개 전(검증 중).", 기간: D.meta.months };
+  if (named.length) out.질문한단지 = named.map(fmt);
+  if (named.length > 1 && !exact.length) out.비슷한이름여러곳 = "질문한 이름이 들어간 단지가 여러 곳이라 모두 넣었음. 어느 단지인지 구분해서 말해.";
+  if (asked) { out.질문한단지이름 = asked; out.질문한단지찾음 = false; }
+  const bud = budgetOf(q);
+  if (bud && /아파트|단지|살 수|집/.test(q)) {
+    const L = D.apts.filter((a) => (units.length ? inUnit(a) : true)).map((a) => {
+      const ok = (a[ix["sale[band,median만원,n]"]] || []).filter((x) => x[1] <= bud);
+      return ok.length ? { a, ok } : null;
+    }).filter(Boolean).sort((x, y) => Math.max(...y.ok.map((z) => z[z.length - 1])) - Math.max(...x.ok.map((z) => z[z.length - 1])));
+    out.예산조건 = { 예산만원: bud, 범위: units.length ? units.join("·") : "도시 전체", 맞는단지수: L.length, 이답에넣은단지수: Math.min(8, L.length), 단지: L.slice(0, 8).map((o) => ({ ...fmt(o.a), 매매중앙값: o.ok.map((x) => ({ 면적: BL[x[0]], 중앙값만원: x[1], 거래: x[x.length - 1] })) })), 정렬: "거래 많은 순(순위 아님)" };
+  } else if (!named.length && units.length && /아파트|단지/.test(q) && /주차|세대|연식|몇 년|엘리베이터|승강기|오래|새/.test(q)) {
+    const L = D.apts.filter(inUnit).sort((x, y) => (y[ix.households] || 0) - (x[ix.households] || 0));
+    out.동네단지 = { 범위: units.join("·"), 단지수: L.length, 이답에넣은단지수: Math.min(12, L.length), 단지: L.slice(0, 12).map(fmt), 정렬: "세대수 많은 순(순위 아님)" };
+  }
+  return out.질문한단지 || out.질문한단지찾음 === false || out.예산조건 || out.동네단지 ? out : undefined;
+}
 const CITIES = { cheongju: { name: "청주시", path: "ai-context.json" }, chungju: { name: "충주시", path: "chungju/ai-context.json" } };
 const CACHE = {};
 // 살기 좋은 동네 지수 순위 (법정동 단위, livable-score-bj.json). 도시별로 점수 순으로 정렬해 한 시간 기억한다.
@@ -242,6 +338,8 @@ async function loadLivable(env, CN) {
   const rows = (LIV.v.units || []).filter((u) => u.city === city).sort((a, b) => b.score - a.score);
   return {
     설명: "살기 좋은 동네 지수(터놓고 자체 기준, 법정동 단위, 100점 만점). 6개 분야(생활 편의·주거·환경·활력·교통·교육) 점수를 합친 참고 점수이고, 같은 점수면 같은 순위로 보지 않고 목록 순서를 따랐어요. 일부 동네는 같은 행정동의 작은 법정동을 묶은 곳이에요.",
+    산정방법: "개별 평가 항목(시설 거리·수, 인구 증감 등)을 청주·충주 비교 동네 안에서 백분위(0~100)로 바꾼 뒤, 분야 안에서 가중평균하고 6개 분야를 같은 비중으로 평균한 상대평가 점수. 생활 편의 분야는 생활권 점수(원점수)를 같은 방식으로 백분위로 바꾼 값이라 생활권 점수와 숫자가 다름. 자세한 항목·가중치는 사이트 '산정 방법' 페이지(/동네/산정-방법/).",
+    판: LIV.v.meta && LIV.v.meta.version ? LIV.v.meta.version.edition : 4,
     기준일: LIV.v.meta && (LIV.v.meta.asof || LIV.v.meta.pop_month),
     순위: rows.map((u, i) => ({ 순위: i + 1, 동네: u.name, 구: u.gu, 점수: u.score, 분야: u.axes })),
   };
@@ -265,7 +363,7 @@ function dongInfo(D, CN, picked) {
   picked.forEach((n) => { const s = D.idx[city + "|" + n] || D.idx[city + "|" + n.split(" ")[0]]; if (s && U[s]) out[n] = U[s]; });
   const grow = Object.values(U).filter((u) => u.도시 === city && u["3년인구증감률"] != null)
     .sort((a, b) => b["3년인구증감률"] - a["3년인구증감률"]).slice(0, 5)
-    .map((u) => ({ 동네: u.동네, "3년인구증감률": u["3년인구증감률"], 인구적음: u.인구적음 }));
+    .map((u) => ({ 동네: u.동네, "3년인구증감률퍼센트": Math.round(u["3년인구증감률"] * 1000) / 10, 인구적음: u.인구적음 }));
   // 새 공공데이터: 인구이동(행정동 단위, 법정동으로 나누지 않음)·일반음식점·도시개발사업. 자료가 없으면 넣지 않는다
   const N = D.nd || {}, norm = (x) => String(x || "").replace(/[·\s]/g, "").replace(/\(.*?\)/g, "");
   const mig = {}, food = {};
@@ -277,7 +375,7 @@ function dongInfo(D, CN, picked) {
     if (r && r.city === city) food[n] = { 영업중일반음식점: r.open_now, 최근12달새로연곳: r.opened12, 최근12달닫은곳: r.closed12, 많은업태: r.kinds };
   });
   const near = (N.urban_dev && N.urban_dev.near3km) || {}, nearOf = {};
-  picked.forEach((n) => { const L = near[n] || near[n.split(" ")[0]]; if (L) nearOf[n] = L.map((x) => ({ 사업명: x[0], 동네중심에서km: x[1] })); });
+  picked.forEach((n) => { const L = near[n] || near[n.split(" ")[0]]; if (L) nearOf[n] = L.map((x) => ({ 사업명: x[0], 동네중심에서직선km: x[1] })); });
   const dev = ((N.urban_dev && N.urban_dev.rows) || []).filter((d) => d.city === city).map((d) => ({ 사업명: d.name, 위치: d.addr, 시작: d.start, 종료: d.end, 면적: d.area, 수용세대: d.hh, 방식: d.way, 사업지점반경1km아파트단지수: d.apts1km }));
   return { 설명: (D.sum.meta || {}).설명, 동네요약: out, 사람이늘어나는동네: grow,
     인구이동: Object.keys(mig).length ? { 설명: N.migration.note + " 행정동 단위 자료라 법정동과 경계가 다를 수 있음.", 동네: mig } : undefined,
@@ -313,7 +411,9 @@ export function pickPlaces(ctx, q, selected) {
   const hits = [];
   for (const n of names) {
     const stem = n.replace(/(동|읍|면|구|가)$/, "");
-    if (q.includes(n) || (stem.length >= 2 && q.includes(stem))) {
+    // 낱말 앞이 한글이면 다른 동네 이름의 일부다 (예: '연수동' 속 '수동')
+    const at = (s) => { let i = q.indexOf(s); while (i >= 0) { if (i === 0 || !/[가-힣]/.test(q[i - 1])) return true; i = q.indexOf(s, i + 1); } return false; };
+    if (at(n) || (stem.length >= 2 && at(stem))) {
       if (!hits.some((h) => h.includes(n) || n.includes(h))) hits.push(n);
     }
     if (hits.length >= 3) break;
@@ -392,9 +492,9 @@ export function deviceOf(ua) {
 }
 
 // AI 질문 결과도 같은 방식으로 남긴다: ok(답함), fail(AI 실패), limit(무료 횟수를 다 쓰고 또 물음)
-function logAI(env, ctx, kind) {
+function logAI(env, ctx, kind, tok) {
   const key = `a:${periodKey("day")}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  const p = env.QUOTA.put(key, "1", { metadata: { k: kind }, expirationTtl: 400 * 86400 }).catch(() => {});
+  const p = env.QUOTA.put(key, "1", { metadata: tok ? { k: kind, i: tok.i, o: tok.o, w: tok.w } : { k: kind }, expirationTtl: 400 * 86400 }).catch(() => {});
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
 }
 
@@ -586,4 +686,30 @@ async function alertRun(env) {
   }
   for (const s of done) await env.QUOTA.put(s.k, "1", { metadata: { ...s.m, l: maxD } });
   console.log(`alert: subs ${subs.length}, mails ${msgs.length}, updated ${done.length}`);
+}
+
+// ---------- 무료 질문 횟수 (Durable Object, 이용자 1명 = 객체 1개) ----------
+// 같은 객체로 오는 요청은 하나씩 처리되고, 저장소를 읽고 쓰는 동안 다른 요청이 끼어들지 않는다 → 동시 요청에도 한도를 넘지 않는다.
+// 저장하는 것: 이번 주 키, 사용 수, 답을 기다리는 질문의 임시 번호와 시각. 기기·IP 원래 값이나 질문 내용은 없다(객체 이름부터 해시).
+const HOLD_MS = 300e3;   // 답 없이 5분이 지나면(서버가 중간에 멈춘 경우) 잡아 둔 1회를 돌려준다
+export class QuotaGate {
+  constructor(state) { this.state = state; this.s = state.storage; }
+  // 처리 전체를 한 덩어리로 막아 두어, 앞 요청이 끝나기 전에는 다음 요청이 같은 값을 읽지 못하게 한다
+  fetch(request) { return this.state.blockConcurrencyWhile(() => this.handle(request)); }
+  async handle(request) {
+    const b = await request.json(), now = Date.now();
+    let st = (await this.s.get("st")) || { pk: "", used: 0, holds: {} };
+    if (st.pk !== b.pk) st = { pk: b.pk, used: Math.max(0, +b.seed || 0), holds: {} };   // 새 주(또는 처음): 예전 KV에 남은 사용 수에서 시작
+    for (const [k, t] of Object.entries(st.holds)) if (now - t > HOLD_MS) { delete st.holds[k]; st.used = Math.max(0, st.used - 1); }
+    let out;
+    if (b.op === "reserve") {
+      if (Object.keys(st.holds).length) out = { ok: false, reason: "busy", used: st.used };
+      else if (st.used >= b.limit) out = { ok: false, reason: "limit", used: st.used };
+      else { st.used++; st.holds[b.rid] = now; out = { ok: true, used: st.used }; }
+    } else if (b.op === "commit") { delete st.holds[b.rid]; out = { ok: true, used: st.used }; }
+    else if (b.op === "release") { if (st.holds[b.rid]) { delete st.holds[b.rid]; st.used = Math.max(0, st.used - 1); } out = { ok: true, used: st.used }; }
+    else out = { used: st.used, inflight: Object.keys(st.holds).length };
+    await this.s.put("st", st);
+    return new Response(JSON.stringify(out), { headers: { "content-type": "application/json" } });
+  }
 }

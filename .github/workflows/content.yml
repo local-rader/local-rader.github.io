@@ -1,0 +1,37 @@
+# 인스타그램 콘텐츠용 자료 뽑기 (손으로 실행). 최신 자료로 CSV·JSON을 만들어 실행 결과의 '첨부 파일(Artifacts)'로 내려받는다. 저장소에는 넣지 않는다.
+name: 콘텐츠 자료 뽑기
+
+on:
+  workflow_dispatch:
+    inputs:
+      own:
+        description: "소득별 표의 보유자금 가정(만원, 비우면 기본 4가지 조합)"
+        required: false
+        default: ""
+      budget:
+        description: "같은 예산 비교 금액(만원)"
+        required: false
+        default: "30000"
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 뽑기
+        run: |
+          ARGS="--budget ${{ inputs.budget || '30000' }}"
+          if [ -n "${{ inputs.own }}" ]; then ARGS="$ARGS --own ${{ inputs.own }}"; fi
+          python -u tools/content_export.py $ARGS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: content-${{ github.run_number }}
+          path: content/
+          retention-days: 30

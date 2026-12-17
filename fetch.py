@@ -859,7 +859,7 @@ def add_pop(ctx, places):
     ch = sorted(({"행정동": k, "증감률": pct(v["pop"][0], v["pop"][-1]), "인구": v["pop"][-1]} for k, v in U.items()), key=lambda x: -x["증감률"])
     ctx.setdefault("rankings", {})[f"인구증가율_상위({ms[0]}~{ms[-1]})"] = ch[:5]
     ctx["rankings"][f"인구감소율_상위({ms[0]}~{ms[-1]})"] = ch[::-1][:5]
-    ctx["definitions"]["인구"] = (f"행정안전부 행정동별 주민등록 인구(매월 말일). {ms[0]}(청주·청원 통합)~{ms[-1]}. "
+    ctx["definitions"]["인구"] = (f"행정안전부 행정동별 주민등록 인구(매월 말일). {ms[0]}{'(청주·청원 통합)' if CITYK == '청주' else ''}~{ms[-1]}. "
                                 "한 법정동이 나뉜 행정동은 합침. 주민등록 기준이라 실제 거주와 다를 수 있고, 늘고 준 이유는 자료에 없음")
 
 

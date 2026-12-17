@@ -12,3 +12,12 @@ id = "__KV_ID__"
 # 주변 새 건물 알림: 매일 09:13(한국 시간)에 alert-feed.json을 확인한다
 [triggers]
 crons = ["13 0 * * *"]
+
+# 무료 질문 횟수: 이용자마다 하나씩 차례로 세는 Durable Object (무료 요금제에서 쓸 수 있는 SQLite 저장 방식)
+[[durable_objects.bindings]]
+name = "QUOTA_DO"
+class_name = "QuotaGate"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QuotaGate"]
