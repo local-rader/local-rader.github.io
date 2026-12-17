@@ -55,7 +55,7 @@ def main():
     prev = load(PART, {})
     pm = (prev.get("meta") or {}).get("partial")
     from datetime import timedelta
-    resume = pm if pm and pm.get("day", "") >= (date.today() - timedelta(days=3)).isoformat() else None   # 3일 안에 받다 만 자료가 있으면 이어받기
+    resume = pm if pm and pm.get("day", "") >= (date.today() - timedelta(days=14)).isoformat() else None   # 14일 안에 받다 만 자료가 있으면 이어받기(포털이 며칠 응답하지 않아도 처음부터 다시 받지 않게)
     out = {"meta": {}, "rows": list(prev.get("rows", [])) if resume else []}
     fields = ["city", "gu", "place", "status", "kind", "open", "close", "lat", "lng", "area"]
     stat = {}
