@@ -4,7 +4,7 @@ name: 새 공공데이터 5종 수집
 
 on:
   schedule:
-    - cron: "37 19 * * *"   # 매일 한국시간 04:37 — 포털이 응답할 때만 받고, 받은 만큼 저장·다음 날 이어받기
+    - cron: "7 17 * * *"   # 매일 한국시간 02:07 — 다른 자동 작업(03~05시)과 겹치지 않게. 포털이 응답할 때만 받고 이어받기
   workflow_dispatch:
     inputs:
       only:
@@ -71,7 +71,7 @@ jobs:
         run: |
           git config user.name "dongne-radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in migration.json restaurants.json urban-dev.json green.json roadpop.json recap-park.json chungju/recap-park.json newdata-summary.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in migration.json restaurants.json restaurants.partial.json urban-dev.json green.json roadpop.json recap-park.json chungju/recap-park.json newdata-summary.json newapis-log.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then echo "바뀐 자료가 없습니다."; exit 0; fi
           git commit -m "새 공공데이터 $(TZ=Asia/Seoul date +%F)"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 10; done
