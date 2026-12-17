@@ -148,6 +148,19 @@ def main():
         if loc:
             groups.setdefault(apt_match.xy(loc), []).append(name)
     LINK = apt_match.link(groups, kxy, axy)
+    # 필지가 달라 못 맞춘 단지: 같은 법정동 안에서 핵심 이름이 같고 세대수까지 같은 K-apt 단지가 딱 하나면 연결 (어림 아님, 둘 다 맞을 때만)
+    used_codes = {v["k"]["code"] for v in LINK.values() if v.get("k") and v["k"].get("code")}
+    kbyplace = {}
+    for code, (nm, bjd, addr, hh, ud) in K.items():
+        if code in used_codes:
+            continue
+        d = D.get(code) or []
+        park = (d[0] or 0) + (d[1] or 0) if d and (d[0] is not None or d[1] is not None) else None
+        for w in (addr or "").split():
+            if re.fullmatch(r"\S+[동리가읍면]", w):
+                kbyplace.setdefault(w, []).append({"name": nm, "code": code, "hh": hh, "ud": (ud or "")[:8], "park": park,
+                                                   "bus": num(d[2]) if d else None, "elev": d[8] if len(d) > 8 else None})
+    NAME_LINK = 0
     # 1㎞ 상가 (직선거리, 행정구역 경계 밖 포함)
     import shop_score
     SP = load(R("stores-points.json"), {"points": []})["points"]
@@ -194,6 +207,14 @@ def main():
         lat, lng, sch, sm = loc
         ln = LINK.get((apt_match.xy(loc), name)) or {"k": None, "a": None, "note": "연결 자료 없음"}
         kk, aa = ln["k"] or {}, ln["a"] or {}
+        if not kk.get("code") and aa.get("hh"):
+            cands = [k for k in kbyplace.get(place.split("(")[0], []) if apt_match.core(k["name"]) == apt_match.core(name) and k["hh"] == aa["hh"]
+                     and apt_match.digits(k["name"]) == apt_match.digits(name) and k["code"] not in used_codes]
+            if len(cands) == 1:
+                kk = cands[0]
+                used_codes.add(kk["code"])
+                ln = dict(ln, note="연결(이름·세대수 일치, 필지 번호 다름)")
+                NAME_LINK += 1
         hh = kk.get("hh") or aa.get("hh") or None
         hh_src = "K-apt" if kk.get("hh") else ("건축물대장" if aa.get("hh") else None)
         ud = kk.get("ud") or ""
@@ -368,7 +389,7 @@ def main():
                                 "살기 좋은 동네 지수(우리동네 터놓고)", "국토교통부 건축HUB 건축인허가정보"]},
            "units": units, "apts": sorted(apts, key=lambda a: (a[0], a[1]))}
     json.dump(out, open(P("fit.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print(f"{CITY}: 동네 {len(units)}, 단지 {len(apts)} (주차 있음 {sum(1 for a in apts if a[9])}), 파일 {os.path.getsize(P('fit.json')) // 1024}KB")
+    print(f"{CITY}: 동네 {len(units)}, 단지 {len(apts)} (주차 있음 {sum(1 for a in apts if a[9])}, 이름·세대수로 이은 단지 {NAME_LINK}), 파일 {os.path.getsize(P('fit.json')) // 1024}KB")
 
 
 if __name__ == "__main__":
