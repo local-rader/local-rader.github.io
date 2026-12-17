@@ -3,6 +3,9 @@ name: 상가 업종 개수
 
 on:
   workflow_dispatch:
+  # 월별 자동 실행 (매월 2일 한국시간 03:13). 운영 일정은 배포 승인 뒤 아래 두 줄의 주석을 푼다.
+  # schedule:
+  #   - cron: "13 18 1 * *"
 
 permissions:
   contents: write
@@ -34,7 +37,10 @@ jobs:
           else
             git worktree add -q --detach /tmp/ds && git -C /tmp/ds checkout -q --orphan data-stores && git -C /tmp/ds rm -rfq .
           fi
-          mkdir -p /tmp/ds/stores && cp stores-snap.json.gz "/tmp/ds/stores/$M.json.gz"
+          if [ ! -s stores-snap.json.gz ]; then echo "이번 달 스냅샷이 없어(수집 실패) 저장하지 않습니다. 이전 자료는 그대로입니다."; exit 0; fi
+          cp stores_diff.py stores_validate.py /tmp/ds/ 2>/dev/null || true
+          python stores_validate.py stores-snap.json.gz /tmp/ds "$M"
+          rm -f /tmp/ds/stores_diff.py /tmp/ds/stores_validate.py
           printf '상가 월별 스냅샷 (터놓고). 사이트에 쓰이지 않음. 형식: stores_count.py, 판별: stores_diff.py\n' > /tmp/ds/README.md
           git -C /tmp/ds add -A
           git -C /tmp/ds diff --cached --quiet || git -C /tmp/ds commit -qm "상가 스냅샷 $M"
