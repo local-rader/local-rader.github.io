@@ -59,7 +59,7 @@ jobs:
         run: |
           python pop_growth.py
           python build_dong_pages.py
-          python dong_check.py   # 동네 페이지 점수 = 사이트 지수 파일 점수 확인 (다르면 실패)
+          python dong_check.py || { echo "동네 페이지 점수가 지수 파일과 달라 새 페이지를 버림"; git checkout -- 동네 sitemap.xml; }   # 다르면 이전 페이지 유지
       - name: 전환 검증 실패 알림
         if: ${{ !cancelled() && hashFiles('index-switch-report.json') != '' }}
         env:
