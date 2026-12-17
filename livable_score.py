@@ -426,7 +426,17 @@ def score(U, val, note, axes=AXES, low=LOW_IS_GOOD, label=LABEL, rules=None):
 
 def main(out_name):
     c = collect()
-    out = score(c["U"], c["val"], c["note"])
+    cand_name = os.environ.get("LIVABLE_CANDIDATE", "").strip()   # 비어 있으면 4판(기본). 5판 전환 승인 후에만 자동 작업에 넣는다
+    if cand_name:
+        import livable_lab
+        cand = livable_lab.CANDIDATES[cand_name]
+        c["mode"] = "bj" if os.environ.get("LIFE_UNIT", "") == "bj" else "hj"
+        if cand["add"]:
+            cand["add"](c)
+        out = score(c["U"], c["val"], c["note"], cand["axes"], cand["low"], cand["label"])
+        out["meta"]["version"] = {"candidate": cand_name, "desc": cand["desc"]}
+    else:
+        out = score(c["U"], c["val"], c["note"])
     res, note = out["units"], out["meta"]["note"]
     with open(out_name, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=0)
