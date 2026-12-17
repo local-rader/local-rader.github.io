@@ -52,6 +52,12 @@ def migration_summary():
     ms = sorted({m for u in M["units"].values() for m in u["m"]})
     last = ms[-1]
     win = [ym_add(last, -k) for k in range(12)]
+    # 검증: 12달 × 5개 구·시 × 들어옴/나감이 모두 받아졌을 때만 화면에 낸다
+    regs = ["4311100000", "4311200000", "4311300000", "4311400000", "4313000000"]
+    need = [f"{r}|{m}|{d}" for r in regs for m in win for d in ("in", "out")]
+    have = sum(1 for k in need if k in (M.get("done") or {}))
+    if have < len(need):
+        return {"status": f"수집 중 ({have}/{len(need)})", "window": [win[-1], win[0]]}
     out, unmatched = {}, []
     for code, u in M["units"].items():
         nm = life.MERGE_CJ.get(u["name"], u["name"]) if u["city"] == "충주" else u["name"]
@@ -87,7 +93,7 @@ def migration_summary():
         r["from"] = sorted(r["from"].items(), key=lambda x: -x[1])[:5]
         r["to"] = sorted(r["to"].items(), key=lambda x: -x[1])[:5]
         r["months"] = {m: v for m, v in sorted(r["months"].items())}
-    return {"status": "ok" if full == 12 else f"최근 12달 중 {full}달만 있음", "window": [win[-1], win[0]], "months_have": [ms[0], ms[-1]], "unit": "행정동",
+    return {"status": "ok", "window": [win[-1], win[0]], "months_have": [ms[0], ms[-1]], "unit": "행정동",
             "ages": ["0~9세", "10대", "20대", "30대", "40대", "50대", "60대", "70세 이상"],
             "scope": ["같은 구 안", "같은 시 다른 구", "충북 다른 시군", "다른 시도"], "units": out, "unmatched": unmatched,
             "note": "주민등록 전입신고 기준. 같은 구 안 동끼리 옮긴 것도 포함. 청주 4개 구 사이 이동은 '같은 시 다른 구'."}
@@ -134,6 +140,8 @@ def restaurant_summary():
     for r in units.values():
         r["kinds"] = sorted(r["kinds"].items(), key=lambda x: -x[1])[:5]
     tot = len(R["rows"])
+    if R["meta"].get("partial"):
+        return {"status": "수집 중"}
     return {"status": "ok", "updated": R["meta"].get("updated"), "units": units, "city_monthly": {c: dict(sorted(v.items())) for c, v in city_m.items()},
             "matched_share": round(1 - sum(miss.values()) / tot, 3) if tot else None, "unmatched_top": sorted(miss.items(), key=lambda x: -x[1])[:10],
             "window_from": t12, "note": "일반음식점 인허가 자료만. 휴게음식점(카페 일부)·다른 업종은 없음. 전체 상권 변화가 아님.",

@@ -9,7 +9,7 @@ import os
 import time
 from datetime import date, timedelta
 
-from nd_common import portal_ok, CALLS, get_json, items_of, load, save, total_of
+from nd_common import portal_ok, CALLS, STOP, get_json, items_of, load, log_run, save, total_of
 
 URL = "https://apis.data.go.kr/1741000/ppltnDataStus/selectPpltnDataStus"
 ALL = "1000000000"   # 전국 (응답에서 확인: 전출지에 넣으면 모든 시도가 나옴)
@@ -139,6 +139,7 @@ def finish(D):
                       "fields": "m[YYYYMM] = {i: 들어옴, o: 나감} 각각 [합계, 연령 0-9…70+ 8칸, 범위(같은 구·같은 시 다른 구·충북 다른 시군·다른 시도), 상위 8개 상대 지역]",
                       "calls": CALLS["n"]})
     save(OUT, D)
+    log_run("인구이동", {"months": D["meta"]["months"], "units": len(D["units"]), "stopped": D["meta"].get("stopped")})
     print("저장:", len(D["units"]), "개 행정동,", D["meta"]["months"], "호출", CALLS["n"], D["meta"].get("stopped", ""))
 
 

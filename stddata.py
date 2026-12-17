@@ -7,7 +7,7 @@
 import time
 from datetime import date
 
-from nd_common import portal_ok, CALLS, get_json, items_of, load, save, total_of
+from nd_common import portal_ok, CALLS, get_json, items_of, load, log_run, save, total_of
 
 APIS = {
     "urban-dev.json": ("https://api.data.go.kr/openapi/tn_pubr_public_urban_dev_proj_api", "전국도시개발사업정보표준데이터"),
@@ -66,6 +66,7 @@ def main():
                             "fields": sorted({k for it in rows[:200] for k in it})},
                    "rows": keep, "prev_count": len(prev.get("rows", []))}, indent=1)
         print(out, "전국", len(rows), "/", total, "→ 청주·충주", len(keep), "시도별", dict(sorted(sidos.items(), key=lambda x: -x[1])[:20]), err or "")
+    log_run("표준데이터", {})
     print("호출", CALLS["n"])
 
 

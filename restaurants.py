@@ -4,17 +4,19 @@
 - 좌표는 EPSG:5174(보정계수 없는 Bessel 중부원점 TM) → WGS84로 바꾸고, 지번주소의 동·리 이름과 함께 저장. 좌표가 청주·충주 범위를 벗어나면 좌표를 비운다.
 - 음식점만의 자료다. 전체 상권의 개업·폐업으로 일반화하지 않는다.
 """
+import os
 import re
 import time
 import urllib.parse
 from datetime import date
 
-from nd_common import portal_ok, CALLS, get_json, items_of, save, total_of
+from nd_common import portal_ok, CALLS, HERE, get_json, items_of, log_run, save, total_of
 
 URL = "https://apis.data.go.kr/1741000/general_restaurants/info"
 CITIES = {"청주": "충청북도 청주시", "충주": "충청북도 충주시"}
 BOX = (36.3, 37.25, 127.25, 128.25)   # 청주·충주를 넉넉히 감싸는 위경도 범위
 OUT = "restaurants.json"
+PART = "restaurants.partial.json"   # 받는 중인 자료. 다 받고 검증을 통과해야 restaurants.json을 바꾼다
 
 
 def tm_to_wgs():
@@ -50,9 +52,10 @@ def main():
     T = tm_to_wgs()
     T0 = time.time()
     from nd_common import load
-    prev = load(OUT, {})
+    prev = load(PART, {})
     pm = (prev.get("meta") or {}).get("partial")
-    resume = pm if pm and pm.get("day") == date.today().isoformat() else None   # 오늘 받다 만 자료가 있으면 이어받기
+    from datetime import timedelta
+    resume = pm if pm and pm.get("day", "") >= (date.today() - timedelta(days=3)).isoformat() else None   # 3일 안에 받다 만 자료가 있으면 이어받기
     out = {"meta": {}, "rows": list(prev.get("rows", [])) if resume else []}
     fields = ["city", "gu", "place", "status", "kind", "open", "close", "lat", "lng", "area"]
     stat = {}
@@ -102,10 +105,10 @@ def main():
             page += 1
             if page % 25 == 0:   # 중간 저장(시간 제한에 걸려도 이어받을 수 있게)
                 done = [c for c in CITIES if c != city and c in stat]
-                save(OUT, {"meta": {"partial": {"day": date.today().isoformat(), "city": city, "page": page, "got": got, "done": done}, "stats": stat}, "rows": out["rows"]})
+                save(PART, {"meta": {"partial": {"day": date.today().isoformat(), "city": city, "page": page, "got": got, "done": done}, "stats": stat}, "rows": out["rows"]})
             time.sleep(0.05)
         stat[city] = {"api_total": total, "saved": got, "coord_out_of_area": bad_xy}
-        save(OUT, {"meta": {"partial": {"day": date.today().isoformat(), "city": None, "page": 1, "got": 0, "done": list(stat)}, "stats": stat}, "rows": out["rows"]})
+        save(PART, {"meta": {"partial": {"day": date.today().isoformat(), "city": None, "page": 1, "got": 0, "done": list(stat)}, "stats": stat}, "rows": out["rows"]})
         print(city, stat[city], "호출", CALLS["n"])
     # 같은 관리번호가 없어서(응답에 MNG_NO는 있으나 저장 안 함) 완전히 같은 줄만 중복으로 본다
     seen, rows = set(), []
@@ -122,7 +125,18 @@ def main():
                        coord="EPSG:5174 → WGS84 변환(pyproj). 범위를 벗어난 좌표는 비움",
                        caution="일반음식점만의 자료. 휴게음식점·카페 일부·다른 업종은 없음. 전체 상권 변화로 일반화하지 않음",
                        with_coord=sum(1 for r in rows if r[7] is not None), with_place=sum(1 for r in rows if r[2]))
-    save(OUT, out)
+    ok = all(st and st.get("api_total") and st["saved"] >= 0.98 * st["api_total"] for st in (stat.get(c) for c in CITIES)) and not out["meta"].get("error")
+    if ok:
+        save(OUT, out)
+        try:
+            os.remove(os.path.join(HERE, PART))
+        except OSError:
+            pass
+    else:
+        out["meta"]["partial"] = {"day": date.today().isoformat(), "city": None, "page": 1, "got": 0, "done": [c for c in CITIES if (stat.get(c) or {}).get("saved")]}
+        save(PART, out)
+        print("다 받지 못해 restaurants.json은 그대로 두고 받는 중 자료만 저장", flush=True)
+    log_run("음식점", {"complete": ok, "stats": stat})
     print("저장", len(rows), "곳, 좌표", out["meta"]["with_coord"], "동 이름", out["meta"]["with_place"], "중복 제거", dup)
 
 

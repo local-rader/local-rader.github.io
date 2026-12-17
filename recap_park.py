@@ -10,7 +10,7 @@ import time
 from datetime import date, timedelta
 
 import apt_match
-from nd_common import portal_ok, CALLS, get_json, items_of, load, save
+from nd_common import portal_ok, CALLS, get_json, items_of, load, log_run, save
 
 URL = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrRecapTitleInfo"
 CITY = os.environ.get("TURNOKO_CITY", "청주")
@@ -71,6 +71,7 @@ def main():
     out["meta"].update(source="국토교통부 건축HUB 건축물대장 총괄표제부", updated=date.today().isoformat(), pnus=len(out["pnu"]), with_park=have,
                        note="필지 전체 합계. 주차 칸이 비거나 0이면 자료 없음", calls=CALLS["n"])
     save(D + "recap-park.json", out, indent=None)
+    log_run("총괄표제부 " + CITY, {"pnus": len(out["pnu"]), "with_park": have})
     print("저장: 필지", len(out["pnu"]), "주차 있음", have, "호출", CALLS["n"])
 
 

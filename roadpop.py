@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 from datetime import date
 
-from nd_common import portal_ok, CALLS, get_json, items_of, mask, save, total_of
+from nd_common import portal_ok, CALLS, get_json, items_of, load, log_run, mask, save, total_of
 
 URL = "https://apis.data.go.kr/1741000/rnPpltnHhStus/selectRnPpltnHhStus"
 SGG = {"43111": ("청주", "상당구"), "43112": ("청주", "서원구"), "43113": ("청주", "흥덕구"), "43114": ("청주", "청원구"), "43130": ("충주", "")}
@@ -123,7 +123,11 @@ def main():
     out["meta"] = {"source": "행정안전부 도로명별 주민등록 인구 및 세대현황 + 브이월드 도로명주소 도로(LT_L_SPRD)", "ym": ym, "updated": date.today().isoformat(),
                    "fields": ["city", "gu", "roadNmCd", "roadNm", "pop", "hh", "lat", "lng"], "stats": stats,
                    "note": "실험 자료. 도로 대표 지점은 도로 선 위 점들의 평균이라 긴 도로는 실제 거주지와 멀 수 있음. 아파트 세대도 해당 도로에 포함돼 있음."}
-    save("roadpop.json", out)
+    if any(v.get("error") for v in stats.values()) and load("roadpop.json", {}).get("roads"):
+        print("일부 시군구를 못 받아 기존 roadpop.json을 그대로 둠", flush=True)   # 불완전한 자료로 덮어쓰지 않음
+    else:
+        save("roadpop.json", out)
+    log_run("도로명 인구", {"stats": stats})
 
 
 if __name__ == "__main__":
