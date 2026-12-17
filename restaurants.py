@@ -46,12 +46,21 @@ def place_of(lot):
 
 def main():
     T = tm_to_wgs()
-    out = {"meta": {}, "rows": []}
+    from nd_common import load
+    prev = load(OUT, {})
+    pm = (prev.get("meta") or {}).get("partial")
+    resume = pm if pm and pm.get("day") == date.today().isoformat() else None   # 오늘 받다 만 자료가 있으면 이어받기
+    out = {"meta": {}, "rows": list(prev.get("rows", [])) if resume else []}
     fields = ["city", "gu", "place", "status", "kind", "open", "close", "lat", "lng", "area"]
     stat = {}
     for city, addr in CITIES.items():
         raw = "&" + urllib.parse.quote("cond[ROAD_NM_ADDR::LIKE]") + "=" + urllib.parse.quote(addr)
+        if resume and city in resume.get("done", []):
+            stat[city] = prev["meta"]["stats"].get(city)
+            continue
         page, total, got, bad_xy = 1, None, 0, 0
+        if resume and resume.get("city") == city:
+            page, got = resume["page"], resume["got"]
         while True:
             o = get_json(URL, {"pageNo": page, "numOfRows": 100, "returnType": "json"}, raw)
             if o is None:
@@ -86,8 +95,12 @@ def main():
             if not its or got >= (total or 0):
                 break
             page += 1
+            if page % 25 == 0:   # 중간 저장(시간 제한에 걸려도 이어받을 수 있게)
+                done = [c for c in CITIES if c != city and c in stat]
+                save(OUT, {"meta": {"partial": {"day": date.today().isoformat(), "city": city, "page": page, "got": got, "done": done}, "stats": stat}, "rows": out["rows"]})
             time.sleep(0.05)
         stat[city] = {"api_total": total, "saved": got, "coord_out_of_area": bad_xy}
+        save(OUT, {"meta": {"partial": {"day": date.today().isoformat(), "city": None, "page": 1, "got": 0, "done": list(stat)}, "stats": stat}, "rows": out["rows"]})
         print(city, stat[city], "호출", CALLS["n"])
     # 같은 관리번호가 없어서(응답에 MNG_NO는 있으나 저장 안 함) 완전히 같은 줄만 중복으로 본다
     seen, rows = set(), []
