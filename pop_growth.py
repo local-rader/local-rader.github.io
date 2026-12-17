@@ -72,6 +72,7 @@ def table(S, last):
         if s.get(y3) and s.get(last):
             r.update(p0=s[y3], g3=round(s[last] / s[y3] - 1, 4), small=s[y3] < 3000)
         if s.get(y1) and s.get(last):
+            r["q0"] = s[y1]   # 1년 전 인구(표에 시작 인구로 보임)
             r["g1"] = round(s[last] / s[y1] - 1, 4)
         rows[nm] = r
     return {"from3": y3, "from1": y1, "to": last, "units": rows}

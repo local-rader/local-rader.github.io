@@ -148,6 +148,53 @@ def page(title, desc, url, body, crumbs, ld_extra=None):
 """
 
 
+def LIFE_NOTE(u, lf):
+    """생활권 점수(원점수)와 지수 분야 '생활 편의'(백분위 변환값)가 다른 이유"""
+    gs, ax = lf.get("score"), u["axes"].get("생활 편의")
+    if EDITION >= 5:
+        return (f"위 생활권 점수 {gs}점은 17개 시설 접근성 점수이고, 분야별 점수의 '생활 편의' {ax}점은 다른 분야와 겹치는 4개 시설(버스정류소·공원·학교·학원)을 뺀 "
+                "13개 시설로 따로 계산해 84곳 안 백분위로 바꾼 값이라 숫자가 달라요.")
+    return (f"위 생활권 점수 {gs}점은 17개 시설 접근성의 원점수이고, 분야별 점수의 '생활 편의' {ax}점은 그 생활권 점수를 다른 항목과 같은 방식으로 "
+            "84곳 안 백분위(0~100)로 바꾼 값이에요. 같은 결과를 두 방식으로 보여 줘서 숫자가 달라요.")
+
+
+def permit_counts(LF, LV):
+    """동네(법정동 묶음)별 최근 12달 건축 허가 수 두 가지 — 기준을 분명히 나누어 센다.
+    all  = 허가일이 있고 용도나 공사 종류가 기록된 모든 기록(용도변경·대수선 등 포함) — AI 질문 자료(ai-context)와 같은 기준
+    bld  = 그중 건물을 새로 짓거나 늘리는 허가(신축·증축·개축·재축·이전) — 맞춤·변화 화면의 '새 허가'와 같은 기준
+    기간은 자료 기준일부터 1년 전 같은 날까지. 동네 묶음은 생활권 점수의 법정동 묶음과 같다."""
+    m2u = {}
+    for u in LV["units"]:
+        for mem in (LF.get(u["name"], {}).get("members") or [u["name"]]):
+            m2u[(u["gu"], mem)] = u["name"]
+        m2u[(u["gu"], u["name"])] = u["name"]
+    gus = {"43111": "상당구", "43112": "서원구", "43113": "흥덕구", "43114": "청원구", "43130": "충주시"}
+    out = {}
+    for f in ("data.js", "chungju/data.js"):
+        try:
+            s = open(os.path.join(HERE, f), encoding="utf-8").read()
+            J = json.loads(s[s.index("{"):s.rstrip().rstrip(";").rindex("}") + 1])
+        except (OSError, ValueError):
+            continue
+        asof = J["meta"].get("asof") or ""
+        if not asof:
+            continue
+        y0 = f"{int(asof[:4]) - 1}{asof[4:]}"
+        F = J["fields"]
+        for row in J["rows"]:
+            r = dict(zip(F, row))
+            pl = (r.get("place") or "").split(" ")[0]
+            u = m2u.get((gus.get(str(r.get("sg")), ""), pl)) or m2u.get((gus.get(str(r.get("sg")), ""), re.sub(r"\(.*\)", "", pl)))
+            if not u or (r.get("pms") or "") < y0 or (r.get("pms") or "") > asof:
+                continue
+            c = out.setdefault(u, {"all": 0, "bld": 0})
+            if r.get("purp") or r.get("gb"):
+                c["all"] += 1
+            if r.get("gb") in ("신축", "증축", "개축", "재축", "이전"):
+                c["bld"] += 1
+    return out
+
+
 def main():
     LV = load("livable-score-bj.json")
     LF = {u["name"]: u for u in load("life-all-bj.json")["units"]}
@@ -160,6 +207,7 @@ def main():
     homes = homes_bj()
     SH = shop_stats(homes)
     today = datetime.now(KST).strftime("%Y-%m-%d")
+    PC = permit_counts(LF, LV)
     bymeta = {"pop_month": load("life-all-bj.json")["meta"].get("pop_month", "")}
     # 도시 안 순위
     rank_city = {}
@@ -201,7 +249,8 @@ def main():
         b.append(f"""<section class="card"><div class="big"><div><b>{u['score']}점</b><span>살기 좋은 동네 지수 · {E(city)} {nc}곳 중 {rc}위</span></div>
 <div><b>{lf.get('score', '-')}점</b><span>생활권 점수(17개 시설 접근성)</span></div>
 <div><b>{(g.get('p1') or u.get('pop') or 0):,}명</b><span>주민등록 인구{(' · ' + E(bymeta['pop_month'])) if bymeta['pop_month'] else ''}</span></div></div>
-<p class="note">지수는 6개 분야 점수의 평균이에요. 점수는 청주·충주 {len(units)}개 분석권역 안에서의 상대 위치(백분위)라서, 취향과 생활 조건에 따라 맞는 동네는 달라요.</p></section>""")
+<p class="note">지수는 6개 분야 점수의 평균이에요. 개별 평가 항목을 청주·충주 {len(units)}개 분석권역 안 백분위(0~100)로 바꾼 뒤 가중평균한 상대평가 점수라서, 다른 동네가 바뀌면 같이 움직일 수 있고 취향과 생활 조건에 따라 맞는 동네는 달라요.</p>
+<p class="note">{LIFE_NOTE(u, lf)}</p></section>""")
         b.append("<h2>분야별 점수</h2><section class=\"card\"><div class=\"bars\">" + "".join(
             f'<div class="bar"><span title="{E(AX_DESC[a])}">{E(a)}</span><i><s style="width:{u["axes"][a]}%"></s></i><em>{u["axes"][a]}</em></div>'
             for a in AX_ORDER) + "</div><p class=\"note\">" + " · ".join(f"{E(a)}: {E(AX_DESC[a])}" for a in AX_ORDER) + "</p></section>")
@@ -213,13 +262,16 @@ def main():
         if g.get("g3") is not None:
             facts.append(f"<li>최근 3년({E(G.get('from3', '')[:4])}.{E(G.get('from3', '')[4:])} → {E(G.get('to', '')[:4])}.{E(G.get('to', '')[4:])}) 인구 {pct_txt(g['g3'])}"
                          + (" — 인구가 적어 몇십 명의 전입·전출로도 크게 달라질 수 있어요" if g.get("small") else "") + "</li>")
-        if fu.get("np") is not None:
-            facts.append(f"<li>최근 12달 새 건축 허가 {fu.get('np', 0)}건, 기한이 지나도 착공 기록이 없는 곳 {fu.get('st', 0)}건</li>")
+        pc = PC.get(nm)
+        if pc is not None:
+            facts.append(f"<li>최근 12달 건축 허가 기록 {pc['all']}건(용도변경·대수선 등 모든 종류) 중 건물을 새로 짓거나 늘리는 허가(신축·증축·개축·재축·이전)는 {pc['bld']}건</li>")
+        if fu.get("st") is not None:
+            facts.append(f"<li>허가 후 착공 기한(공장 3년, 그 밖 2년)이 지나도 착공 기록이 없는 곳 {fu.get('st', 0)}건</li>")
         b.append("<h2>이 동네의 특징</h2><section class=\"card\"><ul class=\"plain\">" + ("".join(facts) or "<li>특징을 정리할 자료가 부족해요.</li>") + "</ul></section>")
         # 인구
         b.append(f"""<h2>인구 변화</h2><section class="card"><table><tr><th>기간</th><th class="r">시작</th><th class="r">끝</th><th class="r">증감</th></tr>
-<tr><td>최근 3년</td><td class="r">{(g.get('p0') or 0):,}명</td><td class="r">{(g.get('p1') or 0):,}명</td><td class="r">{pct_txt(g.get('g3'))}</td></tr>
-<tr><td>최근 1년</td><td class="r" colspan="2">—</td><td class="r">{pct_txt(g.get('g1'))}</td></tr></table>
+<tr><td>최근 3년 ({G.get('from3','')[:4]}.{G.get('from3','')[4:]} → {G.get('to','')[:4]}.{G.get('to','')[4:]})</td><td class="r">{(g.get('p0') or 0):,}명</td><td class="r">{(g.get('p1') or 0):,}명</td><td class="r">{pct_txt(g.get('g3'))}</td></tr>
+<tr><td>최근 1년 ({G.get('from1','')[:4]}.{G.get('from1','')[4:]} → {G.get('to','')[:4]}.{G.get('to','')[4:]})</td><td class="r">{(g.get('q0') or 0):,}명</td><td class="r">{(g.get('p1') or 0):,}명</td><td class="r">{pct_txt(g.get('g1'))}</td></tr></table>
 <p class="note">행정안전부 법정동별 주민등록 인구(매월 말). 세대 변화는 행정동 기준 화면에서 볼 수 있어요.</p></section>""")
         # 상권
         if sh:
@@ -258,7 +310,8 @@ def main():
                    "분야": u["axes"], "생활권점수": lf.get("score"), "인구": g.get("p1"), "3년인구증감률": g.get("g3"), "1년인구증감률": g.get("g1"),
                    "인구적음": bool(g.get("small")), "집에서1km상가수": sh["n"] if sh else None,
                    "필수업종15중": (sum(1 for v in sh["ess"].values() if v >= 50) if sh else None), "아파트단지수": len(apts),
-                   "최근12달새허가": fu.get("np"), "착공기한지난곳": fu.get("st"),
+                   "최근12달건축허가기록_모든종류": (PC.get(nm) or {}).get("all"), "최근12달건축허가_신축증축개축재축이전만": (PC.get(nm) or {}).get("bld"),
+                   "묶음에포함된법정동": members, "허가집계기준": "두 값 모두 같은 12달·같은 동네. 앞은 용도변경·대수선 등 포함한 모든 종류, 뒤는 건물을 새로 짓거나 늘리는 허가만", "착공기한지난곳": fu.get("st"),
                    "강점분야": strong, "약점분야": weak, "기준": "84곳 안 분야 점수 상위 25%는 강점, 하위 25%는 약점", "지수판": EDITION}
     # 목록 페이지
     lst = ['<h1>동네별 정보</h1><p class="sub">청주·충주 법정동 분석권역 84곳의 살기 좋은 동네 지수, 인구, 상권, 아파트를 한 장에 모았어요.</p>']
@@ -274,9 +327,13 @@ def main():
                f"{SITE}/{ROOT}/", "\n".join(lst), [("우리동네 터놓고", SITE + "/"), ("동네", f"{SITE}/{ROOT}/")])
     # 산정 방법
     labels, axes = meta["labels"], meta["axes"]
+    _e = next((u for u in units if u["name"] == "가경동"), None)
+    LIFE_EX = (f"예: {_e['name']}은 생활권 점수 {LF[_e['name']]['score']}점이고, 84곳 중 상위권이라 생활 편의는 {_e['axes']['생활 편의']}점이에요." if _e and _e['name'] in LF else "")
     m = ['<h1>살기 좋은 동네 지수 산정 방법</h1><p class="sub">지금 사이트에 쓰이는 산식을 그대로 옮겼어요. 산식이 바뀌면 이 페이지도 함께 바뀌어요.</p>',
-         '<section class="card"><ul class="plain"><li>6개 분야를 같은 비중(각 ⅙)으로 평균해요.</li><li>항목마다 청주·충주 분석권역 안에서 백분위(0~100)로 바꿔요. 거리는 짧을수록 높아요.</li>'
-         '<li>자료가 없는 항목은 중간(50점)으로 계산해요. 0점으로 채우지 않아요.</li><li>점수는 상대 위치라서, 다른 동네가 바뀌면 같이 움직일 수 있어요.</li></ul></section>',
+         '<section class="card"><ul class="plain"><li>6개 분야를 같은 비중(각 ⅙)으로 평균해요.</li><li>항목마다 청주·충주 분석권역 안에서 백분위(0~100)로 바꾼 뒤, 분야 안에서 가중평균하고 6개 분야를 평균해요. 지수는 백분위 자체가 아니라 이렇게 만든 상대평가 점수예요. 거리는 짧을수록 높아요.</li>'
+         + ('<li>생활 편의 분야는 생활권 점수를 같은 방식으로 백분위로 바꾼 값이라, 생활권 점수와 숫자가 달라요. ' + LIFE_EX + '</li>' if EDITION < 5
+            else '<li>생활 편의 분야는 겹치는 4개 시설(버스정류소·공원·학교·학원)을 뺀 13개 시설로 따로 계산한 백분위라서 생활권 점수와 숫자가 달라요.</li>')
+         + '<li>자료가 없는 항목은 중간(50점)으로 계산해요. 0점으로 채우지 않아요.</li><li>점수는 상대 위치라서, 다른 동네가 바뀌면 같이 움직일 수 있어요.</li></ul></section>',
          f"<p class=\"note\">지금 쓰는 산식: {EDITION}판</p>",
          "<h2>분야와 항목</h2><section class=\"card\"><table><tr><th>분야</th><th>항목 (분야 안 비중)</th></tr>"]
     for a in AX_ORDER:
