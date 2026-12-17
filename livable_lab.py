@@ -155,6 +155,34 @@ def add_c1_items(c):
         val[nm]["g1ref"] = r["g"] if r else None
 
 
+HOUSE_TYPES = ("아파트", "연립주택", "다세대주택", "다가구주택", "단독주택")   # 다중주택은 세대 단위가 아니라 뺌
+COVER_MIN = 0.70   # 동네 자료 확보율이 이보다 낮으면 값 없음(50점)
+HAREA_INFO = {}
+
+
+def add_c2_items(c):
+    """C1 항목 + 세대당 주거 건물 면적(harea, claude/지수-5판-주거후보.md 2-1)"""
+    add_c1_items(c)
+    AG, places, val = c["ctx"]["aging"], c["ctx"]["places"], c["val"]
+    acc = {}
+    for p in AG["places"]:
+        nm = places.get(p["place"])
+        if not nm or "hs" not in p:
+            continue
+        a = acc.setdefault(nm, [0, 0.0, 0, 0])   # 세대·가구, 면적, 포함 건물, 제외 건물
+        for t in HOUSE_TYPES:
+            v = p["hs"].get(t)
+            if v:
+                a[0] += v[1]; a[1] += v[2]; a[2] += v[0] - v[4]; a[3] += v[4]
+    info = {}
+    for nm in val:
+        a = acc.get(nm)
+        cov = a[2] / (a[2] + a[3]) if a and (a[2] + a[3]) else 0
+        val[nm]["harea"] = a[1] / a[0] if a and a[0] and cov >= COVER_MIN else None
+        info[nm] = {"units": a[0] if a else 0, "cover": round(cov, 3)}
+    HAREA_INFO[c["mode"]] = info
+
+
 def axes_c1(k=3000, house=None, life_key="life13", growth_key=None):
     a = {"생활 편의": {life_key: 1},
          "주거": house or {"age": 1},
@@ -181,6 +209,20 @@ def cand(desc, axes):
     return {"desc": desc, "axes": axes, "low": LOW, "label": LAB, "add": add_c1_items, "ready": True}
 
 
+LOW.add("age")
+LAB.update(harea="세대당 주거 건물 면적(추정, 공용 일부 포함, 전용면적 아님)")
+
+
+def axes_5(house):
+    a = axes_c1(0)
+    a["주거"] = house
+    return a
+
+
+def cand5(desc, house, add=None):
+    return {"desc": desc, "axes": axes_5(house), "low": LOW, "label": LAB, "add": add or add_c2_items, "ready": True}
+
+
 CANDIDATES = {
     "v4": {"desc": "4판 그대로 (B: 같은 자료로 다시 계산한 공개 산식)", "axes": L.AXES, "low": L.LOW_IS_GOOD, "label": L.LABEL, "add": None, "ready": True},
     "c1": cand("C1: 생활 편의 13개 · 주거 연식 · 활력 3년(K=3000) · 교육 중학교 추가", axes_c1(3000)),
@@ -192,6 +234,11 @@ CANDIDATES = {
     "c1_4y": cand("C1, 활력 4년(K=3000)", axes_c1(growth_key="g4_K3000")),
     "c1_5y": cand("C1, 활력 5년(K=3000, 행정동만 의미 있음)", axes_c1(growth_key="g5_K3000")),
     "c1_life17": cand("C1, 생활 편의는 기존 생활권(17개)", axes_c1(3000, life_key="life")),
+    "p5_C1": cand5("5판 후보 C1: 주거 = 연식 100%", {"age": 1}),
+    "p5_C2": cand5("5판 후보 C2: 주거 = 연식 ½ + 세대당 주거 건물 면적 ½", {"age": 1, "harea": 1}),
+    "p5_C3": cand5("5판 후보 C3: 주거 = 연식 ⅓ + 세대당 주거 건물 면적 ⅔", {"age": 1, "harea": 2}),
+    "p5_C4": cand5("5판 후보 C4: 주거 = 4판 그대로(신축 비율·매매가 추이·전세)", {"new": 1, "trend": 1, "jeonse": 1}),
+    "p5_C5": cand5("5판 후보 C5(참고): 주거 = 연식 ⅔ + 전세 ⅓", {"age": 2, "jeonse": 1}),
     "only_life": cand("4판 + 생활 편의만 C1", only("생활 편의")),
     "only_house": cand("4판 + 주거만 C1", only("주거")),
     "only_vital": cand("4판 + 활력만 C1", only("활력")),
@@ -224,6 +271,8 @@ def run(names):
                 path = os.path.join(OUT, f"{nm}-{mode}.json")
                 json.dump(out, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
                 print(f"{nm}-{mode}: {len(out['units'])}곳 → {os.path.relpath(path, HERE)}")
+            if mode in HAREA_INFO:
+                json.dump(HAREA_INFO[mode], open(os.path.join(OUT, f"harea-{mode}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
             if mode in GROWTH:
                 json.dump(GROWTH[mode], open(os.path.join(OUT, f"growth-{mode}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     finally:
