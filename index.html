@@ -1010,6 +1010,7 @@ button.olk-b { cursor: pointer; }
 .fc-big { font-size: 15px; margin: 0 0 8px; } .fc-big b { color: var(--navy, #13294b); font-size: 19px; }
 .fc-res dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: 14px; } .fc-res dt { color: var(--ink-3); } .fc-res dd { margin: 0; text-align: right; font-weight: 600; }
 .fc-alt { background: var(--accent-soft, #eef3ff); border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; } .fc-alt .lab { margin: 0 0 4px; font-size: 13px; font-weight: 700; } .fc-alt dd small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; } #fc-use2 { margin-left: 6px; }
+.ar-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 10px 0; font-size: 13px; } .ar-filters label { display: flex; flex-direction: column; gap: 4px; color: var(--ink-3); } .ar-filters select { font-size: 14px; padding: 6px; } .ar-list { list-style: none; padding: 0; margin: 0; } .ar-list li { display: flex; gap: 10px; border-top: 1px solid var(--rule); padding: 10px 0; } .ar-list .rk { min-width: 28px; font-weight: 700; color: var(--accent); } .ar-list p { margin: 2px 0 6px; font-size: 13px; color: var(--ink-2); } .ar-list .btn { font-size: 12.5px; padding: 4px 10px; }
 .hint.err { color: #b42318; }
 .fq-note { font-size: 12px; color: var(--muted, #667085); margin: 6px 0 0; }
 .olk-wait { background: transparent; border-style: dashed; }
@@ -1702,6 +1703,20 @@ button.olk-b { cursor: pointer; }
     </div>
   </section>
   <!-- AI 질문: 질문 버튼(자료로 바로 답)과 직접 쓰는 질문(Claude) -->
+  <section class="screen" id="scr-aptrank" aria-labelledby="ar-h" hidden>
+    <div class="wrap narrow screen-pad">
+      <div class="sec-head"><h2 class="sec" id="ar-h">아파트 단지 점수 순위</h2></div>
+      <p class="panel-note" id="ar-note">가격은 점수에 넣지 않아요. 단지 여건·생활 편의·교통·환경·교육·지역 활력 6개 분야를 같은 비중으로 평균한 상대 점수예요. 필수 자료(세대수·사용승인·주차·위치)가 모두 있는 단지만 순위에 넣어요.</p>
+      <div class="ar-filters">
+        <label>범위 <select id="ar-scope"><option value="city">도시 전체</option><option value="all">청주·충주 전체</option></select></label>
+        <label>동네 <select id="ar-unit"><option value="">전체</option></select></label>
+        <label>매매가(최근 12달 중앙값) <select id="ar-price"><option value="">상관없음</option><option value="0-20000">2억 이하</option><option value="20000-30000">2억~3억</option><option value="30000-40000">3억~4억</option><option value="40000-">4억 넘게</option></select></label>
+        <label>정렬 <select id="ar-axis"><option value="">종합 점수</option></select></label>
+      </div>
+      <ol class="ar-list" id="ar-list"></ol>
+      <p class="fnote">지금 나와 있는 매물이 아니라 공공데이터(건축물대장·K-apt·실거래·시설 위치)로 계산한 점수예요. 집값 전망이나 투자 판단이 아니에요. 같은 동네 안 순위·가격대별 순위는 고른 범위 안에서 다시 센 순위예요.</p>
+    </div>
+  </section>
   <section class="screen" id="scr-ask" aria-labelledby="ask-h" hidden>
     <div class="wrap narrow screen-pad">
       <div class="sec-head"><h2 class="sec" id="ask-h">우리동네 <span class="teo">터</span>놓고 물어보기</h2><span id="ask-asof"></span></div>
@@ -2934,6 +2949,50 @@ button.olk-b { cursor: pointer; }
       row("공원", (o.parkName ? esc(o.parkName) + " " : "") + dmTxt(o.parkM) + (o.bigParkM != null ? " · 큰 공원 " + dmTxt(o.bigParkM) : "")) +
       row("500m 안 최근 12달 건축 허가", o.permits500m12 != null ? o.permits500m12 + "건" : null) +
       "</tbody></table><p class=\"na-note\">학교까지 거리는 통학 접근성이고 배정과는 달라요. 1㎞는 직선거리이며 동 경계 밖도 포함해요.</p>";
+  }
+  // 아파트 단지 순위 (apt-score.json meta.rank_enabled가 true일 때만. 작업 브랜치 미리보기는 ?rankpreview=1)
+  var AR = { all: null };
+  function rankOpen() { return (FIT.score && FIT.score.meta && FIT.score.meta.rank_enabled) || /[?&]rankpreview=1/.test(location.search); }
+  function drawAptRank() {
+    var L = document.getElementById("ar-list");
+    fitLoad(function () { loadAptScore(function () {
+      if (!rankOpen()) { L.innerHTML = '<li class="empty">단지 순위는 자료 검증이 끝난 뒤 보여 드려요. 지금은 각 단지의 상세 정보만 볼 수 있어요.</li>'; return; }
+      var S = FIT.score, D = FIT.data, F = D.meta.aptFields, ix = {}; F.forEach(function (k, i) { ix[k] = i; });
+      var axSel = document.getElementById("ar-axis"), unitSel = document.getElementById("ar-unit");
+      if (!axSel._on) {
+        axSel._on = 1;
+        Object.keys(S.meta.axes).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = k + " 점수"; axSel.appendChild(o); });
+        ["ar-scope", "ar-unit", "ar-price", "ar-axis"].forEach(function (id) { document.getElementById(id).onchange = function () { trackEv("aptrank"); drawAptRank(); }; });
+      }
+      var units = {}; D.apts.forEach(function (a) { units[a[ix.unit]] = 1; });
+      if (unitSel.options.length <= 1) Object.keys(units).sort().forEach(function (u) { var o = document.createElement("option"); o.value = u; o.textContent = u; unitSel.appendChild(o); });
+      var scope = document.getElementById("ar-scope").value, unit = unitSel.value, pr = document.getElementById("ar-price").value, ax = axSel.value;
+      var lo = 0, hi = Infinity; if (pr) { var pp = pr.split("-"); lo = +pp[0]; hi = pp[1] ? +pp[1] : Infinity; }
+      var rows = [];
+      Object.keys(S.apts).forEach(function (k) {
+        var s = S.apts[k], c = k.split("|")[0];
+        if (!s.rankOk) return;
+        if (scope === "city" && c !== CITY.name) return;
+        var ai = c === CITY.name ? D.apts.findIndex(function (a) { return a[ix.unit] === k.split("|")[1] && a[ix.name] === k.split("|").slice(2).join("|"); }) : -1;
+        var a = ai >= 0 ? D.apts[ai] : null;
+        if (unit && k.split("|")[1] !== unit) return;
+        var sale = a ? (a[ix["sale[band,median만원,n]"]] || []) : [];
+        var med = sale.length ? Math.max.apply(null, sale.map(function (x) { return x[x.length - 1] >= 3 ? x[1] : 0; })) : 0;
+        if (pr && !(a && sale.some(function (x) { return x[x.length - 1] >= 3 && x[1] >= lo && x[1] <= hi; }))) return;
+        rows.push({ k: k, c: c, u: k.split("|")[1], n: k.split("|").slice(2).join("|"), s: s, v: ax ? s.axes[ax] : s.score, ai: ai, a: a });
+      });
+      rows.sort(function (x, y) { return y.v - x.v || y.s.score - x.s.score; });
+      var shown = rows.slice(0, 50);
+      L.innerHTML = rows.length ? shown.map(function (r, i) {
+        var hh = r.a && r.a[ix.households] ? nf(r.a[ix.households]) + "세대" : "", yr = r.a && r.a[ix.year] ? r.a[ix.year] + "년" : "";
+        return '<li><span class="rk">' + (i + 1) + '</span><div><b>' + esc(r.n) + '</b> <small>' + esc((scope === "all" ? r.c + " " : "") + r.u) + '</small>' +
+          '<p>' + (ax ? esc(ax) + " " + r.v + "점 · 종합 " + r.s.score + "점" : "종합 " + r.s.score + "점") + (hh || yr ? " · " + [yr, hh].filter(Boolean).join(" · ") : "") + "</p>" +
+          (r.ai >= 0 ? '<button type="button" class="btn" data-aptgo="' + r.ai + '">상세</button>' : "") + "</div></li>";
+      }).join("") + (rows.length > 50 ? '<li class="empty">상위 50곳만 보여요 (조건에 맞는 단지 ' + rows.length + "곳)</li>" : "")
+        : '<li class="empty">조건에 맞는 단지가 없어요. 동네나 가격대를 넓혀 보세요.</li>';
+      document.getElementById("ar-note").dataset.n = rows.length;
+      L.querySelectorAll("[data-aptgo]").forEach(function (b) { b.onclick = function () { openApt(+b.getAttribute("data-aptgo")); }; });
+    }); });
   }
   function openApt(i) {
     var a = FIT.data && FIT.data.apts[i]; if (!a) return;
@@ -6299,7 +6358,7 @@ button.olk-b { cursor: pointer; }
 
   // ---------- 화면 전환: 주소(#home #map #supply #analysis #stall #p=번호)가 화면을 정한다. 뒤로 가기도 그대로 된다.
   var screen = "";
-  var TITLES = { home: "우리동네 터놓고", map: "개발지도", analysis: "자료실", ask: "AI 질문", fit: "나한테 맞는 동네는?" };
+  var TITLES = { home: "우리동네 터놓고", map: "개발지도", analysis: "자료실", ask: "AI 질문", fit: "나한테 맞는 동네는?", aptrank: "아파트 단지 점수 순위" };
   // 이 동네 어때?·어디가 변하는 동네?·자료실은 한 화면(scr-analysis)을 나눠 쓰고, 묶음마다 보이는 탭이 다르다
   var GRP = { report: "town", flow: "outlook", supply: "outlook", stall: "outlook", stats: "analysis", compare: "town", trade: "town", popu: "town", aging: "town", near: "town", life: "town", livable: "town", quality: "analysis" };
   var GRP_T = { outlook: "어디가 변하는 동네?", analysis: "자료실", town: "이 동네 어때?" };
@@ -6371,6 +6430,7 @@ button.olk-b { cursor: pointer; }
     if (screen === "analysis") drawAnalysis();
     if (screen === "ask") drawAsk();
     if (screen === "fit") drawFit();
+    if (screen === "aptrank") drawAptRank();
     drawPlacebar();
     syncHash();
   }
