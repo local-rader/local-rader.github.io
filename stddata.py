@@ -7,7 +7,7 @@
 import time
 from datetime import date
 
-from nd_common import portal_ok, CALLS, get_json, items_of, load, log_run, save, total_of
+from nd_common import portal_ok, recent, CALLS, get_json, items_of, load, log_run, save, total_of
 
 APIS = {
     "urban-dev.json": ("https://api.data.go.kr/openapi/tn_pubr_public_urban_dev_proj_api", "전국도시개발사업정보표준데이터"),
@@ -44,6 +44,10 @@ def city_of(it):
 
 
 def main():
+    if all(recent(out, 7) for out in APIS):   # 표준데이터는 자주 바뀌지 않아 일주일에 한 번만 받는다
+        print("표준데이터: 7일 안에 다 받은 자료가 있어 이번에는 받지 않음")
+        log_run("표준데이터 건너뜀(최근 자료 있음)", {})
+        return
     if not portal_ok("https://api.data.go.kr/openapi/tn_pubr_public_urban_dev_proj_api", {"pageNo": 1, "numOfRows": 1, "type": "json"}):
         return
     for out, (url, name) in APIS.items():
@@ -57,7 +61,7 @@ def main():
             if c:
                 keep.append(dict(it, _city=c))
         prev = load(out, {})
-        if err and len(prev.get("rows", [])) > len(keep):   # 이번에 덜 받았으면 지난번 자료를 그대로 둔다
+        if err and prev.get("rows"):   # 이번에 끝까지 받지 못했으면 지난번 정상 자료를 그대로 둔다
             print(out, "일부만 받아 지난 자료 유지:", err)
             continue
         save(out, {"meta": {"source": name + " (공공데이터포털, 지자체 등록분)", "updated": date.today().isoformat(), "api_total": total,

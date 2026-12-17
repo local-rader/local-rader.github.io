@@ -55,6 +55,10 @@ def main():
         if o is None:
             continue
         its = items_of(o)
+        prev = out["pnu"].get(p) or {}
+        if not its and prev.get("park"):   # 이번 응답이 비었으면 지난번 주차 자료를 지우지 않고 확인 날짜만 남긴다
+            prev["checked_empty"] = date.today().isoformat()
+            continue
         rec = {"got": date.today().isoformat(), "n": len(its)}
         if its:
             park = sum(num(it.get(k)) for it in its for k in PARK) or sum(num(it.get("totPkngCnt")) for it in its)   # 칸별이 비면 총주차수

@@ -135,6 +135,13 @@ def save(name, obj, indent=None):
         assert KEY not in open(p, encoding="utf-8").read()
 
 
+def recent(name, days):
+    """name 파일을 오류 없이 days일 안에 받았으면 True(하루 두 번 실행해도 다 받은 자료는 다시 요청하지 않게)"""
+    from datetime import date, timedelta
+    m = load(name, {}).get("meta") or {}
+    return bool(m.get("updated")) and not m.get("error") and m["updated"] >= (date.today() - timedelta(days=days)).isoformat()
+
+
 def portal_ok(url="https://apis.data.go.kr/1741000/rnPpltnHhStus/selectRnPpltnHhStus", q=None):
     """이 수집이 쓰는 서버가 응답하는지 한 번만 확인(20초). 안 되면 이번 수집만 건너뛴다(포털 전체 장애로 단정하지 않음)"""
     q = q or {"roadNmCd": "431130000000", "srchFrYm": "202610", "srchToYm": "202610", "type": "JSON", "numOfRows": 1, "pageNo": 1}
