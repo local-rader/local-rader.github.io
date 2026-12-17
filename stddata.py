@@ -19,7 +19,7 @@ CITY = {"청주시": "청주", "충주시": "충주"}
 def fetch_all(url):
     rows, page, total = [], 1, None
     while True:
-        o = get_json(url, {"pageNo": page, "numOfRows": 1000, "type": "json"})
+        o = get_json(url, {"pageNo": page, "numOfRows": 100, "type": "json"}, tries=3, timeout=25)
         if o is None:
             return rows, total, f"{page}쪽에서 응답 없음"
         its = items_of(o)

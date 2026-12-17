@@ -5,7 +5,9 @@ set -u
 git config user.name "dongne-radar-bot"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 save() {
-  git add migration.json restaurants.json urban-dev.json green.json roadpop.json recap-park.json chungju/recap-park.json newdata-summary.json newapi-probe.json 2>/dev/null || true
+  for f in migration.json restaurants.json urban-dev.json green.json roadpop.json recap-park.json chungju/recap-park.json newdata-summary.json newapi-probe.json; do
+    [ -f "$f" ] && git add "$f"   # 없는 파일이 섞이면 git add 전체가 실패하므로 하나씩
+  done
   git diff --cached --quiet && return 0
   git commit -qm "새 공공데이터 중간 저장: $1" || return 0
   for i in 1 2 3 4 5; do git pull -q --rebase -X theirs origin "$GITHUB_REF_NAME" && git push -q origin HEAD:"$GITHUB_REF_NAME" && break; sleep 10; done
