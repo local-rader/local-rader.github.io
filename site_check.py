@@ -193,9 +193,9 @@ async def main():
                     await pg.click('[data-name="age"] [data-v="5"]')
                     await pg.click('[data-name="size"] [data-v="1000"]')
                     for m in must:
-                        b = await pg.query_selector(f'[data-name="must"] [data-v="{m}"]')
-                        if b and await b.is_visible():
-                            await b.click()
+                        mb = await pg.query_selector(f'[data-name="must"] [data-v="{m}"]')
+                        if mb and await mb.is_visible():
+                            await mb.click()
                 await pg.click("#fit-go")
                 await pg.wait_for_timeout(2500)
                 t = (await pg.inner_text("#fit-out")).replace("\n", " ")

@@ -119,6 +119,11 @@ export default {
     try { livable = await loadLivable(env, CN); } catch (e) { livable = undefined; }
     const place = typeof body.place === "string" ? body.place.slice(0, 30) : "";
     const picked = pickPlaces(ctx, q, place);
+    // 같은 이름의 동네가 다른 도시에도 있으면 AI가 어느 도시인지 밝히게 한다
+    let twin = [];
+    if (!q.includes("청주") && !q.includes("충주")) {
+      try { const oc = city === "chungju" ? "cheongju" : "chungju"; const op = pickPlaces(await loadContext(env, oc), q, ""); twin = picked.filter((n) => op.includes(n)); } catch (e) {}
+    }
     const data = {
       asof: ctx.asof, briefMonth: ctx.briefMonth, periods: ctx.periods, definitions: ctx.definitions,
       rankings: ctx.rankings,
@@ -126,6 +131,7 @@ export default {
       livable,
       places: Object.fromEntries([[CN + " 전체", ctx.places[CN + " 전체"]], ...picked.map((n) => [n, ctx.places[n]])]),
       note: picked.length ? undefined : "질문에서 동네 이름을 찾지 못해 " + CN + " 전체 자료만 넣었어요.",
+      같은이름다른도시: twin.length ? twin.join(", ") + "은(는) " + (city === "chungju" ? "청주시" : "충주시") + "에도 있어요. 이 답은 " + CN + " 자료예요. 답 첫 문장에서 어느 도시인지 밝히고, 다른 도시를 원하면 도시 이름을 넣어 다시 물어 달라고 해." : undefined,
     };
     try { data.dong = dongInfo(await loadDong(env), CN, picked); } catch (e) { data.dong = undefined; }
     try { data.아파트 = aptInfo(await loadApts(env, city), q, picked); } catch (e) { data.아파트 = undefined; }
@@ -373,7 +379,9 @@ export function pickPlaces(ctx, q, selected) {
   const hits = [];
   for (const n of names) {
     const stem = n.replace(/(동|읍|면|구|가)$/, "");
-    if (q.includes(n) || (stem.length >= 2 && q.includes(stem))) {
+    // 낱말 앞이 한글이면 다른 동네 이름의 일부다 (예: '연수동' 속 '수동')
+    const at = (s) => { let i = q.indexOf(s); while (i >= 0) { if (i === 0 || !/[가-힣]/.test(q[i - 1])) return true; i = q.indexOf(s, i + 1); } return false; };
+    if (at(n) || (stem.length >= 2 && at(stem))) {
       if (!hits.some((h) => h.includes(n) || n.includes(h))) hits.push(n);
     }
     if (hits.length >= 3) break;
