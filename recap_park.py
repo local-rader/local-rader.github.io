@@ -44,7 +44,9 @@ def main():
             break
         q = {"sigunguCd": p[:5], "bjdongCd": p[5:10], "platGbCd": str(int(p[10]) - 1) if p[10] in "12" else "0", "bun": p[11:15], "ji": p[15:19],
              "_type": "json", "numOfRows": 20, "pageNo": 1}
-        o = get_json(URL, q)
+        o = get_json(URL, q, tries=3, timeout=25)
+        if CALLS["n"] % 50 == 0:
+            print(f"  {CITY} 호출 {CALLS['n']}, 받은 필지 {sum(1 for v in out['pnu'].values() if v.get('got') == date.today().isoformat())}", flush=True)
         if o is None:
             continue
         its = items_of(o)

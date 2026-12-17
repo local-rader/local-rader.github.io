@@ -46,6 +46,7 @@ def place_of(lot):
 
 def main():
     T = tm_to_wgs()
+    T0 = time.time()
     from nd_common import load
     prev = load(OUT, {})
     pm = (prev.get("meta") or {}).get("partial")
@@ -62,7 +63,9 @@ def main():
         if resume and resume.get("city") == city:
             page, got = resume["page"], resume["got"]
         while True:
-            o = get_json(URL, {"pageNo": page, "numOfRows": 100, "returnType": "json"}, raw)
+            o = get_json(URL, {"pageNo": page, "numOfRows": 100, "returnType": "json"}, raw, tries=3, timeout=25)
+            if page % 10 == 0:
+                print(f"  {city} {page}쪽 / 약 {((total or 0) + 99) // 100}쪽, 호출 {CALLS['n']}, {time.time() - T0:.0f}초", flush=True)
             if o is None:
                 out["meta"]["error"] = f"{city} {page}쪽에서 응답 없음 — 자료 일부만 저장"
                 break

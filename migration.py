@@ -67,7 +67,7 @@ def fetch(region, ym, inbound, budget):
         if CALLS["n"] >= budget:
             return None
         q["pageNo"] = page
-        o = get_json(URL, q)
+        o = get_json(URL, q, tries=3, timeout=25)
         if o is None:
             return None
         its = items_of(o)
@@ -121,7 +121,9 @@ def main():
                     mm = u["m"].setdefault(ym, {})
                     mm["i" if inbound else "o"] = [a["t"], a["age"], a["sc"], dict(sorted(a["p"].items(), key=lambda x: -x[1])[:8])]
                 D["done"][key] = len(rows)
-                print(key, len(rows), "건, 호출", CALLS["n"])
+                print(key, len(rows), "건, 호출", CALLS["n"], flush=True)
+                if CALLS["n"] // 300 != (CALLS["n"] - len(rows) // 100 - 1) // 300:
+                    finish(D)   # 가끔 중간 저장
     D["meta"].pop("stopped", None)
     finish(D)
 
