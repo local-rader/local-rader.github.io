@@ -2,7 +2,8 @@
 #   job=site   운영 사이트 실제 브라우저 검사 (site_check.py)
 #   job=ai     AI 회귀 시험 (실제 Claude API 호출, 토큰 기록) + 횟수 제한 시험(가짜 AI)
 #   job=kv     운영 이용 기록 합계 (읽기만)
-#   job=all    위 셋 모두
+#   job=probe  공공데이터 한 번에 받는 줄 수 시험 (호출 4번)
+#   job=all    site·ai·kv
 name: API 접속 확인
 
 on:
@@ -52,6 +53,12 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node tools/ai_harness.mjs regress audit/ai-questions.json audit/ai-results.json
+      - name: 한 번에 받는 줄 수 시험
+        if: env.J == 'probe'
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python -u tools/rows_probe.py
       - name: 운영 사이트 검사
         if: env.J == 'site' || env.J == 'all'
         continue-on-error: true

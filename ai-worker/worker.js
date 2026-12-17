@@ -35,6 +35,7 @@ const SYSTEM = [
   "16. 살기 좋은지, 괜찮은지처럼 판단을 물으면 점수로 좋다·나쁘다를 단정하지 말고, 자료에서 보이는 강점과 약점을 나눠서 말해. 어떤 사람에게 맞는지는 사용자가 정하도록 남겨 둬.",
   "19. '살기 좋은 동네' 순위·지수 질문(예: 4위가 어디야, 1등은?, 교육 점수가 높은 동네)은 <자료>의 livable.순위로 답해. 순위·동네·점수·분야 점수를 그대로 말하고, 보통 상위 3~5곳 또는 물은 동네만 짚어. 점수는 참고 지표이며 좋고 나쁨을 단정하는 건 아니라고 한 문장으로 덧붙여. 순위는 규칙 16과 달리 사실이니 단정해서 말해도 돼. 생활권점수와는 다른 지표니 섞지 마.",
   "18. '왜' 질문에는 숫자만 말하지 마. <자료>에서 같은 기간의 관련 기록(신규 허가·착공·사용승인, 공급 예고, 인구 변화)을 찾아 시기가 맞물리는지 보고, 규칙 1-1·1-2대로 검색한 배경과 함께 해석해. 검색 결과에도 <자료>에도 없는 사업명·사건은 만들지 마.",
+  "22. '요즘·최근 인구가 늘어난 동네'를 물으면 사이트 '사람이 늘어나는 동네'와 같은 dong.사람이늘어나는동네(법정동 3년 증감률)를 먼저 쓰고, 오래된 기간(2014년부터 등)의 행정동 자료를 쓸 때는 기간이 다르다고 분명히 나눠 말해. 거리는 dong 자료의 '직선km'이 동네 중심에서 잰 직선거리이고 도로 거리·이동 시간이 아니라고 말해.",
   "21. 아파트 단지 질문(단지 이름, 예산으로 살 수 있는 단지, 주차·세대수·연식)은 <자료>의 '아파트' 항목만 써. 가격은 최근 12달 매매 실거래 중앙값(계약일 기준)이고 지금 나와 있는 매물이나 호가가 아니라고 밝혀. 가격을 말할 땐 면적대와 거래 건수, 기간을 같이 말하고, 거래가 3건 미만이면 값이 흔들릴 수 있다고 말해. '아파트.질문한단지찾음'이 false면 그 이름의 단지를 터놓고 자료에서 찾지 못했다고 말하고 숫자를 만들지 마. '아파트' 항목이 없으면 단지별 자료가 이 답에는 없다고 말하고 '나한테 맞는 동네는?' 화면이나 동네 리포트의 아파트 목록을 안내해. 단지 순위·추천 순위는 만들지 마(순위는 아직 검증 중).",
   "20. 한 동네의 최근 12달 건축 허가 건수는 기준을 밝혀서 말해. 동네요약의 '최근12달건축허가기록_모든종류'는 용도변경·대수선 등을 포함한 전체 허가 기록 수이고, '최근12달건축허가_신축증축개축재축이전만'은 건물을 새로 짓거나 늘리는 허가만 센 수라 값이 달라도 오류가 아니야. 두 숫자를 같이 말할 땐 각각의 기준을 붙이고, 하나만 말할 땐 어느 기준인지 꼭 밝혀. 동네요약은 그 동네에 묶인 법정동(묶음에포함된법정동)을 합친 값이라, 법정동 하나만 센 지역 요약(places)의 숫자와 다를 수 있어. 이 경우엔 동네요약 숫자를 쓰고 묶음 범위를 밝혀.",
   "17. 사용자가 청주나 충주 중 한쪽을 물으면 그 도시의 <자료>만 써. <자료>의 city 값이 질문한 도시와 다르면 그 사실을 미리 밝히고 답해.",
@@ -286,10 +287,10 @@ export function aptInfo(D, q, picked) {
       const ok = (a[ix["sale[band,median만원,n]"]] || []).filter((x) => x[1] <= bud);
       return ok.length ? { a, ok } : null;
     }).filter(Boolean).sort((x, y) => Math.max(...y.ok.map((z) => z[z.length - 1])) - Math.max(...x.ok.map((z) => z[z.length - 1])));
-    out.예산조건 = { 예산만원: bud, 범위: units.length ? units.join("·") : "도시 전체", 맞는단지수: L.length, 단지: L.slice(0, 8).map((o) => ({ ...fmt(o.a), 매매중앙값: o.ok.map((x) => ({ 면적: BL[x[0]], 중앙값만원: x[1], 거래: x[x.length - 1] })) })), 정렬: "거래 많은 순(순위 아님)" };
+    out.예산조건 = { 예산만원: bud, 범위: units.length ? units.join("·") : "도시 전체", 맞는단지수: L.length, 이답에넣은단지수: Math.min(8, L.length), 단지: L.slice(0, 8).map((o) => ({ ...fmt(o.a), 매매중앙값: o.ok.map((x) => ({ 면적: BL[x[0]], 중앙값만원: x[1], 거래: x[x.length - 1] })) })), 정렬: "거래 많은 순(순위 아님)" };
   } else if (!named.length && units.length && /아파트|단지/.test(q) && /주차|세대|연식|몇 년|엘리베이터|승강기|오래|새/.test(q)) {
     const L = D.apts.filter(inUnit).sort((x, y) => (y[ix.households] || 0) - (x[ix.households] || 0));
-    out.동네단지 = { 범위: units.join("·"), 단지수: L.length, 단지: L.slice(0, 12).map(fmt), 정렬: "세대수 많은 순(순위 아님)" };
+    out.동네단지 = { 범위: units.join("·"), 단지수: L.length, 이답에넣은단지수: Math.min(12, L.length), 단지: L.slice(0, 12).map(fmt), 정렬: "세대수 많은 순(순위 아님)" };
   }
   return out.질문한단지 || out.질문한단지찾음 === false || out.예산조건 || out.동네단지 ? out : undefined;
 }
@@ -308,6 +309,8 @@ async function loadLivable(env, CN) {
   const rows = (LIV.v.units || []).filter((u) => u.city === city).sort((a, b) => b.score - a.score);
   return {
     설명: "살기 좋은 동네 지수(터놓고 자체 기준, 법정동 단위, 100점 만점). 6개 분야(생활 편의·주거·환경·활력·교통·교육) 점수를 합친 참고 점수이고, 같은 점수면 같은 순위로 보지 않고 목록 순서를 따랐어요. 일부 동네는 같은 행정동의 작은 법정동을 묶은 곳이에요.",
+    산정방법: "개별 평가 항목(시설 거리·수, 인구 증감 등)을 청주·충주 비교 동네 안에서 백분위(0~100)로 바꾼 뒤, 분야 안에서 가중평균하고 6개 분야를 같은 비중으로 평균한 상대평가 점수. 생활 편의 분야는 생활권 점수(원점수)를 같은 방식으로 백분위로 바꾼 값이라 생활권 점수와 숫자가 다름. 자세한 항목·가중치는 사이트 '산정 방법' 페이지(/동네/산정-방법/).",
+    판: LIV.v.meta && LIV.v.meta.version ? LIV.v.meta.version.edition : 4,
     기준일: LIV.v.meta && (LIV.v.meta.asof || LIV.v.meta.pop_month),
     순위: rows.map((u, i) => ({ 순위: i + 1, 동네: u.name, 구: u.gu, 점수: u.score, 분야: u.axes })),
   };
@@ -343,7 +346,7 @@ function dongInfo(D, CN, picked) {
     if (r && r.city === city) food[n] = { 영업중일반음식점: r.open_now, 최근12달새로연곳: r.opened12, 최근12달닫은곳: r.closed12, 많은업태: r.kinds };
   });
   const near = (N.urban_dev && N.urban_dev.near3km) || {}, nearOf = {};
-  picked.forEach((n) => { const L = near[n] || near[n.split(" ")[0]]; if (L) nearOf[n] = L.map((x) => ({ 사업명: x[0], 동네중심에서km: x[1] })); });
+  picked.forEach((n) => { const L = near[n] || near[n.split(" ")[0]]; if (L) nearOf[n] = L.map((x) => ({ 사업명: x[0], 동네중심에서직선km: x[1] })); });
   const dev = ((N.urban_dev && N.urban_dev.rows) || []).filter((d) => d.city === city).map((d) => ({ 사업명: d.name, 위치: d.addr, 시작: d.start, 종료: d.end, 면적: d.area, 수용세대: d.hh, 방식: d.way, 사업지점반경1km아파트단지수: d.apts1km }));
   return { 설명: (D.sum.meta || {}).설명, 동네요약: out, 사람이늘어나는동네: grow,
     인구이동: Object.keys(mig).length ? { 설명: N.migration.note + " 행정동 단위 자료라 법정동과 경계가 다를 수 있음.", 동네: mig } : undefined,
