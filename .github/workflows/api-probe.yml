@@ -26,11 +26,11 @@ jobs:
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
           VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
         run: |
-          if [ -f tago_cover.py ]; then TAGO_BUDGET=900 python tago_cover.py; else python api_probe.py; fi
+          python "${PROBE_SCRIPT:-newapi_probe.py}"
       - name: 저장
         run: |
           git config user.name "dongne-radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add api-probe.json tago-cover.json 2>/dev/null || true
+          git add api-probe.json tago-cover.json newapi-probe.json newapi-*.json 2>/dev/null || true
           git commit -m "API 접속 확인 결과" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 10; done
