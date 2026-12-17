@@ -255,7 +255,8 @@ def main():
                    "분야": u["axes"], "생활권점수": lf.get("score"), "인구": g.get("p1"), "3년인구증감률": g.get("g3"), "1년인구증감률": g.get("g1"),
                    "인구적음": bool(g.get("small")), "집에서1km상가수": sh["n"] if sh else None,
                    "필수업종15중": (sum(1 for v in sh["ess"].values() if v >= 50) if sh else None), "아파트단지수": len(apts),
-                   "최근12달새허가": fu.get("np"), "착공기한지난곳": fu.get("st")}
+                   "최근12달새허가": fu.get("np"), "착공기한지난곳": fu.get("st"),
+                   "강점분야": strong, "약점분야": weak, "기준": "84곳 안 분야 점수 상위 25%는 강점, 하위 25%는 약점"}
     # 목록 페이지
     lst = ['<h1>동네별 정보</h1><p class="sub">청주·충주 법정동 분석권역 84곳의 살기 좋은 동네 지수, 인구, 상권, 아파트를 한 장에 모았어요.</p>']
     for city in ("청주", "충주"):

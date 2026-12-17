@@ -920,6 +920,12 @@ button.nrow:hover .nk { color: var(--accent); }
 .rc-top b { font-weight: 700; color: var(--ink); }
 .rc-go { font-size: 14px; font-weight: 500; color: var(--accent); }
 .rc-date { margin: -6px 0 16px; font-size: 13px; color: var(--ink-3); } .rc-date a { color: var(--accent); }
+.tapts { margin: 0 0 10px; } .tapt-list { list-style: none; margin: 0; padding: 0; } .tapt-list li + li { border-top: 1px solid var(--rule, #e5e7eb); }
+.tapt-list button { all: unset; box-sizing: border-box; width: 100%; padding: 10px 0; cursor: pointer; display: block; } .tapt-list b { display: block; font-size: 15px; } .tapt-list span { font-size: 12px; color: var(--muted, #667085); }
+.tapt-list button:focus-visible { outline: 2px solid var(--accent); }
+.dcard { margin: 0 0 10px; } .dc-row { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .dc-row b { margin-right: 4px; font-size: 13px; }
+.dc-chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; } .dc-chip.down { background: #f3f4f6; color: #667085; }
+.dc-note { font-size: 12px; color: var(--muted, #667085); margin: 10px 0 0; }
 .rp-page { margin: 0 0 12px; } .rp-page:empty { display: none; } .rp-page a { display: block; padding: 12px 14px; border: 1.5px solid var(--accent); border-radius: var(--r-card); color: var(--accent); font-weight: 700; text-decoration: none; background: var(--accent-soft); }
 .fapt { cursor: pointer; } .fapt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } .fapt-go { display: block; font-size: 13px; color: var(--accent); margin-top: 4px; }
 .apt-t { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 10px; } .apt-t th { text-align: left; color: var(--ink-3); font-weight: 500; width: 38%; padding: 6px 6px 6px 0; vertical-align: top; } .apt-t td { padding: 6px 0; border-bottom: 1px solid var(--rule); }
@@ -985,6 +991,7 @@ button.nrow:hover .nk { color: var(--accent); }
 .grp-ai button { flex: none; border: 0; border-radius: var(--r-ctl); background: var(--navy); color: #fff; padding: 0 14px; font-size: 14.5px; font-weight: 500; cursor: pointer; min-height: 44px; }
 .grp-ex { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .grp-ex:empty { display: none; }
+.olk-b[hidden] { display: none; }
 .olk-x { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
 .olk-b { text-align: left; border: 1px solid var(--line, #dfe5ee); background: var(--card, #fff); border-radius: 12px; padding: 10px 12px; font: inherit; color: inherit; }
 button.olk-b { cursor: pointer; }
@@ -1284,6 +1291,8 @@ button.olk-b { cursor: pointer; }
       <div class="olk-x" id="olk-x" hidden>
         <button type="button" class="olk-b" id="olk-grow"><b>사람이 늘어나는 동네</b><span>3년 인구 증감으로 본 순위 ›</span></button>
         <div class="olk-b olk-wait"><b>큰 개발사업(도시개발·택지)</b><span>공공데이터 신청 후 위치·기간·세대 수를 붙일 예정이에요</span></div>
+        <div class="olk-b olk-wait"><b>상권 변화</b><span>2026년 12월 가게 목록을 기준점으로 저장했어요. 다달이 쌓이면 새로 연 곳·닫은 곳을 보여 드려요</span></div>
+        <button type="button" class="olk-b" id="olk-alert"><b>새 건물 메일 알림</b><span>우리 집 근처에 새 건물 허가가 나면 메일로 알려 드려요 ›</span></button>
       </div>
 
       <div class="subtabs" role="tablist" aria-label="분석 종류">
@@ -1623,7 +1632,7 @@ button.olk-b { cursor: pointer; }
         <div class="fstep" data-step="3" hidden>
           <h3 class="fstep-h">가장 중요한 걸 골라 주세요 <span>안 골라도 돼요</span></h3>
           <fieldset class="fq"><legend>최대 3개</legend>
-            <div class="fchips multi" data-name="pri" data-max="3"><button type="button" data-v="school" aria-pressed="false">학교·학원</button><button type="button" data-v="transit" aria-pressed="false">교통</button><button type="button" data-v="infra" aria-pressed="false">마트·병원 가까움</button><button type="button" data-v="quiet" aria-pressed="false">조용한 곳</button><button type="button" data-v="newapt" aria-pressed="false">새 아파트</button><button type="button" data-v="park" aria-pressed="false">공원·자연</button><button type="button" data-v="parking" aria-pressed="false">주차</button><button type="button" data-v="change" aria-pressed="false">개발이 활발한 곳</button></div>
+            <div class="fchips multi" data-name="pri" data-max="3"><button type="button" data-v="school" aria-pressed="false">학교·학원</button><button type="button" data-v="transit" aria-pressed="false">교통</button><button type="button" data-v="infra" aria-pressed="false">마트·병원 가까움</button><button type="button" data-v="quiet" aria-pressed="false">조용한 곳</button><button type="button" data-v="newapt" aria-pressed="false">새 아파트</button><button type="button" data-v="park" aria-pressed="false">공원·자연</button><button type="button" data-v="parking" aria-pressed="false">주차</button><button type="button" data-v="change" aria-pressed="false">개발이 활발한 곳</button><button type="button" data-v="shops" aria-pressed="false">상권(가게가 많은 곳)</button><button type="button" data-v="vital" aria-pressed="false">사람이 늘어나는 곳</button></div>
             <button type="button" class="btn fnone" id="fit-nopri">특별히 없어요 (건너뛰기)</button>
           </fieldset>
         </div>
@@ -2576,7 +2585,7 @@ button.olk-b { cursor: pointer; }
     ktx: ["오송역(KTX)이 가까워요", "오송역(KTX)이 먼 편이에요"], ic: ["고속도로 IC가 가까워요", "고속도로 IC가 먼 편이에요"],
     quiet: ["상가가 적어 한적한 편이에요", "상가가 많아 번화한 편이에요"], calm_np: ["최근 공사(새 허가)가 적어요", "최근 새 허가가 많아 공사가 잦을 수 있어요"],
     busy_np: ["최근 새 허가가 많아 동네가 바뀌는 중이에요", "새로 들어서는 건물이 적어요"], st: ["오래 멈춘 공사장이 적어요", "착공 기한이 지난 채 멈춘 곳이 있어요"],
-    work: ["직장까지 가까워요", "직장까지 먼 편이에요"] };
+    work: ["직장까지 가까워요", "직장까지 먼 편이에요"], shop: ["집 주변 1㎞ 안에 가게가 많아요", "집 주변 가게가 적은 편이에요"] };
   function fitPick(name) { var b = document.querySelector('#fit-form .fchips[data-name="' + name + '"] button[aria-pressed="true"]'); return b ? b.getAttribute("data-v") : ""; }
   function fitPicks(name) { return Array.prototype.map.call(document.querySelectorAll('#fit-form .fchips[data-name="' + name + '"] button[aria-pressed="true"]'), function (b) { return b.getAttribute("data-v"); }); }
   function fitKm(a, b) { var r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return Math.sqrt(x * x + y * y) * 6371; }
@@ -2680,6 +2689,28 @@ button.olk-b { cursor: pointer; }
       fitShow(4);
     };
     document.getElementById("fit-form").addEventListener("submit", function (e) { e.preventDefault(); fitRun(); });
+  }
+  // 이 동네: 아파트 단지 목록 (FIT_APT일 때만). 누르면 단지 상세
+  function fitLoad(cb) {
+    if (FIT.data) return cb();
+    if (FIT.loading) return setTimeout(function () { fitLoad(cb); }, 300);
+    FIT.loading = true;
+    fetch(CITY.dir + "fit.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { FIT.data = d; FIT.loading = false; cb(); })
+      .catch(function () { FIT.loading = false; });
+  }
+  function drawTownApts(p) {
+    var el = document.getElementById("rp-apts"); if (!el || !FIT.data) return;
+    var A = FIT.data.apts, L = [];
+    A.forEach(function (a, i) { if (a[0] === p || a[0] === p.split(" ")[0]) L.push(i); });
+    if (!L.length) { el.innerHTML = ""; return; }
+    L.sort(function (x, y) { return (A[y][8] || 0) - (A[x][8] || 0); });
+    var sale = function (a) { var n = 0; (a[11] || []).forEach(function (x) { n += x[x.length - 1]; }); return n; };
+    el.innerHTML = '<article class="card tapts"><div class="card-head"><h3>아파트 단지 ' + L.length + '곳</h3><span class="meta">최근 12달 거래가 있었던 단지</span></div><ul class="tapt-list">' +
+      L.slice(0, 12).map(function (i) {
+        var a = A[i];
+        return '<li><button type="button" data-ti="' + i + '"><b>' + esc(a[1]) + "</b><span>" + (a[3] ? a[3] + "년" : "연도 자료 없음") + " · " + (a[8] ? nf(a[8]) + "세대" : "세대수 자료 없음") + " · 매매 " + sale(a) + "건</span></button></li>";
+      }).join("") + "</ul>" + (L.length > 12 ? '<p class="dc-note">세대수 많은 순 12곳만 보여요. 나머지는 맞춤 추천에서 찾을 수 있어요.</p>' : "") + "</article>";
+    el.querySelectorAll("[data-ti]").forEach(function (b) { b.onclick = function () { openApt(+b.getAttribute("data-ti")); }; });
   }
   function drawFit() {
     fitWire();
@@ -2877,6 +2908,8 @@ button.olk-b { cursor: pointer; }
       if (p === "newapt") add("new", 3);
       if (p === "park") { add("park_d", 2); add("park_pc", 1.5); }
       if (p === "change") add("busy_np", 3);
+      if (p === "shops") add("shop", 3);
+      if (p === "vital") add("growth", 3);
     });
     if (vibe === "busy") add("life", 2); if (vibe === "calm") add("quiet", 2); if (vibe === "young") add("young", 2);
     if (avoid.indexOf("build") >= 0) add("calm_np", 2); if (avoid.indexOf("stall") >= 0) add("st", 2); if (avoid.indexOf("old") >= 0) add("new", 2);
@@ -2889,6 +2922,8 @@ button.olk-b { cursor: pointer; }
       var vs = D.units.map(function (u) { return u[key]; }).sort(function (a, b) { return a - b; });
       return function (v) { var i = 0; while (i < vs.length && vs[i] < v) i++; var p = vs.length > 1 ? 100 * i / (vs.length - 1) : 50; return rev ? 100 - p : p; };
     };
+    var shs = D.units.map(function (u) { return u.sh; }).filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; });
+    var shopP = function (v) { var i = 0; while (i < shs.length && shs[i] < v) i++; return shs.length > 1 ? 100 * i / (shs.length - 1) : 50; };   // 단지가 있는 동네끼리, 단지 1㎞ 상가 수 중앙값
     var npHi = rankP("np", false), npLo = rankP("np", true), stLo = rankP("st", true);
     // 직장 점수: 후보 동네 중 가장 가까운 곳 기준으로 멀어질수록 낮게 (3km 안이면 100)
     var kms = wu ? D.units.filter(function (u) { return u.c && (byU[u.n] || nrOk[u.n]); }).map(function (u) { return fitKm(u.c, wu.c); }) : [];
@@ -2899,7 +2934,7 @@ button.olk-b { cursor: pointer; }
     var scored = D.units.filter(function (u) { return byU[u.n] || nrOk[u.n]; }).map(function (u) {
       var P = {}, sw = 0, s = 0;
       Object.keys(W).forEach(function (k) {
-        var v = k === "quiet" ? (u.p.life == null ? null : 100 - u.p.life) : k === "busy_np" ? npHi(u.np) : k === "calm_np" ? npLo(u.np) : k === "st" ? stLo(u.st)
+        var v = k === "quiet" ? (u.p.life == null ? null : 100 - u.p.life) : k === "busy_np" ? npHi(u.np) : k === "calm_np" ? npLo(u.np) : k === "st" ? stLo(u.st) : k === "shop" ? (u.sh == null ? null : shopP(u.sh))
           : k === "work" ? (wu && u.c ? workP(fitKm(u.c, wu.c)) : null) : k === "big" ? bigP(u.bd) : k.indexOf("lf_") === 0 ? (u.lf ? (k === "lf_hospital" ? ((u.lf.hospital || 0) + (u.lf.pharmacy || 0)) / 2 : u.lf[k.slice(3)]) : null) : u.p[k];
         if (v == null) return;
         P[k] = v; s += v * W[k]; sw += W[k];
@@ -5632,12 +5667,28 @@ button.olk-b { cursor: pointer; }
     }).catch(function () { cb(null); });
   }
   var DIDX = null, DIDX_LOADING = false;
+  var DSUM = null;
   function loadDongIdx(cb) {
     if (DIDX) return cb();
     if (DIDX_LOADING) return;
     DIDX_LOADING = true;
     fetch("/동네/places.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (d) { DIDX = d; cb(); }).catch(function () {});
+      .then(function (d) { DIDX = d; return fetch("/동네/summary.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); })
+      .then(function (d) { DSUM = d && d.units; cb(); }).catch(function () { DIDX_LOADING = false; });
+  }
+  // 이 동네: 상권(집에서 1㎞)·강점·약점 한 장. 법정동 단위 요약이라 행정동으로 볼 때는 보이지 않을 수 있음
+  function dongCardHtml(sl) {
+    var u = DSUM && DSUM[sl]; if (!u) return "";
+    var pc = function (g) { return g == null ? "자료 없음" : (g >= 0 ? "+" : "") + (g * 100).toFixed(1) + "%"; };
+    var chips = function (L, cls) { return L.map(function (a) { return '<span class="dc-chip ' + cls + '">' + esc(a) + "</span>"; }).join(""); };
+    return '<article class="card dcard"><div class="card-head"><h3>상권·강점·약점</h3><span class="meta">' + esc(u.도시) + " " + esc(u.도시안순위) + "</span></div>" +
+      '<div class="rstats"><div class="rstat"><b>' + (u.집에서1km상가수 == null ? "자료 없음" : nf(u.집에서1km상가수) + "곳") + "</b><span>집에서 1㎞ 안 상가(평균)</span></div>" +
+      '<div class="rstat"><b>' + (u.필수업종15중 == null ? "–" : u.필수업종15중 + " / 15") + "</b><span>생활 필수 업종</span></div>" +
+      '<div class="rstat"><b>' + pc(u["3년인구증감률"]) + "</b><span>3년 인구" + (u.인구적음 ? " · 인구 적음" : "") + "</span></div></div>" +
+      (u.강점분야.length ? '<p class="dc-row"><b>강점</b>' + chips(u.강점분야, "up") + "</p>" : "") +
+      (u.약점분야.length ? '<p class="dc-row"><b>약점</b>' + chips(u.약점분야, "down") + "</p>" : "") +
+      (!u.강점분야.length && !u.약점분야.length ? '<p class="result">분야 점수가 84곳 중 가운데쯤이라 두드러진 강점·약점이 없어요.</p>' : "") +
+      '<p class="dc-note">' + esc(u.기준) + ". 상가는 사는 곳(집) 기준 직선 1㎞, 동네 경계 밖 가게도 포함한 주민 가중 평균이에요.</p></article>";
   }
   function drawReport() {
     var box = document.getElementById("rp-body"), p = state.place;
@@ -5655,8 +5706,9 @@ button.olk-b { cursor: pointer; }
     loadDongIdx(function () { setTimeout(function () {
       var el = document.getElementById("rp-page"); if (!el || !DIDX) return;
       var sl = DIDX[CITY.name + "|" + p] || DIDX[CITY.name + "|" + p.split(" ")[0]];
-      el.innerHTML = sl ? '<a href="/동네/' + encodeURIComponent(sl) + '/">' + esc(p) + " 한 장 요약 보기 — 상권(집에서 1㎞)·아파트·인구 변화 ›</a>" : "";
+      el.innerHTML = sl ? dongCardHtml(sl) + '<a href="/동네/' + encodeURIComponent(sl) + '/">' + esc(p) + " 한 장 요약 보기 — 상권(집에서 1㎞)·아파트·인구 변화 ›</a>" : "";
     }, 0); });
+    if (FIT_APT) fitLoad(function () { setTimeout(function () { drawTownApts(p); }, 0); });
     var o = townSummary(p), on = FAVP.indexOf(p) >= 0;
     var catList = CATS.filter(function (c) { return o.cat[c.id] && c.id !== "none"; }).sort(function (a, b) { return o.cat[b.id] - o.cat[a.id]; }).slice(0, 3);
     function more(go, t) { return '<a class="rmore" href="#' + go + '" data-go="' + go + '" data-p="' + esc(p) + '">' + t + CHEV + "</a>"; }
@@ -5665,7 +5717,8 @@ button.olk-b { cursor: pointer; }
       '<div class="rhead"><h2 class="sec">' + esc(p) + ' 동네 리포트</h2><div class="racts"><button type="button" class="btn" id="rp-share">링크 공유</button><button type="button" class="favstar lab big" id="rp-star" aria-pressed="' + on + '">' + STAR + "<span>" + (on ? "관심 동네" : "관심 동네로 등록") + "</span></button></div></div>" +
       '<p class="panel-note">사이트의 모든 기능에서 ' + esc(p) + " 정보만 모았어요. 항목을 누르면 이 동네가 선택된 채로 자세한 화면으로 넘어가요.</p>" +
       '<div id="rp-members"></div>' +
-      '<p class="rp-page" id="rp-page"></p>' +
+      '<div class="rp-page" id="rp-page"></div>' +
+      (FIT_APT ? '<div id="rp-apts"></div>' : "") +
       recentNewsHtml(p) +
       '<div class="rgrid">' +
       // 개발 현황
@@ -6050,7 +6103,15 @@ button.olk-b { cursor: pointer; }
     var ox = document.getElementById("olk-x");
     if (ox) {
       ox.hidden = !(screen === "analysis" && grp === "outlook");
-      if (!ox.hidden && !ox._on) { ox._on = 1; document.getElementById("olk-grow").onclick = function () { trackEv("olkgrow"); loadGrowth(function () { openGrow(); }); }; }
+      if (!ox.hidden && !ox._on) {
+        ox._on = 1;
+        if (!CFG.alertOn) document.getElementById("olk-alert").hidden = true;   // 메일 알림을 켠 때만
+        document.getElementById("olk-grow").onclick = function () { trackEv("olkgrow"); loadGrowth(function () { openGrow(); }); };
+        document.getElementById("olk-alert").onclick = function () {
+          trackEv("olkalert"); location.hash = "#home";
+          setTimeout(function () { var a = document.getElementById("home-alert"); if (a && !a.hidden) a.scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
+        };
+      }
     }
     if (screen === "analysis") drawAnalysis();
     if (screen === "ask") drawAsk();

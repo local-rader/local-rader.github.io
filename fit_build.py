@@ -353,7 +353,7 @@ def main():
         units.append({"n": u["name"], "g": u["gu"], "pop": u["pop"], "sc": u["score"], "ax": u["axes"], "lf": lf, "nb": nb, "cn": cn,
                       "v": {k: vv.get(k) for k in ("new", "young", "kids", "growth", "ktx", "ic", "park_d")},
                       "p": {k: u["p"].get(k) for k in KEEP_P}, "c": cen, "np": newp.get(u["name"], 0), "st": stall.get(u["name"], 0),
-                      "nr": nr, "bd": bd})
+                      "nr": nr, "bd": bd, "sh": (lambda v: round(med(v)) if v else None)([a[32] for a in mine if a[32] is not None])})
     out = {"meta": {"city": CITY, "months": [min(months), max(months)], "bands": ["원룸급(전용 40㎡·12평 이하)", "전용 59㎡ 안팎(24평형)", "전용 84㎡ 안팎(34평형)", "더 넓게(전용 100㎡·40평형 넘게)"],
                     "permitAsof": asof, "aptFields": ["unit", "name", "place", "year", "lat", "lng", "school", "schoolM", "households",
                                                        "parkPerHH", "busMin", "sale[band,median만원,n]", "jeonse[band,median,n]", "wolse[band,deposit,rent,n]",
