@@ -81,6 +81,26 @@ def pop_series(c, mode):
     return out
 
 
+def common_last_month():
+    """행정동(population-history)과 법정동(bjdong-population) 자료가 함께 있는 가장 최근 달 YYYYMM"""
+    hj = []
+    for city, H in L.loadc("population-history.json"):
+        ms = [m.replace("-", "") for m in H.get("months", [])]
+        if ms:
+            hj.append(max(ms))
+    BP = json.load(open(os.path.join(HERE, "bjdong-population.json"), encoding="utf-8"))
+    units = [v for v in BP["units"].values() if v.get("pop", 0) > 0]
+    cnt = {}
+    for v in units:
+        for m in (v.get("hist") or {}):
+            cnt[m] = cnt.get(m, 0) + 1
+    bj = [m for m, n in cnt.items() if n >= 0.9 * len(units)]
+    cands = [min(hj)] if hj else []
+    if bj:
+        cands.append(max(bj))
+    return min(cands) if cands else "202611"
+
+
 def growth_table(c, mode, y0, y1):
     """y0→y1 증감률 + 도시 증감률 + K별 보정값"""
     S = pop_series(c, mode)
@@ -137,7 +157,8 @@ def add_c1_items(c):
     for nm in val:
         val[nm]["mid"] = c["hmean"](nm, lambda h: min(L.km(h, q) for q in mid)) if mid else None
     # 활력: 3년(현재 창·1년 전 창), 4년·5년(비교), 1년(참고)
-    last = "202611"
+    last = common_last_month()   # 두 모드가 모두 가진 가장 최근 달 (같은 기간을 쓰기 위해)
+    c["growth_last"] = last
     t3 = growth_table(c, mode, ym_shift(last, -36), last)
     t3prev = growth_table(c, mode, ym_shift(last, -48), ym_shift(last, -12))
     t4 = growth_table(c, mode, ym_shift(last, -48), last)
@@ -148,6 +169,9 @@ def add_c1_items(c):
         for k in KS:
             r = t3["units"].get(nm)
             val[nm][f"g3_K{k}"] = r["K"][k] if r else None
+        r = t3["units"].get(nm)
+        val[nm]["_g3_p0"] = r["p0"] if r else None   # 증감률의 기준 시점(3년 전) 인구 — 3천 명 미만이면 '인구 적음' 표시
+        val[nm]["_g3_p1"] = r["p1"] if r else None
         for tag, t in (("g4", t4), ("g5", t5)):
             r = t["units"].get(nm)
             val[nm][f"{tag}_K3000"] = r["K"][3000] if r else None

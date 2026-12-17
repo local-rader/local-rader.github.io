@@ -78,19 +78,21 @@ def main():
     def C(gu, place, name):
         k = (gu, place, name)
         if k not in cx:
-            cx[k] = {"sale": {}, "jeon": {}, "wol": {}, "year": None, "last": ""}
+            cx[k] = {"sale": {}, "jeon": {}, "wol": {}, "year": None, "last": "", "excl": 0}
         return cx[k]
     for k, rows in load(P("trades.json"), {"data": {}})["data"].items():
         kind, sg, ym = k.split("|")
         if kind != "apt" or sg not in gus or ym not in months:
             continue
         for r in rows:   # [계약일, 동네, 금액(만원), 면적, 이름, 층, 건축년도, 구분, 지번, 직거래(1/0), 지분거래(1/0)] — 해제 거래는 trades.py가 이미 뺌
+            c = C(gus[sg], r[1], r[4])   # 단지는 거래 종류와 상관없이 목록에 남긴다
+            c["year"] = c["year"] or (int(r[6]) if str(r[6]).isdigit() else None)
             if (len(r) > 9 and r[9]) or (len(r) > 10 and r[10]):
-                continue   # 직거래·지분거래는 시세와 동떨어질 수 있어 뺀다 (살기 좋은 동네 지수와 같은 기준)
+                c["excl"] = c.get("excl", 0) + 1   # 직거래·지분거래는 가격 통계에서만 뺀다
+                continue
             b = band(r[3] or 0)
             if b is None or not r[2]:
                 continue
-            c = C(gus[sg], r[1], r[4])
             c["sale"].setdefault(b, []).append(r[2])
             c["year"] = c["year"] or (int(r[6]) if str(r[6]).isdigit() else None)
             c["last"] = max(c["last"], r[0])
@@ -197,7 +199,7 @@ def main():
         for b, v in c["jeon"].items():
             cityj.setdefault(b, []).extend(x[0] for x in v)
     cityj = {b: med(v) for b, v in cityj.items() if v}
-    apts = []
+    apts, EXCL = [], {}
     for (gu, place, name), c in cx.items():
         c["jeon"] = {b: v for b, v in c["jeon"].items() if not (cityj.get(b) and med([x[0] for x in v]) < 0.4 * cityj[b])}
         u = unit_of(gu, place)
@@ -227,8 +229,7 @@ def main():
         sale = [[b, round(med(v)), len(v)] for b, v in sorted(c["sale"].items()) if v]
         jeon = [[b, round(med([x[0] for x in v])), len(v)] for b, v in sorted(c["jeon"].items())]
         wol = [[b, round(med([x[0] for x in v])), round(med([x[1] for x in v])), len(v)] for b, v in sorted(c["wol"].items())]
-        if not (sale or jeon or wol):
-            continue
+        # 가격 자료가 없어도(직거래·지분거래뿐이거나 면적 구간 밖) 실제 단지는 목록에 남긴다 — 가격 칸만 '자료 없음'
         if kk.get("park") is not None and kk.get("hh"):
             park, park_src, park_hh = kk["park"], "K-apt", kk["hh"]
         elif aa.get("park") and aa.get("hh"):   # 대장의 0대는 '안 적음'과 구분이 안 돼서 자료 없음으로 둔다
@@ -257,6 +258,7 @@ def main():
                      int(min(km(lat, lng, a, b) for a, b in bigs) * 1000) if bigs else None,
                      hh_src, park, park_src, elev, kb.get("heat"), mp, priv, kb.get("dongs") or kb.get("dongs2"), kb.get("top"),
                      sale_n, trust, sh_n, sh_e, kk.get("code"), ln["note"], ud])
+        EXCL[id(apts[-1])] = c.get("excl", 0)
 
     # ---- 동네: 중심점(단지 좌표 평균 → 없으면 경계 중심), 최근 12달 새 허가·멈춘 곳
     poly_c = {}
@@ -352,6 +354,7 @@ def main():
               sum(1 for _, la, lo in KINDS["academy"] if km(c[0], c[1], la, lo) <= 1.0),
               sum(1 for _, la, lo in bus if km(c[0], c[1], la, lo) <= 0.5), nearest(c, bus), nearest(c, mids),
               sum(1 for la, lo in permits if km(c[0], c[1], la, lo) <= 0.5)]
+        a.append(EXCL.get(id(a), 0))   # 45 excl12n: 가격 통계에서 뺀 직거래·지분거래 수
 
     units = []
     for u in LV:
@@ -381,8 +384,8 @@ def main():
                                                        "zoneSchools", "parkName", "parkM", "bigParkM", "lots500m", "careM", "bigStoreM",
                                                        "hhSrc", "parkTotal", "parkSrc", "elev", "heat", "mparea[60이하,60~85,85~135,135초과]", "privPerHH",
                                                        "dongs", "topFloor", "sale12n", "priceTrust", "shop1km", "shopEss15", "kaptCode", "linkNote", "useYmd",
-                                                       "martM", "hospitalM", "pharmacyM", "academy1km", "bus500", "busM", "middleM", "permits500m12"],
-                    "aptNote": "세대수·주차는 같은 필지의 단지를 하나씩 맞춘 경우만(apt_match.py). 못 맞추면 빈칸. privPerHH = K-apt 단지 전용면적 합계 ÷ 세대수. shop1km = 단지 좌표에서 직선 1㎞ 안 상가 수(경계 밖 포함). priceTrust: 최근 12달 매매 5건 이상 보통, 3~4 낮음, 1~2 매우 낮음.",
+                                                       "martM", "hospitalM", "pharmacyM", "academy1km", "bus500", "busM", "middleM", "permits500m12", "excl12n"],
+                    "aptNote": "세대수·주차는 같은 필지의 단지를 하나씩 맞춘 경우만(apt_match.py). 못 맞추면 빈칸. privPerHH = K-apt 단지 전용면적 합계 ÷ 세대수. shop1km = 단지 좌표에서 직선 1㎞ 안 상가 수(경계 밖 포함). priceTrust: 최근 12달 매매 5건 이상 보통, 3~4 낮음, 1~2 매우 낮음, 0 거래 없음. 직거래·지분거래와 해제 거래는 가격 통계에서만 빼고 단지는 남긴다(excl12n = 뺀 직거래·지분 수).",
                     "unitNear": "nb = 동네 중심(단지 좌표 평균)에서 가장 가까운 시설 2곳 [이름, m], cn = 1km 안 개수(bus는 500m 안 정류장)",
                     "unitNr": "nr = 아파트가 아닌 60㎡ 이하 전월세 {offi 오피스텔, rh 연립·다세대, sh 단독·다가구: {j:[전세 중앙값,건수], w:[보증금,월세,건수]}} (3건 이상만)",
                     "sources": ["국토교통부 아파트 매매·전월세 실거래가", "K-apt 공동주택 기본·상세 정보", "전국초중등학교위치표준데이터",

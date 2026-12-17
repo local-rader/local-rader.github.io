@@ -1,0 +1,140 @@
+"""행정안전부 지역별 인구이동 현황(15108093) → migration.json (행정동·월별 전입·전출, 연령, 어디서 왔고 어디로 갔는지)
+  DATA_GO_KR_KEY=... MIG_MONTHS=12 MIG_BUDGET=1500 python migration.py
+- 청주 4개 구·충주시 각각: 들어온 이동(전입지=우리 구, 전출지=전국) / 나간 이동(전입지=전국, 전출지=우리 구)
+- 행정동 단위 그대로 저장. 법정동으로 나누지 않는다.
+- 같은 구 안 동끼리 옮긴 것도 그 동 입장에서는 전입·전출이라 포함하고, 범위별(같은 구·같은 시·도 안·다른 시도)로 따로 센다.
+- 이어받기: 받은 달은 다시 받지 않는다(최근 2달은 늦게 고쳐질 수 있어 다시 받음). 호출 수 예산(MIG_BUDGET)을 넘으면 저장하고 멈춘다.
+"""
+import os
+import time
+from datetime import date
+
+from nd_common import CALLS, get_json, items_of, load, save, total_of
+
+URL = "https://apis.data.go.kr/1741000/ppltnDataStus/selectPpltnDataStus"
+ALL = "1000000000"   # 전국 (응답에서 확인: 전출지에 넣으면 모든 시도가 나옴)
+REG = {"4311100000": "청주", "4311200000": "청주", "4311300000": "청주", "4311400000": "청주", "4313000000": "충주"}
+AGES = [(0, 9), (10, 19), (20, 29), (30, 39), (40, 49), (50, 59), (60, 69), (70, 110)]
+OUT = "migration.json"
+
+
+def months_back(n, lag=2):
+    """조회 가능한 가장 최근 달(lag달 전)부터 n달"""
+    t = date.today().replace(day=1)
+    y, m = t.year, t.month - lag
+    while m <= 0:
+        y, m = y - 1, m + 12
+    out = []
+    for _ in range(n):
+        out.append(f"{y:04d}{m:02d}")
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+        if out[-1] < "202210":
+            out.pop()
+            break
+    return out
+
+
+def ages(it):
+    r = []
+    for a, b in AGES:
+        s = 0
+        for k in range(a, b + 1):
+            for sx in ("male", "feml"):
+                try:
+                    s += int(it.get(f"{sx}{k}AgeNmprCnt") or 0)
+                except ValueError:
+                    pass
+        r.append(s)
+    return r
+
+
+def scope(ours, other):
+    """이동 범위: 0 같은 구(시), 1 같은 시 다른 구, 2 충북 안 다른 시군, 3 다른 시도"""
+    if ours[:5] == other[:5]:
+        return 0
+    if ours[:4] == other[:4] and ours[:2] == "43":
+        return 1
+    if ours[:2] == other[:2]:
+        return 2
+    return 3
+
+
+def fetch(region, ym, inbound, budget):
+    q = {"srchFrYm": ym, "srchToYm": ym, "lv": 3, "type": "JSON", "numOfRows": 100, "pageNo": 1,
+         "mvinAdmmCd": region if inbound else ALL, "mvtAdmmCd": ALL if inbound else region}
+    rows, total, page = [], None, 1
+    while True:
+        if CALLS["n"] >= budget:
+            return None
+        q["pageNo"] = page
+        o = get_json(URL, q)
+        if o is None:
+            return None
+        its = items_of(o)
+        total = total_of(o) if total is None else total
+        rows += its
+        if not its or len(rows) >= (total or 0):
+            break
+        page += 1
+        time.sleep(0.1)
+    return rows
+
+
+def main():
+    n = int(os.environ.get("MIG_MONTHS", "12"))
+    budget = int(os.environ.get("MIG_BUDGET", "1500"))
+    D = load(OUT, {"meta": {}, "units": {}, "done": {}})
+    want = months_back(n)
+    recent = set(want[:2])
+    for ym in want:
+        for region, city in REG.items():
+            for inbound in (True, False):
+                key = f"{region}|{ym}|{'in' if inbound else 'out'}"
+                if key in D["done"] and ym not in recent:
+                    continue
+                rows = fetch(region, ym, inbound, budget)
+                if rows is None:
+                    D["meta"]["stopped"] = f"예산·오류로 {key}에서 멈춤 (다음 실행 때 이어받음)"
+                    return finish(D)
+                agg = {}
+                for it in rows:
+                    ours = it["mvinAdmmCd"] if inbound else it["mvtAdmmCd"]
+                    other = it["mvtAdmmCd"] if inbound else it["mvinAdmmCd"]
+                    if not ours.startswith(region[:5]):
+                        continue
+                    nm = (it.get("mvinDongNm") if inbound else it.get("mvtDongNm")) or ""
+                    try:
+                        tot = int(it.get("totNmprCnt") or 0)
+                    except ValueError:
+                        tot = 0
+                    if not tot or not nm:
+                        continue
+                    a = agg.setdefault(ours, {"name": nm, "t": 0, "age": [0] * 8, "sc": [0] * 4, "p": {}})
+                    a["t"] += tot
+                    a["age"] = [x + y for x, y in zip(a["age"], ages(it))]
+                    a["sc"][scope(ours, other)] += tot
+                    pn = ((it.get("mvtCtpvNm") if inbound else it.get("mvinCtpvNm")) or "") + " " + ((it.get("mvtSggNm") if inbound else it.get("mvinSggNm")) or "")
+                    a["p"][pn.strip()] = a["p"].get(pn.strip(), 0) + tot
+                for code, a in agg.items():
+                    u = D["units"].setdefault(code, {"city": city, "name": a["name"], "m": {}})
+                    u["name"] = a["name"]
+                    mm = u["m"].setdefault(ym, {})
+                    mm["i" if inbound else "o"] = [a["t"], a["age"], a["sc"], dict(sorted(a["p"].items(), key=lambda x: -x[1])[:8])]
+                D["done"][key] = len(rows)
+                print(key, len(rows), "건, 호출", CALLS["n"])
+    D["meta"].pop("stopped", None)
+    finish(D)
+
+
+def finish(D):
+    ms = sorted({m for u in D["units"].values() for m in u["m"]})
+    D["meta"].update({"source": "행정안전부 지역별 인구이동 현황(주민등록 전입신고 기준, 매월 말 집계)", "months": [ms[0], ms[-1]] if ms else None,
+                      "updated": date.today().isoformat(), "unit": "행정동(법정동으로 나누지 않음)",
+                      "fields": "m[YYYYMM] = {i: 들어옴, o: 나감} 각각 [합계, 연령 0-9…70+ 8칸, 범위(같은 구·같은 시 다른 구·충북 다른 시군·다른 시도), 상위 8개 상대 지역]",
+                      "calls": CALLS["n"]})
+    save(OUT, D)
+    print("저장:", len(D["units"]), "개 행정동,", D["meta"]["months"], "호출", CALLS["n"], D["meta"].get("stopped", ""))
+
+
+if __name__ == "__main__":
+    main()

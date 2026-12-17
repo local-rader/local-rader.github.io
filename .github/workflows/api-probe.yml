@@ -13,7 +13,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,11 +26,12 @@ jobs:
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
           VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
         run: |
-          python "${PROBE_SCRIPT:-newapi_probe.py}"
+          pip install -q pyproj==3.7.1
+          bash nd_run.sh
       - name: 저장
         run: |
           git config user.name "dongne-radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add api-probe.json tago-cover.json newapi-probe.json newapi-*.json 2>/dev/null || true
+          git add api-probe.json tago-cover.json newapi-probe.json migration.json restaurants.json urban-dev.json green.json roadpop.json recap-park.json chungju/recap-park.json newdata-summary.json 2>/dev/null || true
           git commit -m "API 접속 확인 결과" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 10; done

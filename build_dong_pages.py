@@ -20,6 +20,7 @@ SITE = "https://turnoko.kr"
 ROOT = "동네"
 KST = timezone(timedelta(hours=9))
 E = html.escape
+EDITION = 4
 AX_ORDER = ["생활 편의", "주거", "환경", "활력", "교통", "교육"]
 AX_DESC = {"생활 편의": "마트·병원·약국·도서관 같은 생활시설을 가까이 쓸 수 있는 정도", "주거": "집의 연식과 주거 여건",
            "환경": "공원 면적과 큰 공원까지 거리", "활력": "최근 인구 증감과 아이·청년 비율", "교통": "버스 노선과 KTX·고속도로 접근",
@@ -154,6 +155,8 @@ def main():
     FIT = {c: load(d + "fit.json", {"units": [], "apts": [], "meta": {}}) for c, d in (("청주", ""), ("충주", "chungju/"))}
     units = LV["units"]
     meta = LV["meta"]
+    global EDITION
+    EDITION = ((meta.get("version") or {}).get("edition")) or 4
     homes = homes_bj()
     SH = shop_stats(homes)
     today = datetime.now(KST).strftime("%Y-%m-%d")
@@ -256,7 +259,7 @@ def main():
                    "인구적음": bool(g.get("small")), "집에서1km상가수": sh["n"] if sh else None,
                    "필수업종15중": (sum(1 for v in sh["ess"].values() if v >= 50) if sh else None), "아파트단지수": len(apts),
                    "최근12달새허가": fu.get("np"), "착공기한지난곳": fu.get("st"),
-                   "강점분야": strong, "약점분야": weak, "기준": "84곳 안 분야 점수 상위 25%는 강점, 하위 25%는 약점"}
+                   "강점분야": strong, "약점분야": weak, "기준": "84곳 안 분야 점수 상위 25%는 강점, 하위 25%는 약점", "지수판": EDITION}
     # 목록 페이지
     lst = ['<h1>동네별 정보</h1><p class="sub">청주·충주 법정동 분석권역 84곳의 살기 좋은 동네 지수, 인구, 상권, 아파트를 한 장에 모았어요.</p>']
     for city in ("청주", "충주"):
@@ -274,12 +277,21 @@ def main():
     m = ['<h1>살기 좋은 동네 지수 산정 방법</h1><p class="sub">지금 사이트에 쓰이는 산식을 그대로 옮겼어요. 산식이 바뀌면 이 페이지도 함께 바뀌어요.</p>',
          '<section class="card"><ul class="plain"><li>6개 분야를 같은 비중(각 ⅙)으로 평균해요.</li><li>항목마다 청주·충주 분석권역 안에서 백분위(0~100)로 바꿔요. 거리는 짧을수록 높아요.</li>'
          '<li>자료가 없는 항목은 중간(50점)으로 계산해요. 0점으로 채우지 않아요.</li><li>점수는 상대 위치라서, 다른 동네가 바뀌면 같이 움직일 수 있어요.</li></ul></section>',
+         f"<p class=\"note\">지금 쓰는 산식: {EDITION}판</p>",
          "<h2>분야와 항목</h2><section class=\"card\"><table><tr><th>분야</th><th>항목 (분야 안 비중)</th></tr>"]
     for a in AX_ORDER:
         items = axes.get(a, {})
         tot = sum(items.values()) or 1
         m.append(f"<tr><td>{E(a)}</td><td>{E(' · '.join(f'{labels.get(k, k)} {w / tot:.0%}' for k, w in items.items()))}</td></tr>")
-    m.append("</table></section><h2>생활권 점수</h2><section class=\"card\"><p>생활시설 17가지(버스정류소, 슈퍼·편의점, 대형마트·백화점, 전통시장, 주차장, 병원·의원, 약국, 119안전센터, 공원, 도서관, 공공체육시설, 문화시설, 학교, 학원, 어린이복지시설, 경로당, 요양병원)의 접근성을 4개 분야로 묶어 평균해요. 흔한 시설은 면적당·인구당 개수, 드문 시설은 집에서 가장 가까운 곳까지 거리로 계산해요.</p></section>"
+    m.append("</table></section>")
+    if EDITION >= 5:
+        gm = meta.get("growth") or {}
+        m.append("<h2>활력과 인구 증감률</h2><section class=\"card\"><ul class=\"plain\">"
+                 "<li>활력은 주민등록 인구로 본 점수예요. 일자리·소득·상권 같은 경제활동 전체의 성장을 재는 점수가 아니에요.</li>"
+                 f"<li>인구 증감률은 {E(gm.get('from', '')[:4])}.{E(gm.get('from', '')[4:])} → {E(gm.get('to', '')[:4])}.{E(gm.get('to', '')[4:])} 3년 변화이고, 행정동·법정동 모두 같은 기간을 써요.</li>"
+                 "<li>작은 동네의 증감률을 도시 평균 쪽으로 당기는 보정(K=1,000·3,000·5,000)을 시험했지만 순위 차이가 작았고(순위 상관 0.988 이상), 증감률이 큰 곳은 대부분 실제 대규모 입주가 있었던 동네였어요. 실제로 사람이 크게 늘어난 곳을 인위적으로 낮추지 않으려고 보정하지 않아요(K=0).</li>"
+                 "<li>한계: 3년 전 인구가 3천 명이 안 되는 동네는 몇십 명의 전입·전출로도 증감률이 크게 흔들릴 수 있어요. 그래서 동네 화면에 기준 시점 인구와 '인구 적음' 표시를 함께 보여 드려요.</li></ul></section>")
+    m.append("<h2>생활권 점수</h2><section class=\"card\"><p>생활시설 17가지(버스정류소, 슈퍼·편의점, 대형마트·백화점, 전통시장, 주차장, 병원·의원, 약국, 119안전센터, 공원, 도서관, 공공체육시설, 문화시설, 학교, 학원, 어린이복지시설, 경로당, 요양병원)의 접근성을 4개 분야로 묶어 평균해요. 흔한 시설은 면적당·인구당 개수, 드문 시설은 집에서 가장 가까운 곳까지 거리로 계산해요.</p></section>"
              "<h2>자료</h2><section class=\"card\"><p class=\"note\">국토교통부 실거래가·건축물대장·건축인허가, 행정안전부 주민등록 인구, 전국도시공원정보표준데이터, 국토교통부(TAGO) 버스노선정보, 전국초중등학교위치표준데이터, 나이스 학원·교습소정보, 소상공인시장진흥공단 상가(상권)정보, 오픈스트리트맵(© OpenStreetMap 기여자, ODbL).</p></section>")
     method = page("살기 좋은 동네 지수 산정 방법 | 우리동네 터놓고", "우리동네 터놓고 살기 좋은 동네 지수와 생활권 점수를 어떻게 계산하는지 설명해요.",
                   f"{SITE}/{ROOT}/산정-방법/", "\n".join(m), [("우리동네 터놓고", SITE + "/"), ("동네", f"{SITE}/{ROOT}/"), ("산정 방법", f"{SITE}/{ROOT}/산정-방법/")])

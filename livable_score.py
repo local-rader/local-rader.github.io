@@ -434,7 +434,13 @@ def main(out_name):
         if cand["add"]:
             cand["add"](c)
         out = score(c["U"], c["val"], c["note"], cand["axes"], cand["low"], cand["label"])
-        out["meta"]["version"] = {"candidate": cand_name, "desc": cand["desc"]}
+        out["meta"]["version"] = {"edition": 5 if cand_name.startswith("p5_") else None, "candidate": cand_name, "desc": cand["desc"]}
+        last = c.get("growth_last")
+        if last:
+            out["meta"]["growth"] = {"from": livable_lab.ym_shift(last, -36), "to": last, "small": 3000,
+                                     "note": "인구 증감률은 보정하지 않은 3년 주민등록 인구 변화. 기준 시점 인구 3천 명 미만은 '인구 적음'으로 표시"}
+        pub = {"life13": "생활 편의(13개 시설)", "mid": "중학교까지 거리", "g3_K0": "인구 증감률(3년)"}
+        out["meta"]["labels"] = {k: pub.get(k, v) for k, v in out["meta"]["labels"].items() if any(k in ax for ax in out["meta"]["axes"].values())}
     else:
         out = score(c["U"], c["val"], c["note"])
     res, note = out["units"], out["meta"]["note"]
