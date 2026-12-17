@@ -8,7 +8,8 @@ units  동네(살기 좋은 동네 지수의 법정동 묶음) — 6개 축 점�
 apts   아파트 단지 — 최근 12달 실거래(매매)·전월세를 면적 구간별 중앙값으로, 좌표·가까운 초등학교, 세대수·사용승인,
        K-apt 상세(주차 대수·버스 정류장 걸리는 시간)
 """
-import calendar, json, math, os, re, statistics
+import calendar, json, math, os, re, statistics, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -83,9 +84,9 @@ def main():
         kind, sg, ym = k.split("|")
         if kind != "apt" or sg not in gus or ym not in months:
             continue
-        for r in rows:   # [계약일, 동네, 금액(만원), 면적, 이름, 층, 건축년도, ?, 지번, ?, 해제]
-            if len(r) > 10 and r[10]:
-                continue
+        for r in rows:   # [계약일, 동네, 금액(만원), 면적, 이름, 층, 건축년도, 구분, 지번, 직거래(1/0), 지분거래(1/0)] — 해제 거래는 trades.py가 이미 뺌
+            if (len(r) > 9 and r[9]) or (len(r) > 10 and r[10]):
+                continue   # 직거래·지분거래는 시세와 동떨어질 수 있어 뺀다 (살기 좋은 동네 지수와 같은 기준)
             b = band(r[3] or 0)
             if b is None or not r[2]:
                 continue
@@ -125,17 +126,50 @@ def main():
     parcels = load(P("parcels.json"), {"parcels": {}})["parcels"]
     K = load(P("kapt.json"), {"apts": {}})["apts"]
     D = load(P("kapt-detail.json"), {"apts": {}})["apts"]
-    by_xy = {}
+    KB = load(P("kapt-basis.json"), {"apts": {}})["apts"]
+    AG = load(P("aging.json"), {"complexes": []})["complexes"]
+    import apt_match
+    kxy, axy = {}, {}
     for code, (nm, bjd, addr, hh, ud) in K.items():
-        mm = re.search(r"\s(산\s?)?(\d+)(?:-(\d+))?(?:\s|$)", addr or "")
-        if not (re.fullmatch(r"\d{10}", bjd or "") and mm):
-            continue
-        pnu = f"{bjd}{'2' if mm.group(1) else '1'}{int(mm.group(2)):04d}{int(mm.group(3) or 0):04d}"
-        v = parcels.get(pnu)
+        v = parcels.get(apt_match.kapt_pnu(bjd, addr) or "")
         if v:
             d = D.get(code) or []
-            park = (d[0] or 0) + (d[1] or 0) if d else None
-            by_xy[(round(v[0], 6), round(v[1], 6))] = {"hh": hh, "ud": (ud or "")[:4], "park": park, "bus": num(d[2]) if d else None}
+            park = (d[0] or 0) + (d[1] or 0) if d and (d[0] is not None or d[1] is not None) else None
+            kxy.setdefault(apt_match.xy(v), []).append({"name": nm, "code": code, "hh": hh, "ud": (ud or "")[:8], "park": park,
+                                                         "bus": num(d[2]) if d else None, "elev": d[8] if len(d) > 8 else None})
+    for c in AG:
+        v = parcels.get(c.get("pnu") or "")
+        if v:
+            axy.setdefault(apt_match.xy(v), []).append({"name": c["name"], "hh": c.get("hh"), "y": c.get("y"), "park": c.get("park"),
+                                                         "elev": c.get("elev"), "varea": c.get("varea")})
+    groups = {}
+    for (gu, place, name) in cx:
+        loc = A["apts"].get(f"{gu}|{place}|{name}")
+        if loc:
+            groups.setdefault(apt_match.xy(loc), []).append(name)
+    LINK = apt_match.link(groups, kxy, axy)
+    # 1㎞ 상가 (직선거리, 행정구역 경계 밖 포함)
+    import shop_score
+    SP = load(R("stores-points.json"), {"points": []})["points"]
+    SC = load(R("stores-count.json"), {"cats": []})["cats"]
+    ci = {c: i for i, c in enumerate(SC)}
+    ess_of = {ci[c]: j for j, cs in enumerate(shop_score.ESSENTIAL.values()) for c in cs if c in ci}
+    KXs, KYs = 111.32 * math.cos(math.radians(36.75)), 110.57
+    grid = {}
+    for c_, la, lo in SP:
+        grid.setdefault((int(lo * KXs), int(la * KYs)), []).append((lo * KXs, la * KYs, c_))
+
+    def shops(lat, lng):
+        x0, y0 = lng * KXs, lat * KYs
+        n, ess = 0, set()
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for x, y_, c_ in grid.get((int(x0) + dx, int(y0) + dy), ()):
+                    if (x - x0) ** 2 + (y_ - y0) ** 2 <= 1.0:
+                        n += 1
+                        if c_ in ess_of:
+                            ess.add(ess_of[c_])
+        return n, len(ess)
 
     X = load(P("fit-extra.json"), {})
     care = [(c[1], c[2]) for c in load(P("extra.json"), {}).get("care", [])]
@@ -158,22 +192,50 @@ def main():
         if not (u and loc):
             continue
         lat, lng, sch, sm = loc
-        k2 = by_xy.get((round(lat, 6), round(lng, 6))) or {}
-        hh = k2.get("hh") or None
-        year = c["year"] or (int(k2["ud"]) if (k2.get("ud") or "").isdigit() else None)
-        sale = [[b, round(med(v)), len(v)] for b, v in sorted(c["sale"].items())]
+        ln = LINK.get((apt_match.xy(loc), name)) or {"k": None, "a": None, "note": "연결 자료 없음"}
+        kk, aa = ln["k"] or {}, ln["a"] or {}
+        hh = kk.get("hh") or aa.get("hh") or None
+        hh_src = "K-apt" if kk.get("hh") else ("건축물대장" if aa.get("hh") else None)
+        ud = kk.get("ud") or ""
+        year = c["year"] or (int(ud[:4]) if ud[:4].isdigit() else (aa.get("y") or None))
+        # 가격 이상치: 같은 단지·면적 구간에서 3건 이상이면 중앙값의 0.5배 미만·2배 초과는 뺀다
+        for b, v in list(c["sale"].items()):
+            if len(v) >= 3:
+                m_ = med(v)
+                c["sale"][b] = [x for x in v if 0.5 * m_ <= x <= 2 * m_]
+        sale = [[b, round(med(v)), len(v)] for b, v in sorted(c["sale"].items()) if v]
         jeon = [[b, round(med([x[0] for x in v])), len(v)] for b, v in sorted(c["jeon"].items())]
         wol = [[b, round(med([x[0] for x in v])), round(med([x[1] for x in v])), len(v)] for b, v in sorted(c["wol"].items())]
         if not (sale or jeon or wol):
             continue
-        ppp = round(k2["park"] / hh, 2) if hh and k2.get("park") else None
+        if kk.get("park") is not None and kk.get("hh"):
+            park, park_src, park_hh = kk["park"], "K-apt", kk["hh"]
+        elif aa.get("park") is not None and aa.get("hh"):
+            park, park_src, park_hh = aa["park"], "건축물대장", aa["hh"]
+        else:
+            park, park_src, park_hh = None, None, None
+        ppp = round(park / park_hh, 2) if park and park_hh else None
+        elev = kk.get("elev") if kk.get("elev") is not None else aa.get("elev")
+        kb = KB.get(kk.get("code") or "") or {}
+        priv = None
+        try:
+            if kb.get("priv") and kk.get("hh"):
+                priv = round(float(kb["priv"]) / float(kk["hh"]), 1)
+        except (TypeError, ValueError):
+            pass
+        mp = [kb.get(f) for f in ("m60", "m85", "m135", "m136")] if kb else None
+        sale_n = sum(x[2] for x in sale)
+        trust = "보통" if sale_n >= 5 else ("낮음" if sale_n >= 3 else ("매우 낮음" if sale_n >= 1 else "거래 없음"))
+        sh_n, sh_e = shops(lat, lng) if SP else (None, None)
         key = f"{gu}|{place}|{name}"
         pk = (X.get("park") or {}).get(key) or [None, None, None]
         lots = (X.get("parking") or {}).get(key) or [None, None]
         cm = int(min(km(lat, lng, a, b) for a, b in care) * 1000) if care else None
-        apts.append([u, name, place, year, lat, lng, sch, sm, hh, ppp, k2.get("bus"), sale, jeon, wol,
+        apts.append([u, name, place, year, lat, lng, sch, sm, hh, ppp, kk.get("bus"), sale, jeon, wol,
                      (X.get("zone") or {}).get(key) or [], pk[0], pk[1], pk[2], lots[0], cm,
-                     int(min(km(lat, lng, a, b) for a, b in bigs) * 1000) if bigs else None])
+                     int(min(km(lat, lng, a, b) for a, b in bigs) * 1000) if bigs else None,
+                     hh_src, park, park_src, elev, kb.get("heat"), mp, priv, kb.get("dongs") or kb.get("dongs2"), kb.get("top"),
+                     sale_n, trust, sh_n, sh_e, kk.get("code"), ln["note"], ud])
 
     # ---- 동네: 중심점(단지 좌표 평균 → 없으면 경계 중심), 최근 12달 새 허가·멈춘 곳
     poly_c = {}
@@ -275,7 +337,10 @@ def main():
     out = {"meta": {"city": CITY, "months": [min(months), max(months)], "bands": ["원룸급(전용 40㎡·12평 이하)", "전용 59㎡ 안팎(24평형)", "전용 84㎡ 안팎(34평형)", "더 넓게(전용 100㎡·40평형 넘게)"],
                     "permitAsof": asof, "aptFields": ["unit", "name", "place", "year", "lat", "lng", "school", "schoolM", "households",
                                                        "parkPerHH", "busMin", "sale[band,median만원,n]", "jeonse[band,median,n]", "wolse[band,deposit,rent,n]",
-                                                       "zoneSchools", "parkName", "parkM", "bigParkM", "lots500m", "careM", "bigStoreM"],
+                                                       "zoneSchools", "parkName", "parkM", "bigParkM", "lots500m", "careM", "bigStoreM",
+                                                       "hhSrc", "parkTotal", "parkSrc", "elev", "heat", "mparea[60이하,60~85,85~135,135초과]", "privPerHH",
+                                                       "dongs", "topFloor", "sale12n", "priceTrust", "shop1km", "shopEss15", "kaptCode", "linkNote", "useYmd"],
+                    "aptNote": "세대수·주차는 같은 필지의 단지를 하나씩 맞춘 경우만(apt_match.py). 못 맞추면 빈칸. privPerHH = K-apt 단지 전용면적 합계 ÷ 세대수. shop1km = 단지 좌표에서 직선 1㎞ 안 상가 수(경계 밖 포함). priceTrust: 최근 12달 매매 5건 이상 보통, 3~4 낮음, 1~2 매우 낮음.",
                     "unitNear": "nb = 동네 중심(단지 좌표 평균)에서 가장 가까운 시설 2곳 [이름, m], cn = 1km 안 개수(bus는 500m 안 정류장)",
                     "unitNr": "nr = 아파트가 아닌 60㎡ 이하 전월세 {offi 오피스텔, rh 연립·다세대, sh 단독·다가구: {j:[전세 중앙값,건수], w:[보증금,월세,건수]}} (3건 이상만)",
                     "sources": ["국토교통부 아파트 매매·전월세 실거래가", "K-apt 공동주택 기본·상세 정보", "전국초중등학교위치표준데이터",
