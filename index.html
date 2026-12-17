@@ -5862,7 +5862,7 @@ button.olk-b { cursor: pointer; }
         mt.textContent = "최근 12달 순이동이 많은 행정동: " + top.map(function (k) { return k + " " + (M.units[k].net >= 0 ? "+" : "") + nf(M.units[k].net) + "명"; }).join(", ") + " ›";
       } else mt.textContent = "자료 준비 중이에요.";
       var du = U && U.rows ? U.rows.filter(function (r) { return r.city === city; }) : [];
-      dt.textContent = du.length ? city + " 도시개발사업 " + du.length + "곳 (사업 기간·수용 세대) ›" : (U && U.status && U.status !== "자료 없음" ? "청주·충주 자료가 아직 공공데이터로 등록되지 않았어요." : "자료 준비 중이에요.");
+      dt.textContent = du.length ? city + " 도시개발사업 " + du.length + "곳 (사업명·시작 연월·방식) ›" : (U && U.status && U.status !== "자료 없음" ? "청주·충주 자료가 아직 공공데이터로 등록되지 않았어요." : "자료 준비 중이에요.");
       document.getElementById("olk-dev").disabled = !du.length;
       var cm = R && R.city_monthly && R.city_monthly[city];
       if (cm) {
