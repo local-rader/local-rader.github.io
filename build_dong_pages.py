@@ -36,6 +36,7 @@ def load(p, d=None):
 
 
 def slug(city, gu, name):
+    name = re.sub(r"\(충주\)$", "", name)   # 충주 동네 이름에 붙인 구분 표시는 주소 앞 '충주'로 충분
     n = re.sub(r"\((.*?)\)", r"-\1", name).replace("·", "-").replace(" ", "-").strip("-")
     parts = [city] + ([gu] if gu and gu != "충주시" else []) + [n]
     return "-".join(parts)
@@ -282,6 +283,19 @@ def main():
         d = os.path.join(base, s) if s else base
         os.makedirs(d, exist_ok=True)
         open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(h)
+    # 사이트(이 동네 리포트)가 동네 페이지로 연결할 때 쓰는 이름표: "도시|법정동 또는 분석권역 이름" → 주소
+    pidx = {}
+    LFall = load("life-all-bj.json")
+    for u in units:
+        for m_ in (LF.get(u["name"], {}).get("members") or [u["name"]]):
+            pidx[f"{u['city']}|{re.sub(r'[(]충주[)]$', '', m_)}"] = slugs[u["name"]]
+        pidx[f"{u['city']}|{re.sub(r'[(]충주[)]$', '', u['name'])}"] = slugs[u["name"]]
+    for k, v in (LFall.get("places") or {}).items():   # 리 단위 → 읍·면 분석권역
+        nm_ = v
+        if nm_ in slugs:
+            u_ = next(x for x in units if x["name"] == nm_)
+            pidx.setdefault(f"{u_['city']}|{re.sub(r'[(]충주[)]$', '', k)}", slugs[nm_])
+    json.dump(pidx, open(os.path.join(base, "places.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     # sitemap (기존 두 주소 유지 + 동네 페이지)
     from urllib.parse import quote
     urls = [f"{SITE}/", f"{SITE}/privacy.html", f"{SITE}/{ROOT}/", f"{SITE}/{ROOT}/산정-방법/"] + [f"{SITE}/{ROOT}/{slugs[u['name']]}/" for u in units]

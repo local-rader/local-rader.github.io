@@ -920,6 +920,7 @@ button.nrow:hover .nk { color: var(--accent); }
 .rc-top b { font-weight: 700; color: var(--ink); }
 .rc-go { font-size: 14px; font-weight: 500; color: var(--accent); }
 .rc-date { margin: -6px 0 16px; font-size: 13px; color: var(--ink-3); } .rc-date a { color: var(--accent); }
+.rp-page { margin: 0 0 12px; } .rp-page:empty { display: none; } .rp-page a { display: block; padding: 12px 14px; border: 1.5px solid var(--accent); border-radius: var(--r-card); color: var(--accent); font-weight: 700; text-decoration: none; background: var(--accent-soft); }
 .fapt { cursor: pointer; } .fapt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } .fapt-go { display: block; font-size: 13px; color: var(--accent); margin-top: 4px; }
 .apt-t { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 10px; } .apt-t th { text-align: left; color: var(--ink-3); font-weight: 500; width: 38%; padding: 6px 6px 6px 0; vertical-align: top; } .apt-t td { padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .apt-t small, .cmp-t small { color: var(--ink-3); display: block; font-size: 12px; } .apt-h { margin: 14px 0 4px; font-size: 15px; color: var(--navy); } .na { color: var(--ink-3); } .na-note { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 8px; }
@@ -5609,6 +5610,14 @@ button.nrow:hover .nk { color: var(--accent); }
       cb(MEMB[p] || null);
     }).catch(function () { cb(null); });
   }
+  var DIDX = null, DIDX_LOADING = false;
+  function loadDongIdx(cb) {
+    if (DIDX) return cb();
+    if (DIDX_LOADING) return;
+    DIDX_LOADING = true;
+    fetch("/동네/places.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { DIDX = d; cb(); }).catch(function () {});
+  }
   function drawReport() {
     var box = document.getElementById("rp-body"), p = state.place;
     if (p === "all") {
@@ -5621,6 +5630,12 @@ button.nrow:hover .nk { color: var(--accent); }
       bindGo(box); return;
     }
     needExtra(function () { if (screen === "analysis" && sub === "report") drawReport(); });
+    // 동네 페이지(상권·아파트·인구 한 장) 연결
+    loadDongIdx(function () { setTimeout(function () {
+      var el = document.getElementById("rp-page"); if (!el || !DIDX) return;
+      var sl = DIDX[CITY.name + "|" + p] || DIDX[CITY.name + "|" + p.split(" ")[0]];
+      el.innerHTML = sl ? '<a href="/동네/' + encodeURIComponent(sl) + '/">' + esc(p) + " 한 장 요약 보기 — 상권(집에서 1㎞)·아파트·인구 변화 ›</a>" : "";
+    }, 0); });
     var o = townSummary(p), on = FAVP.indexOf(p) >= 0;
     var catList = CATS.filter(function (c) { return o.cat[c.id] && c.id !== "none"; }).sort(function (a, b) { return o.cat[b.id] - o.cat[a.id]; }).slice(0, 3);
     function more(go, t) { return '<a class="rmore" href="#' + go + '" data-go="' + go + '" data-p="' + esc(p) + '">' + t + CHEV + "</a>"; }
@@ -5629,6 +5644,7 @@ button.nrow:hover .nk { color: var(--accent); }
       '<div class="rhead"><h2 class="sec">' + esc(p) + ' 동네 리포트</h2><div class="racts"><button type="button" class="btn" id="rp-share">링크 공유</button><button type="button" class="favstar lab big" id="rp-star" aria-pressed="' + on + '">' + STAR + "<span>" + (on ? "관심 동네" : "관심 동네로 등록") + "</span></button></div></div>" +
       '<p class="panel-note">사이트의 모든 기능에서 ' + esc(p) + " 정보만 모았어요. 항목을 누르면 이 동네가 선택된 채로 자세한 화면으로 넘어가요.</p>" +
       '<div id="rp-members"></div>' +
+      '<p class="rp-page" id="rp-page"></p>' +
       recentNewsHtml(p) +
       '<div class="rgrid">' +
       // 개발 현황
