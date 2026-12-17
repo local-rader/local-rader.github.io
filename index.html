@@ -985,6 +985,14 @@ button.nrow:hover .nk { color: var(--accent); }
 .grp-ai button { flex: none; border: 0; border-radius: var(--r-ctl); background: var(--navy); color: #fff; padding: 0 14px; font-size: 14.5px; font-weight: 500; cursor: pointer; min-height: 44px; }
 .grp-ex { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .grp-ex:empty { display: none; }
+.olk-x { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
+.olk-b { text-align: left; border: 1px solid var(--line, #dfe5ee); background: var(--card, #fff); border-radius: 12px; padding: 10px 12px; font: inherit; color: inherit; }
+button.olk-b { cursor: pointer; }
+.olk-b b { display: block; font-size: 14px; }
+.olk-b span { display: block; font-size: 12px; color: var(--muted, #667085); margin-top: 2px; }
+.fq-note { font-size: 12px; color: var(--muted, #667085); margin: 6px 0 0; }
+.olk-wait { background: transparent; border-style: dashed; }
+@media (max-width: 420px) { .olk-x { grid-template-columns: 1fr; } }
 .sitenav { display: flex; justify-content: center; gap: 18px; padding: 22px 16px 96px; font-size: 14px; border-top: 1px solid var(--rule); margin-top: 24px; }
 .sitenav a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
 .grp-chip { border: 1px solid var(--rule-2); background: var(--surface); border-radius: var(--r-pill); padding: 4px 11px; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; }
@@ -1273,6 +1281,10 @@ button.nrow:hover .nk { color: var(--accent); }
         <button type="submit">AI에게 묻기</button>
       </form>
       <p class="grp-ex" id="grp-ex"></p>
+      <div class="olk-x" id="olk-x" hidden>
+        <button type="button" class="olk-b" id="olk-grow"><b>사람이 늘어나는 동네</b><span>3년 인구 증감으로 본 순위 ›</span></button>
+        <div class="olk-b olk-wait"><b>큰 개발사업(도시개발·택지)</b><span>공공데이터 신청 후 위치·기간·세대 수를 붙일 예정이에요</span></div>
+      </div>
 
       <div class="subtabs" role="tablist" aria-label="분석 종류">
         <button type="button" role="tab" id="sub-report" aria-controls="pane-report" data-sub="report" data-grp="town">동네 리포트</button>
@@ -1622,6 +1634,10 @@ button.nrow:hover .nk { color: var(--accent); }
           </fieldset>
           <fieldset class="fq"><legend>단지 크기</legend>
             <div class="fchips" data-name="size"><button type="button" data-v="" aria-pressed="true">상관없음</button><button type="button" data-v="500" aria-pressed="false">500세대 이상</button><button type="button" data-v="1000" aria-pressed="false">1,000세대 이상</button></div>
+          </fieldset>
+          <fieldset class="fq" id="fit-must-q" hidden><legend>아파트에 꼭 있어야 하는 것 <i>여러 개</i></legend>
+            <div class="fchips multi" data-name="must"><button type="button" data-v="park1" aria-pressed="false">세대당 주차 1대 이상</button><button type="button" data-v="elev" aria-pressed="false">엘리베이터</button><button type="button" data-v="trust" aria-pressed="false">값이 믿을 만한 곳(최근 거래 5건 이상)</button></div>
+            <p class="fq-note">고르면 그 자료가 확인된 단지만 남겨요. 자료가 없는 단지는 빠져요.</p>
           </fieldset>
           <fieldset class="fq"><legend>동네 분위기</legend>
             <div class="fchips" data-name="vibe"><button type="button" data-v="" aria-pressed="true">상관없음</button><button type="button" data-v="busy" aria-pressed="false">번화한 곳</button><button type="button" data-v="calm" aria-pressed="false">한적한 곳</button><button type="button" data-v="young" aria-pressed="false">젊은 동네</button></div>
@@ -2793,6 +2809,7 @@ button.nrow:hover .nk { color: var(--accent); }
       openSheet("cmp", "단지 비교", html);
     });
   }
+  if (FIT_APT) { var fmq = document.getElementById("fit-must-q"); if (fmq) fmq.hidden = false; }
   if (FIT_APT) window.TN_FIT = { open: openApt, cmp: function (L) { FIT.cmp = L; openCompare(); }, st: FIT };   // 시험용 (운영에서는 FIT_APT가 꺼져 있어 없음)
   function fitRun() {
     var D = FIT.data, msg = document.getElementById("fit-msg");
@@ -2806,6 +2823,7 @@ button.nrow:hover .nk { color: var(--accent); }
     if (bands && !bands.length) bands = RB[rooms];   // 면적과 방 개수가 엇갈리면 방 개수를 따른다
     var bandOk = function (b) { return bands ? bands.indexOf(b) >= 0 : !(b === 0 && /baby|elem|teen|senior/.test(fam)); };
     var band = bands && bands.length === 1 ? String(bands[0]) : "", age = +fitPick("age") || 0, size = +fitPick("size") || 0, vibe = fitPick("vibe"), avoid = fitPicks("avoid"), far = fitPicks("near"), move = fitPick("move");
+    var must = FIT_APT ? fitPicks("must") : [];
     var wu = FIT.work, work = wu ? wu.n : "";
     trackEv("fitrun");
     // 1) 단지: 예산·면적·연식·크기에 맞는 거래 기록이 있는 곳
@@ -2815,6 +2833,9 @@ button.nrow:hover .nk { color: var(--accent); }
     D.apts.forEach(function (a) {
       if (age && !(a[3] && yNow - a[3] <= age)) return;
       if (size && !(a[8] && a[8] >= size)) return;
+      if (must.indexOf("park1") >= 0 && !(a[9] != null && a[9] >= 1)) return;   // 꼭 있어야 하는 것: 자료가 없으면 뺀다
+      if (must.indexOf("elev") >= 0 && !(a[24] > 0)) return;
+      if (must.indexOf("trust") >= 0 && a[31] !== "보통") return;
       var best = null;
       a[col].forEach(function (x) {
         if (!bandOk(x[0])) return;   // 면적·방 개수 (아이·어르신과 함께면 원룸급은 빼기)
@@ -2896,7 +2917,7 @@ button.nrow:hover .nk { color: var(--accent); }
       var asked = mode === "wol" ? "보증금 " + won(dep) + " / 월 " + nf(rent) + "만" : (mode === "sale" ? "매매 " : "전세 ") + won(max);
       out.innerHTML = '<div class="fdong"><h3>조건에 맞는 거래 기록이 없어요</h3><p class="fres-sub"><b>' + esc(asked) + "원</b> 이하로 찾았어요. 최근 12달 동안 이 예산과 조건으로 거래된 집이 없어요." +
         (lo ? " 이 조건에서 가장 낮은 거래는 " + (mode === "wol" ? "보증금 " + won(lo.x[1]) + " / 월 " + nf(lo.x[2]) + "만" : won(lo.x[1])) + "원 정도부터 있었어요." : "") +
-        " 예산을 고치거나 면적·연식·단지 크기 조건을 풀어 보세요.</p><button type=\"button\" class=\"btn\" id=\"fit-back1\">예산 고치기</button></div>";
+        " 예산을 고치거나 면적·연식·단지 크기" + (must.length ? "·꼭 있어야 하는 것" : "") + " 조건을 풀어 보세요.</p><button type=\"button\" class=\"btn\" id=\"fit-back1\">예산 고치기</button></div>";
       document.getElementById("fit-back1").onclick = function () { fitShow(1); };
       return out.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -6025,6 +6046,11 @@ button.nrow:hover .nk { color: var(--accent); }
       var f = sharedItem || M.focus;
       if (f) { M.focus = f; M.dirty = true; openDetail(f); }
       if (M.dirty || !M.map) drawMap(); else M.map.relayout();
+    }
+    var ox = document.getElementById("olk-x");
+    if (ox) {
+      ox.hidden = !(screen === "analysis" && grp === "outlook");
+      if (!ox.hidden && !ox._on) { ox._on = 1; document.getElementById("olk-grow").onclick = function () { trackEv("olkgrow"); loadGrowth(function () { openGrow(); }); }; }
     }
     if (screen === "analysis") drawAnalysis();
     if (screen === "ask") drawAsk();
