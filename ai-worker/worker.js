@@ -275,11 +275,13 @@ function dongInfo(D, CN, picked) {
     const r = RU[n] || RU[n.split(" ")[0]];
     if (r && r.city === city) food[n] = { 영업중일반음식점: r.open_now, 최근12달새로연곳: r.opened12, 최근12달닫은곳: r.closed12, 많은업태: r.kinds };
   });
-  const dev = ((N.urban_dev && N.urban_dev.rows) || []).filter((d) => d.city === city).map((d) => ({ 사업명: d.name, 위치: d.addr, 시작: d.start, 종료: d.end, 면적: d.area, 수용세대: d.hh, 방식: d.way, 반경1km아파트단지: d.apts1km }));
+  const near = (N.urban_dev && N.urban_dev.near3km) || {}, nearOf = {};
+  picked.forEach((n) => { const L = near[n] || near[n.split(" ")[0]]; if (L) nearOf[n] = L.map((x) => ({ 사업명: x[0], 동네중심에서km: x[1] })); });
+  const dev = ((N.urban_dev && N.urban_dev.rows) || []).filter((d) => d.city === city).map((d) => ({ 사업명: d.name, 위치: d.addr, 시작: d.start, 종료: d.end, 면적: d.area, 수용세대: d.hh, 방식: d.way, 사업지점반경1km아파트단지수: d.apts1km }));
   return { 설명: (D.sum.meta || {}).설명, 동네요약: out, 사람이늘어나는동네: grow,
     인구이동: Object.keys(mig).length ? { 설명: N.migration.note + " 행정동 단위 자료라 법정동과 경계가 다를 수 있음.", 동네: mig } : undefined,
     일반음식점: Object.keys(food).length ? { 설명: N.restaurants.note, 동네: food } : undefined,
-    도시개발사업: dev.length ? { 설명: N.urban_dev.note, 목록: dev } : (N.urban_dev ? { 상태: N.urban_dev.status } : undefined) };
+    도시개발사업: dev.length ? { 설명: N.urban_dev.note + " '동네 근처'라고 말할 때는 동네근처3km 목록만 쓴다. 도시전체목록은 동네와 거리와 상관없는 전체 목록이다.", 동네근처3km: nearOf, 도시전체목록: dev } : (N.urban_dev ? { 상태: N.urban_dev.status } : undefined) };
 }
 // 질문이 어느 도시 이야기인지 고른다: 도시 이름이 있으면 그 도시, 없으면 현재 보던 도시에 동네가 있으면 그 도시, 아니면 다른 도시에 동네가 있으면 그쪽
 async function chooseCity(env, q, fallback) {

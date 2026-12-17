@@ -193,7 +193,17 @@ def dev_summary():
                     "lat": lat or None, "lng": lng or None, "start": (it.get("bizBgngYm") or "").replace("-", ""), "end": (it.get("bizEndYm") or "").replace("-", ""),
                     "area": num(it.get("bzar")), "hh": num(it.get("actcHhCnt")), "way": it.get("bizMthSeNm") or "", "operator": it.get("bizDvlrNm") or "",
                     "asof": it.get("dataCrtrYmd") or "", "apts1km": len(near), "permits1km12": permits_near(lat, lng) if lat else None})
-    return {"status": "ok", "rows": out, "updated": U["meta"].get("updated"),
+    near = {}   # 동네(법정동 분석권역) 중심에서 3㎞ 안 사업 — AI·화면이 '주변'이라고 말할 때 이 목록만 씀
+    for f in F:
+        for u in f.get("units", []):
+            c = u.get("c")
+            if not c:
+                continue
+            L = sorted((round(km(c[0], c[1], r["lat"], r["lng"]), 1), r["name"]) for r in out if r["lat"])
+            L = [[n, d] for d, n in L if d <= 3.0]
+            if L:
+                near[u["n"]] = L
+    return {"status": "ok", "rows": out, "near3km": near, "updated": U["meta"].get("updated"),
             "note": "사업 시작·종료 연월은 자료 그대로. 착공·준공 등 실제 단계는 이 자료로 판단하지 않음."}
 
 
