@@ -312,6 +312,26 @@ def main():
         cn["bus"] = sum(1 for _, la, lo in bus if km(c[0], c[1], la, lo) <= 0.5)
         return nb, cn
 
+    # ---- 단지별 주변 시설 (단지 좌표 기준, 직선거리) — 단지 상세·단지 점수용, 뒤에 붙임
+    mids = pts(FA.get("school"), 1, 2, keep=lambda r: "중학교" in r[0])
+    permits = []
+    for row in J["rows"]:
+        r = dict(zip(Fd, row))
+        if r.get("lat") and r.get("lng") and (r["pms"] or "") >= y0 and r["gb"] in ("신축", "증축", "개축", "재축", "이전"):
+            try:
+                permits.append((float(r["lat"]), float(r["lng"])))
+            except (TypeError, ValueError):
+                pass
+
+    def nearest(c, L):
+        return int(min(km(c[0], c[1], la, lo) for _, la, lo in L) * 1000) if L else None
+    for a in apts:
+        c = (a[4], a[5])
+        a += [nearest(c, KINDS["mart"]), nearest(c, KINDS["hospital"]), nearest(c, KINDS["pharmacy"]),
+              sum(1 for _, la, lo in KINDS["academy"] if km(c[0], c[1], la, lo) <= 1.0),
+              sum(1 for _, la, lo in bus if km(c[0], c[1], la, lo) <= 0.5), nearest(c, bus), nearest(c, mids),
+              sum(1 for la, lo in permits if km(c[0], c[1], la, lo) <= 0.5)]
+
     units = []
     for u in LV:
         mine = [a for a in apts if a[0] == u["name"]]
@@ -339,7 +359,8 @@ def main():
                                                        "parkPerHH", "busMin", "sale[band,median만원,n]", "jeonse[band,median,n]", "wolse[band,deposit,rent,n]",
                                                        "zoneSchools", "parkName", "parkM", "bigParkM", "lots500m", "careM", "bigStoreM",
                                                        "hhSrc", "parkTotal", "parkSrc", "elev", "heat", "mparea[60이하,60~85,85~135,135초과]", "privPerHH",
-                                                       "dongs", "topFloor", "sale12n", "priceTrust", "shop1km", "shopEss15", "kaptCode", "linkNote", "useYmd"],
+                                                       "dongs", "topFloor", "sale12n", "priceTrust", "shop1km", "shopEss15", "kaptCode", "linkNote", "useYmd",
+                                                       "martM", "hospitalM", "pharmacyM", "academy1km", "bus500", "busM", "middleM", "permits500m12"],
                     "aptNote": "세대수·주차는 같은 필지의 단지를 하나씩 맞춘 경우만(apt_match.py). 못 맞추면 빈칸. privPerHH = K-apt 단지 전용면적 합계 ÷ 세대수. shop1km = 단지 좌표에서 직선 1㎞ 안 상가 수(경계 밖 포함). priceTrust: 최근 12달 매매 5건 이상 보통, 3~4 낮음, 1~2 매우 낮음.",
                     "unitNear": "nb = 동네 중심(단지 좌표 평균)에서 가장 가까운 시설 2곳 [이름, m], cn = 1km 안 개수(bus는 500m 안 정류장)",
                     "unitNr": "nr = 아파트가 아닌 60㎡ 이하 전월세 {offi 오피스텔, rh 연립·다세대, sh 단독·다가구: {j:[전세 중앙값,건수], w:[보증금,월세,건수]}} (3건 이상만)",
