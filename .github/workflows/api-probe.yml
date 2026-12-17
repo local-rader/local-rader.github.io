@@ -1,35 +1,68 @@
-# 새 API 접속 확인 → api-probe.json (작업 브랜치에서만 자동 실행)
+# (작업 브랜치 plus-lab 전용) 점검 작업 묶음. main의 이 파일은 원래의 'API 접속 확인' 그대로 둔다.
+#   job=site   운영 사이트 실제 브라우저 검사 (site_check.py)
+#   job=ai     AI 회귀 시험 (실제 Claude API 호출, 토큰 기록) + 횟수 제한 시험(가짜 AI)
+#   job=kv     운영 이용 기록 합계 (읽기만)
+#   job=all    위 셋 모두
 name: API 접속 확인
 
 on:
   workflow_dispatch:
-  push:
-    branches: [api-connect]
-    paths: [api_probe.py, .github/workflows/api-probe.yml]
+    inputs:
+      job:
+        description: "site / ai / kv / all"
+        required: false
+        default: "all"
 
 permissions:
   contents: write
 
+concurrency:
+  group: plus-audit
+  cancel-in-progress: false
+
 jobs:
-  probe:
+  audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
+    env:
+      J: ${{ inputs.job || 'all' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 확인
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 운영 이용 기록 합계
+        if: env.J == 'kv' || env.J == 'all'
+        continue-on-error: true
         env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          RTMS_KEY: ${{ secrets.RTMS_KEY }}
-          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
-          VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
-        run: python api_probe.py
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python -u tools/kv_stats.py
+      - name: AI 횟수 제한 시험 (가짜 AI)
+        if: env.J == 'ai' || env.J == 'all'
+        continue-on-error: true
+        run: node tools/ai_harness.mjs quota audit/ai-quota.json
+      - name: AI 회귀 시험 (실제 API)
+        if: env.J == 'ai' || env.J == 'all'
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node tools/ai_harness.mjs regress audit/ai-questions.json audit/ai-results.json
+      - name: 운영 사이트 검사
+        if: env.J == 'site' || env.J == 'all'
+        continue-on-error: true
+        run: |
+          pip install -q playwright==1.49.1 && python -m playwright install --with-deps chromium >/dev/null 2>&1
+          python -u site_check.py
       - name: 저장
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "dongne-radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add api-probe.json
-          git commit -m "API 접속 확인 결과" || exit 0
-          git push origin HEAD:"$GITHUB_REF_NAME"
+          git add -f audit site-check.json site-shots 2>/dev/null || true
+          git commit -m "점검 결과 ($J)" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 10; done
