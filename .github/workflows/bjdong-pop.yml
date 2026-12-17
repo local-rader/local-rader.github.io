@@ -29,7 +29,6 @@ jobs:
         continue-on-error: true
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          HIST_EXTRA: "202311,202511"   # index-lab 실험: 3년 증감·시계열 안정성·1년 참고용
         run: python bjdong_pop.py
       - name: 바뀐 자료 저장
         if: ${{ !cancelled() }}

@@ -139,7 +139,9 @@ def main():
     # 지수에 쓰는 건 처음·마지막 달뿐 (4년 증감). HIST_ALL=1 이면 모든 달
     y0 = f"{int(ym_ok[:4]) - 4}{ym_ok[4:]}"
     want = months(hist_from, ym_ok) if os.environ.get("HIST_ALL") else sorted({max(hist_from, y0), ym_ok})
-    extra = [x.strip() for x in os.environ.get("HIST_EXTRA", "").split(",") if x.strip()]   # 실험용 추가 달 (예: 3년 증감 202311)
+    extra = [x.strip() for x in os.environ.get("HIST_EXTRA", "").split(",") if x.strip()]   # 추가로 받을 달
+    # 3년 증감(살기 좋은 동네 지수 5판)과 1년 증감(참고)에 쓰는 달은 늘 받는다
+    extra += [f"{int(ym_ok[:4]) - 3}{ym_ok[4:]}", f"{int(ym_ok[:4]) - 1}{ym_ok[4:]}"]
     want = sorted(set(want) | {x for x in extra if hist_from <= x <= ym_ok})
     for city, cd, gu in AREAS:
         for w in ([m] for m in want):
