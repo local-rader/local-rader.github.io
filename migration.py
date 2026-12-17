@@ -60,7 +60,7 @@ def scope(ours, other):
 
 
 def fetch(region, ym, inbound, budget):
-    q = {"srchFrYm": ym, "srchToYm": ym, "lv": 3, "type": "JSON", "numOfRows": int(os.environ.get("MIG_ROWS", "100")), "pageNo": 1,
+    q = {"srchFrYm": ym, "srchToYm": ym, "lv": 3, "type": "JSON", "numOfRows": int(os.environ.get("MIG_ROWS", "1000")), "pageNo": 1,
          "mvinAdmmCd": region if inbound else ALL, "mvtAdmmCd": ALL if inbound else region}
     rows, total, page = [], None, 1
     while True:
