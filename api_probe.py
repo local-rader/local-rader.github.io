@@ -18,14 +18,7 @@ T = []
 def t(name, url, q, k=D, keyname="serviceKey"):
     T.append((name, url, dict(q), k, keyname))
 
-# 6차-2 (2026-12-17): 앞서 연결이 끊긴 것만 다시 (건축물대장은 aging.py와 같은 조건: 법정동 단위, 지번 없이)
-TAGO = "https://apis.data.go.kr/1613000/BusRouteInfoInqireService/"
-t("노선목록 충주", TAGO + "getRouteNoList", {"cityCode": 33020, "pageNo": 2, "numOfRows": 3, "_type": "json"})
-t("노선정보 충주", TAGO + "getRouteInfoIem", {"cityCode": 33020, "routeId": "ROUTEID", "_type": "json"})
-BR = dict(sigunguCd="43112", bjdongCd="10200", numOfRows=30, pageNo=1, _type="json")   # 서원구 사창동
-t("건축물대장 표제부", "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo", BR)
-t("건축물대장 총괄표제부", "https://apis.data.go.kr/1613000/BldRgstHubService/getBrRecapTitleInfo", BR)
-t("법정동 세대 2023-11", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", {"stdgCd": "4311110100", "srchFrYm": "202311", "srchToYm": "202311", "lv": 3, "regSeCd": 2, "type": "JSON", "numOfRows": 5, "pageNo": 1})
+# 6차-3 (2026-12-17): TAGO 노선별 배차 정보 채움 비율 (아래 sweep)
 
 def mask(s):
     for k in (D, R, V):
@@ -91,4 +84,51 @@ for name, url, q, k, kn in T:
     print(f"{name:28s} http={rec['http']} items={rec.get('ok_items')} total={rec.get('total')} | {rec['head'][:160]!r}")
     out["results"].append(rec)
     time.sleep(0.4)
+# ---- TAGO 노선 전체 훑기: 배차 간격이 있는 노선 비율 (값은 저장하지 않고 개수만)
+def tago(op, **q):
+    q.update({"serviceKey": D, "_type": "json"})
+    full = "https://apis.data.go.kr/1613000/BusRouteInfoInqireService/" + op + "?" + urllib.parse.urlencode(q)
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(full, headers={"User-Agent": "turnoko-probe"}), timeout=30) as r:
+                j = json.loads(r.read().decode("utf-8", errors="replace"))
+            body = j["response"]["body"]
+            it = (body.get("items") or {}).get("item") if isinstance(body, dict) else None
+            return body, ([it] if isinstance(it, dict) else (it or []))
+        except Exception:  # noqa: BLE001
+            time.sleep(3 + 5 * i)
+    return None, None
+
+cover = {}
+for city, cc in (("청주", 33010), ("충주", 33020)):
+    routes, page = [], 1
+    while True:
+        body, its = tago("getRouteNoList", cityCode=cc, pageNo=page, numOfRows=200)
+        if not its:
+            break
+        routes += [x.get("routeid") for x in its if x.get("routeid")]
+        if len(its) < 200:
+            break
+        page += 1
+    c = {"routes": len(routes), "info_ok": 0, "weekday": 0, "sat": 0, "sun": 0, "any": 0, "fail": 0, "fields": {}}
+    for rid in routes:
+        _, its = tago("getRouteInfoIem", cityCode=cc, routeId=rid)
+        if its is None:
+            c["fail"] += 1
+            continue
+        if not its:
+            continue
+        it = its[0]
+        c["info_ok"] += 1
+        for k in it:
+            c["fields"][k] = c["fields"].get(k, 0) + 1
+        has = lambda k: str(it.get(k) or "").strip() not in ("", "0")
+        c["weekday"] += has("intervaltime")
+        c["sat"] += has("intervalsattime")
+        c["sun"] += has("intervalsuntime")
+        c["any"] += has("intervaltime") or has("intervalsattime") or has("intervalsuntime")
+        time.sleep(0.15)
+    cover[city] = c
+    print(city, c)
+out["tago_cover"] = cover
 json.dump(out, open("api-probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
