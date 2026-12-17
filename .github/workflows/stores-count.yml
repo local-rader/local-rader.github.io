@@ -3,9 +3,9 @@ name: 상가 업종 개수
 
 on:
   workflow_dispatch:
-  # 월별 자동 실행 (매월 2일 한국시간 03:13). 운영 일정은 배포 승인 뒤 아래 두 줄의 주석을 푼다.
-  # schedule:
-  #   - cron: "13 18 1 * *"
+  # 월별 자동 실행: 스냅샷은 data-stores 브랜치에만 저장(사이트 용량에 영향 없음)
+  schedule:
+    - cron: "13 18 1 * *"   # 매월 2일 한국시간 03:13 (운영자 승인 2026-12-17)
 
 permissions:
   contents: write

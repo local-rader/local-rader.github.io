@@ -254,6 +254,7 @@ async function loadDong(env) {
       fetch(base + "%EB%8F%99%EB%84%A4/summary.json", { cf: { cacheTtl: 3600, cacheEverything: true } })]);
     if (!a.ok || !b.ok) throw new Error("dong " + a.status + "/" + b.status);
     DONG.idx = await a.json(); DONG.sum = await b.json(); DONG.t = Date.now();
+    try { const c = await fetch(base + "newdata-summary.json", { cf: { cacheTtl: 3600, cacheEverything: true } }); DONG.nd = c.ok ? await c.json() : null; } catch (e) { DONG.nd = null; }
   }
   return DONG;
 }
@@ -264,7 +265,21 @@ function dongInfo(D, CN, picked) {
   const grow = Object.values(U).filter((u) => u.도시 === city && u["3년인구증감률"] != null)
     .sort((a, b) => b["3년인구증감률"] - a["3년인구증감률"]).slice(0, 5)
     .map((u) => ({ 동네: u.동네, "3년인구증감률": u["3년인구증감률"], 인구적음: u.인구적음 }));
-  return { 설명: (D.sum.meta || {}).설명, 동네요약: out, 사람이늘어나는동네: grow };
+  // 새 공공데이터: 인구이동(행정동 단위, 법정동으로 나누지 않음)·일반음식점·도시개발사업. 자료가 없으면 넣지 않는다
+  const N = D.nd || {}, norm = (x) => String(x || "").replace(/[·\s]/g, "").replace(/\(.*?\)/g, "");
+  const mig = {}, food = {};
+  const MU = (N.migration && N.migration.units) || {}, RU = (N.restaurants && N.restaurants.units) || {};
+  picked.forEach((n) => {
+    const k = Object.keys(MU).find((h) => MU[h].city === city && norm(h) === norm(n));
+    if (k) { const m = MU[k]; mig[n] = { 행정동: k, 기간: N.migration.window, 들어옴: m.in, 나감: m.out, 순이동: m.net, 연령별순이동: Object.fromEntries(N.migration.ages.map((a, i) => [a, m.age_net[i]])), 주로온곳: m.from, 주로간곳: m.to }; }
+    const r = RU[n] || RU[n.split(" ")[0]];
+    if (r && r.city === city) food[n] = { 영업중일반음식점: r.open_now, 최근12달새로연곳: r.opened12, 최근12달닫은곳: r.closed12, 많은업태: r.kinds };
+  });
+  const dev = ((N.urban_dev && N.urban_dev.rows) || []).filter((d) => d.city === city).map((d) => ({ 사업명: d.name, 위치: d.addr, 시작: d.start, 종료: d.end, 면적: d.area, 수용세대: d.hh, 방식: d.way, 반경1km아파트단지: d.apts1km }));
+  return { 설명: (D.sum.meta || {}).설명, 동네요약: out, 사람이늘어나는동네: grow,
+    인구이동: Object.keys(mig).length ? { 설명: N.migration.note + " 행정동 단위 자료라 법정동과 경계가 다를 수 있음.", 동네: mig } : undefined,
+    일반음식점: Object.keys(food).length ? { 설명: N.restaurants.note, 동네: food } : undefined,
+    도시개발사업: dev.length ? { 설명: N.urban_dev.note, 목록: dev } : (N.urban_dev ? { 상태: N.urban_dev.status } : undefined) };
 }
 // 질문이 어느 도시 이야기인지 고른다: 도시 이름이 있으면 그 도시, 없으면 현재 보던 도시에 동네가 있으면 그 도시, 아니면 다른 도시에 동네가 있으면 그쪽
 async function chooseCity(env, q, fallback) {
