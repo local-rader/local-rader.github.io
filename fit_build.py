@@ -210,12 +210,12 @@ def main():
             continue
         if kk.get("park") is not None and kk.get("hh"):
             park, park_src, park_hh = kk["park"], "K-apt", kk["hh"]
-        elif aa.get("park") is not None and aa.get("hh"):
+        elif aa.get("park") and aa.get("hh"):   # 대장의 0대는 '안 적음'과 구분이 안 돼서 자료 없음으로 둔다
             park, park_src, park_hh = aa["park"], "건축물대장", aa["hh"]
         else:
             park, park_src, park_hh = None, None, None
         ppp = round(park / park_hh, 2) if park and park_hh else None
-        elev = kk.get("elev") if kk.get("elev") is not None else aa.get("elev")
+        elev = kk.get("elev") if kk.get("elev") is not None else (aa.get("elev") or None)   # 대장의 0대도 자료 없음
         kb = KB.get(kk.get("code") or "") or {}
         priv = None
         try:
