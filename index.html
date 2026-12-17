@@ -2663,7 +2663,8 @@ button.olk-b { cursor: pointer; }
       '<div id="fc-debt-w" hidden>' + f("fc-debt", "기존 대출 한 달 상환액 (원금+이자)", "예: 40", "만원") + "</div>" +
       '<details class="fcalc-adv"><summary>세부 계산 조건 보기 및 변경</summary>' +
       '<p class="hint">아래 값은 계산을 위한 가정이에요. 실제 금융 규정이나 대출 승인 조건이 아니에요.</p>' +
-      f("fc-dsr", "소득 중 대출 갚는 데 쓰는 비율 (DSR)", "40", "%", ' value="40"') +
+      f("fc-dsr", "소득 중 대출 갚는 데 쓰는 비율", "40", "%", ' value="40"') +
+      f("fc-ltv", "집값 중 대출로 내는 비율 (최대)", "70", "%", ' value="70"') +
       f("fc-rate", "대출 금리 (연)", "4", "%", ' value="4"') +
       f("fc-yrs", "대출 기간", "30", "년", ' value="30"') +
       f("fc-cost", "취득세·중개보수 등 부대비용 (집값 대비)", "2", "%", ' value="2"') +
@@ -2671,14 +2672,20 @@ button.olk-b { cursor: pointer; }
       '<button type="button" class="btn" id="fc-go">계산하기</button><div id="fc-out" aria-live="polite"></div></details>';
   }
   function fitCalc(v) {
-    // v: {inc 월소득, own 보유자금, debt 기존 월상환, dsr %, rate %, yrs, cost %} (만원) → 결과 (만원)
-    var cap = v.inc * v.dsr / 100 - v.debt, r = v.rate / 1200, n = Math.round(v.yrs * 12), c = v.cost / 100;
+    // v: {inc 월소득, own 보유자금, debt 기존 월상환, dsr %, ltv %, rate %, yrs, cost %} (만원) → 결과 (만원)
+    // 두 가지 제약을 따로 계산하고 낮은 쪽을 예산으로 쓴다
+    //  ① 소득 기준: 월 상환 여력(소득×DSR−기존 상환)으로 빌릴 수 있는 원금 → 집값 = (보유자금+원금)/(1+부대비용)
+    //  ② 집값 대비 대출(LTV) 기준: 대출 ≤ 집값×LTV → 집값 = 보유자금/(1+부대비용−LTV)
+    var cap = v.inc * v.dsr / 100 - v.debt, r = v.rate / 1200, n = Math.round(v.yrs * 12), c = v.cost / 100, L = v.ltv / 100;
     if (cap < 0) cap = 0;
-    var loanMax = r > 0 ? cap * (1 - Math.pow(1 + r, -n)) / r : cap * n;
-    var price = (v.own + loanMax) / (1 + c);
+    var ann = function (loan) { return loan > 0 ? (r > 0 ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n) : 0; };
+    var loanDsr = r > 0 ? cap * (1 - Math.pow(1 + r, -n)) / r : cap * n;
+    var priceDsr = (v.own + loanDsr) / (1 + c);
+    var priceLtv = 1 + c - L > 0 ? v.own / (1 + c - L) : Infinity;
+    var price = Math.min(priceDsr, priceLtv);
     var loan = Math.max(0, price * (1 + c) - v.own);
-    var pay = loan > 0 ? (r > 0 ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n) : 0;
-    return { price: price, loan: loan, pay: pay, own: v.own, cap: cap, costs: price * c };
+    return { price: price, loan: loan, pay: ann(loan), own: v.own, cap: cap, costs: price * c,
+      priceDsr: priceDsr, loanDsr: loanDsr, priceLtv: priceLtv, by: cap <= 0 ? "own" : priceLtv < priceDsr ? "ltv" : "dsr" };
   }
   function fitCalcWire() {
     var has = document.getElementById("fc-has"); if (!has) return;
@@ -2692,43 +2699,40 @@ button.olk-b { cursor: pointer; }
       var out = document.getElementById("fc-out");
       var v = { inc: fitMoney(document.getElementById("fc-inc").value), own: fitMoney(document.getElementById("fc-own").value),
         debt: has.querySelector('[aria-pressed="true"]').getAttribute("data-v") === "1" ? fitMoney(document.getElementById("fc-debt").value) : 0,
-        dsr: num("fc-dsr", 40), rate: num("fc-rate", 4), yrs: num("fc-yrs", 30), cost: num("fc-cost", 2) };
+        dsr: num("fc-dsr", 40), ltv: num("fc-ltv", 70), rate: num("fc-rate", 4), yrs: num("fc-yrs", 30), cost: num("fc-cost", 2) };
       if (!v.inc) return (out.innerHTML = '<p class="hint err">가구 세전 월소득을 넣어 주세요.</p>');
-      if (!(v.dsr > 0 && v.dsr <= 100) || !(v.rate >= 0 && v.rate <= 20) || !(v.yrs >= 1 && v.yrs <= 50) || !(v.cost >= 0 && v.cost <= 15))
-        return (out.innerHTML = '<p class="hint err">세부 계산 조건 값을 확인해 주세요. (DSR 1~100%, 금리 0~20%, 기간 1~50년, 부대비용 0~15%)</p>');
+      if (!(v.dsr > 0 && v.dsr <= 100) || !(v.ltv >= 0 && v.ltv <= 100) || !(v.rate >= 0 && v.rate <= 20) || !(v.yrs >= 1 && v.yrs <= 50) || !(v.cost >= 0 && v.cost <= 15))
+        return (out.innerHTML = '<p class="hint err">세부 계산 조건 값을 확인해 주세요. (소득 대비 상환 1~100%, 집값 대비 대출 0~100%, 금리 0~20%, 기간 1~50년, 부대비용 0~15%)</p>');
       var R = fitCalc(v), round = function (x) { return Math.floor(x / 100) * 100; };
       var amt = function (x) { return x >= 100 ? won(round(x)) + "원" : "없음"; };
       var mon = function (x) { return x >= 10000 ? "약 " + won(Math.round(x)) + "원" : "약 " + nf(Math.round(x)) + "만원"; };
       trackEv("fitcalc");   // 계산했다는 사실만 센다 (숫자는 보내지 않음)
-      var low = R.loan > 0 && R.loan / R.price > 0.7;
       var easy = v.dsr > 30 ? fitCalc(Object.assign({}, v, { dsr: 30 })) : null;      // 상환 부담을 낮춘 예산(소득의 30%)
-      var ltvCap = v.own / (1 + v.cost / 100 - 0.7);                                   // 대출을 집값의 70%까지만 쓴다고 가정
-      out.innerHTML = '<div class="fc-res"><p class="fc-big">단순 계산상 구입 예산 <b>' + won(round(R.price)) + '원</b></p><dl>' +
-        "<dt>내 돈(보유자금)</dt><dd>" + won(round(R.own)) + "원</dd>" +
-        "<dt>예상 대출 원금</dt><dd>" + amt(R.loan) + "</dd>" +
+      var why = R.by === "ltv" ? "<b>지금은 보유자금이 예산을 정하고 있어요.</b> 집값의 " + v.ltv + "%까지만 빌린다고 가정하면, 소득이 더 높아도 이 예산은 그대로예요. 예산을 올리려면 보유자금이 더 필요해요."
+        : R.by === "dsr" ? "<b>지금은 소득이 예산을 정하고 있어요.</b> 월 상환 여력으로 빌릴 수 있는 만큼이 먼저 차서, 보유자금이 더 있어도 대출이 늘지 않으면 예산이 크게 오르지 않아요."
+        : "<b>기존 대출 상환액이 가정한 소득 비율을 넘어서</b>, 새 대출 없이 보유자금만으로 계산했어요.";
+      out.innerHTML = '<div class="fc-res"><p class="fc-big">단순 계산상 구입 예산 <b>' + amt(R.price) + '</b></p><dl>' +
+        "<dt>내 돈(보유자금)</dt><dd>" + amt(R.own) + "</dd>" +
+        "<dt>계산상 대출 원금</dt><dd>" + amt(R.loan) + "</dd>" +
         "<dt>매월 예상 상환액</dt><dd>" + (R.pay >= 1 ? mon(R.pay) : "없음") + "</dd>" +
         "<dt>부대비용(가정)</dt><dd>" + (R.costs >= 100 ? "약 " + amt(R.costs) : "100만원 미만") + "</dd></dl>" +
-        '<div class="fc-alt"><p class="lab">비교해 보세요</p><dl>' +
-        (easy && easy.pay >= 1 ? "<dt>상환 부담을 낮추면</dt><dd>" + amt(easy.price) + " <small>(소득의 30%만 대출 상환, 월 " + mon(easy.pay) + ")</small></dd>" : "") +
-        "<dt>대출을 집값의 70%까지만</dt><dd>" + amt(Math.min(ltvCap, R.price)) + " <small>(보유자금 기준 상한. 실제 한도는 지역·주택 수·생애최초 여부에 따라 달라요)</small></dd></dl></div>" +
-        (R.cap <= 0 ? '<p class="hint err">기존 대출 상환액이 가정한 소득 비율을 넘어서, 새 대출 없이 보유자금만으로 계산했어요.</p>' : "") +
-        (low ? '<p class="hint err">보유자금에 비해 대출 비중이 커요. 실제로는 집값 대비 대출 비율(LTV) 한도 때문에 이만큼 빌리기 어려울 수 있어요.</p>' : "") +
-        '<p class="hint">연 금리 ' + v.rate + "%, " + v.yrs + "년 원리금균등상환, 소득의 " + v.dsr + "%를 대출 상환에 쓴다고 가정한 단순 계산이에요. " +
-        "실제 대출 가능액이 아니에요. 은행 심사, LTV(집값 대비 대출 비율), 스트레스 DSR, 지역별 규제, 신용 상태에 따라 크게 달라질 수 있어요. " +
-        "계산상 최대치이니 생활비와 저축을 생각해 더 낮게 잡아도 좋아요.</p>" +
-        '<button type="button" class="btn primary" id="fc-use">계산상 최대 금액을 매매가 최대에 넣기</button>' +
-        '<button type="button" class="btn" id="fc-use2">세 값 중 가장 낮은 금액 넣기</button></div>';
-      var useAmt = function (amt) {
-        var m = document.getElementById("fit-max"); m.value = String(round(amt));
+        '<div class="fc-alt"><p class="lab">무엇이 예산을 정하나요?</p><dl>' +
+        "<dt>소득 기준</dt><dd>" + amt(R.priceDsr) + " <small>(소득의 " + v.dsr + "%를 대출 상환에 쓸 때 계산상 원금 " + amt(R.loanDsr) + ")</small></dd>" +
+        "<dt>보유자금 기준</dt><dd>" + (isFinite(R.priceLtv) ? amt(R.priceLtv) : "제한 없음") + " <small>(대출을 집값의 " + v.ltv + "%까지만 쓴다고 가정)</small></dd>" +
+        (easy && easy.pay >= 1 && easy.price < R.price - 100 ? "<dt>상환 부담을 낮추면</dt><dd>" + amt(easy.price) + " <small>(소득의 30%만 상환, 월 " + mon(easy.pay) + ")</small></dd>" : "") +
+        '</dl><p class="hint">' + why + "</p></div>" +
+        '<p class="hint">모든 값은 시뮬레이션 가정이에요(연 금리 ' + v.rate + "%, " + v.yrs + "년 원리금균등상환, 소득 대비 상환 " + v.dsr + "%, 집값 대비 대출 " + v.ltv + "%). " +
+        "실제로 빌릴 수 있는 금액이나 은행 승인 결과가 아니에요. 실제 한도는 은행 심사, 스트레스 DSR, 지역·주택 수·생애최초 여부, 신용 상태에 따라 크게 달라요. " +
+        "취득세·중개보수 등 부대비용은 집값의 " + v.cost + "%로 어림했어요. 실제 취득세는 집값·주택 수·면적에 따라 달라요. 생활비와 저축을 생각해 더 낮게 잡아도 좋아요.</p>" +
+        '<button type="button" class="btn primary" id="fc-use">이 금액을 매매가 최대에 넣기</button>' +
+        (easy && easy.pay >= 1 && easy.price < R.price - 100 ? '<button type="button" class="btn" id="fc-use2">부담을 낮춘 금액 넣기</button>' : "") + "</div>";
+      var useAmt = function (a) {
+        var m = document.getElementById("fit-max"); m.value = String(round(a));
         m.dispatchEvent(new Event("input")); m.focus();
         fitSay(document.getElementById("fit-msg"), "매매가 최대에 넣었어요. 직접 낮추거나 고칠 수 있어요.", "ok");
       };
-      document.getElementById("fc-use2").onclick = function () { useAmt(Math.min(R.price, ltvCap, easy ? easy.price : R.price)); };
-      document.getElementById("fc-use").onclick = function () {
-        var m = document.getElementById("fit-max"); m.value = String(round(R.price));
-        m.dispatchEvent(new Event("input")); m.focus();
-        fitSay(document.getElementById("fit-msg"), "매매가 최대에 넣었어요. 직접 낮추거나 고칠 수 있어요.", "ok");
-      };
+      document.getElementById("fc-use").onclick = function () { useAmt(R.price); };
+      var u2 = document.getElementById("fc-use2"); if (u2) u2.onclick = function () { useAmt(easy.price); };
     };
   }
   // '3억', '3억 5천', '3.5억', '2억5000', '500만', '30000' → 만원
@@ -2952,7 +2956,7 @@ button.olk-b { cursor: pointer; }
   }
   // 아파트 단지 순위 (apt-score.json meta.rank_enabled가 true일 때만. 작업 브랜치 미리보기는 ?rankpreview=1)
   var AR = { all: null };
-  function rankOpen() { return (FIT.score && FIT.score.meta && FIT.score.meta.rank_enabled) || /[?&]rankpreview=1/.test(location.search); }
+  function rankOpen() { return (FIT.score && FIT.score.meta && FIT.score.meta.rank_enabled) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]rankpreview=1/.test(location.search)); }   // 미리보기는 내 컴퓨터에서만
   function drawAptRank() {
     var L = document.getElementById("ar-list");
     fitLoad(function () { loadAptScore(function () {

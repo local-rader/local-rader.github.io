@@ -78,13 +78,31 @@ async function adminStats(request, env) {
       });
     })) || truncated;
   }
+  // 유료화 재검토 지표: 최근 8주(월요일 시작, 한국 시간)
+  const IN = +env.AI_IN_PRICE || 0.10, OUT = +env.AI_OUT_PRICE || 0.50, WEB = +env.AI_WEB_PRICE || 10, FX = +env.FX || 1400;   // 달러/100만 토큰, 달러/1000검색, 원/달러
+  const d56 = lastDays(56), wkOf = (d) => { const x = new Date(d + "T00:00:00Z"); return "w" + new Date(x.getTime() - ((x.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); };
+  const weeks = {};
+  d56.forEach((d) => { const w = wkOf(d); weeks[w] = weeks[w] || { q: 0, lim: 0, fail: 0, won: 0, tokN: 0, ask: 0, reach: 0 }; });
+  for (const m of [...new Set(d56.map((d) => d.slice(0, 7)))]) {
+    truncated = (await listAll(env.QUOTA, `a:${m}`, (k, meta) => {
+      const d = k.slice(2, 12); if (d56.indexOf(d) < 0) return;
+      const w = weeks[wkOf(d)], kind = (meta && meta.k) || "ok";
+      if (kind === "ok") w.q++; else if (kind === "limit") w.lim++; else if (kind === "fail") w.fail++;
+      if (meta && meta.i != null) { w.tokN++; w.won += ((meta.i || 0) * IN / 1e6 + (meta.o || 0) * OUT / 1e6 + (meta.w || 0) * WEB / 1000) * FX; }
+    })) || truncated;
+  }
+  for (const w of Object.keys(weeks)) {
+    weeks[w].ask = +(await env.QUOTA.get(`w:ask:${w}`)) || 0;
+    weeks[w].reach = +(await env.QUOTA.get(`w:reach:${w}`)) || 0;
+    weeks[w].won = Math.round(weeks[w].won);
+  }
   const today = days[days.length - 1];
   const todayAsked = +(await env.QUOTA.get(`all:${today}`)) || 0;
   let data;
   try { data = await siteMeta(env); } catch (e) { data = { error: String((e && e.message) || e) }; }
   const now = kst().toISOString().slice(0, 16).replace("T", " ");
   return new Response(JSON.stringify({
-    now, today, dailyCap: +env.DAILY_CAP || 200, todayAsked, truncated, data, use,
+    now, today, dailyCap: +env.DAILY_CAP || 200, todayAsked, truncated, data, use, weeks,
     days: days.map((d) => ({ day: d, ...visits[d], ai: ai[d] })),
   }), { headers });
 }
@@ -138,6 +156,7 @@ dl{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;margin:0}
 dt{color:var(--mut)} dd{margin:0;font-weight:600}
 .links{display:flex;flex-wrap:wrap;gap:8px}
 .links a,button{display:inline-block;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;text-decoration:none;cursor:pointer}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{border-bottom:1px solid #e5e7eb;padding:5px 4px;text-align:right}.tbl th:first-child,.tbl td:first-child{text-align:left}
 .links a:hover,button:hover{border-color:var(--blue)}
 .tools{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .mut{color:var(--mut);font-size:13px;line-height:1.6}
@@ -180,6 +199,10 @@ form button{background:var(--ink);color:#fff;border-color:var(--ink);border-radi
 <div class="kpis"><div class="kpi"><small>오늘 답변 / 하루 상한</small><b id="a-today">-</b></div><div class="kpi"><small>최근 7일 답변</small><b id="a-ok">-</b></div><div class="kpi"><small>최근 7일 실패</small><b id="a-fail">-</b></div><div class="kpi"><small>최근 7일 횟수 초과</small><b id="a-lim">-</b></div></div>
 <div class="bars sm" id="a-bars" role="img" aria-label="최근 30일 일별 AI 답변 수"></div>
 <p class="mut">'횟수 초과'는 무료 2번을 다 쓰고 또 물어보려 한 횟수예요. 유료 플랜 수요를 가늠하는 숫자예요. 비용은 Claude 결제 화면에서 확인하세요.</p>
+</section>
+<section class="card"><h2>유료화 재검토 지표 (주별)</h2>
+<div id="pw"></div>
+<p class="mut">'질문한 사람'·'한도를 다 쓴 사람'은 2026-12-18 이후부터 셉니다(기기·IP 해시 기준, 누구인지는 남기지 않음). 비용은 답변마다 남긴 토큰 수 × 공식 요금(Haiku 5.5, 1달러 1,400원 가정)으로 어림한 값이에요. 재검토 기준 후보: 한도를 다 쓴 사람이 4주 연속 주 20명 이상. 기준을 넘어도 자동으로 유료화하지 않아요.</p>
 </section>
 <section class="card"><h2>데이터 상태</h2>
 <dl><dt>자료 기준일</dt><dd id="d-asof">-</dd><dt>마지막 확인</dt><dd id="d-chk">-</dd><dt>수집 실패</dt><dd id="d-fail">-</dd></dl>
@@ -256,6 +279,11 @@ form button{background:var(--ink);color:#fff;border-color:var(--ink);border-radi
       $("d-fail").className = (d.failed || d.unfinished) ? "bad" : "";
     }
     $("trunc").hidden = !j.truncated;
+    var W = j.weeks || {}, wk = Object.keys(W).sort().reverse(), streak = 0;
+    for (var i = 0; i < wk.length && W[wk[i]].reach >= 20; i++) streak++;
+    $("pw").innerHTML = '<table class="tbl"><tr><th>주(월요일)</th><th>AI 답변</th><th>질문한 사람</th><th>1인 평균</th><th>한도 다 씀</th><th>비율</th><th>한도 뒤 시도</th><th>실패</th><th>AI 비용(원)</th></tr>' +
+      wk.map(function (k) { var x = W[k]; return "<tr><td>" + k.slice(6).replace("-", ".") + "</td><td>" + n(x.q) + "</td><td>" + n(x.ask) + "</td><td>" + (x.ask ? (x.q / x.ask).toFixed(1) : "-") + "</td><td>" + n(x.reach) + "</td><td>" + (x.ask ? Math.round(100 * x.reach / x.ask) + "%" : "-") + "</td><td>" + n(x.lim) + "</td><td>" + n(x.fail) + "</td><td>" + (x.tokN ? n(x.won) + (x.tokN < x.q ? " (일부)" : "") : "-") + "</td></tr>"; }).join("") +
+      "</table><p>4주 연속 '한도 다 씀' 20명 이상: <b>" + (streak >= 4 ? "예 — 재검토 시점" : "아니오 (연속 " + streak + "주)") + "</b></p>";
     UJ = j.use; drawUse();
   }
   var UJ = null, UP = "d30";

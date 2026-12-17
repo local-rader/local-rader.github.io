@@ -50,6 +50,7 @@ def link(city, unit):
 
 
 def write(name, rows, meta):
+    meta = {"만든날": __import__("datetime").date.today().isoformat(), "출처": "우리동네 터놓고(turnoko.kr) 공공데이터 가공", **meta}
     os.makedirs(OUT, exist_ok=True)
     if rows:
         with open(os.path.join(OUT, name + ".csv"), "w", encoding="utf-8-sig", newline="") as fp:
@@ -103,6 +104,12 @@ write("충주_현금1억", rows, {"제목": "현금 1억원으로 살 수 있는
 rows = apt_rows("청주", cja, BL, cj["meta"]["months"], lambda b, m: 38000 <= m <= 42000, key=lambda r: (-r["거래건수"],))
 write("청주_4억비교", rows, {"제목": "같은 4억원(3.8억~4.2억)으로 비교하는 청주 아파트", "주의": BASE_NOTE})
 
+# 3-1. 같은 예산으로 청주·충주 비교 (기본 3억, --budget 만원으로 바꿈)
+BUD = int(ARG.get("--budget", 30000))
+rows = apt_rows("청주", cja, BL, cj["meta"]["months"], lambda b, m: BUD * 0.9 <= m <= BUD, limit=15) + \
+    apt_rows("충주", cza, BL, cz["meta"]["months"], lambda b, m: BUD * 0.9 <= m <= BUD, limit=15)
+write(f"청주충주_같은예산{BUD}만", rows, {"제목": f"같은 {BUD // 10000}억 {BUD % 10000 // 1000 or ''}{'천' if BUD % 10000 else ''}원으로 살 수 있는 청주·충주 아파트(중앙값이 예산의 90~100%)".replace("  ", " "), "주의": BASE_NOTE})
+
 # 4. 거래 많은 단지
 for city, apts, d in (("청주", cja, cj), ("충주", cza, cz)):
     r = sorted([a for a in apts if a.get("sale12n")], key=lambda a: -a["sale12n"])[:20]
@@ -131,11 +138,19 @@ near = (nd.get("urban_dev") or {}).get("near3km") or {}
 rows = sorted([{"동네": k, "3km안_도시개발사업수": len(v), "사업": ", ".join(f"{x[0]}({x[1]}km)" for x in v)} for k, v in near.items() if v], key=lambda r: -r["3km안_도시개발사업수"])
 write("도시개발사업_가까운동네", rows[:20], {"제목": "동네 중심 3km 안 도시개발사업이 많은 동네", "주의": "전국 도시개발사업정보 표준데이터, 동네 중심에서 사업 지점까지 직선거리. 사업 단계(착공·준공)는 자료에 없어 판단하지 않음."})
 
+# 7-1. 전입 인구가 많은 동네 (인구이동 12달이 다 들어온 경우만)
+MG = nd.get("migration") or {}
+if MG.get("units") and MG.get("status") == "ok":
+    rows = sorted([{"도시": v.get("city"), "행정동": k, "들어옴": v.get("in"), "나감": v.get("out"), "순이동": v.get("net")} for k, v in MG["units"].items()], key=lambda r: -(r["순이동"] or 0))
+    write("전입많은동네", rows[:15], {"제목": "최근 12달 순이동(들어온 사람 − 나간 사람)이 많은 동네", "기간": MG.get("window"), "주의": "행정안전부 지역별 인구이동(전입신고 기준), 행정동 단위. 주민등록 인구 증감(출생·사망 포함)과 다른 지표."})
+else:
+    print("인구이동: 12달 자료가 다 들어오지 않아 건너뜀")
+
 # 8. 음식점 변화 (자료가 다 들어온 경우만)
 R = nd.get("restaurants") or {}
-if R.get("units") and not R.get("partial"):
+if R.get("units") and R.get("status") == "ok":
     rows = sorted([{"도시": v.get("city"), "동네": k, "영업중": v.get("open_now"), "최근12달_새로연곳": v.get("opened12"), "최근12달_닫은곳": v.get("closed12"),
                     "순증": (v.get("opened12") or 0) - (v.get("closed12") or 0)} for k, v in R["units"].items()], key=lambda r: -r["순증"])
-    write("음식점_순증동네", rows[:20] + rows[-10:], {"제목": "최근 12달 일반음식점 순증·순감 동네", "주의": "일반음식점 인허가(휴게음식점·카페 일부 제외)만. 전체 상권 변화가 아님."})
+    write("음식점_순증동네", rows[:20] + rows[-10:], {"제목": "최근 12달 일반음식점 순증·순감 동네", "주의": "행정안전부 일반음식점 인허가(휴게음식점·카페 일부 제외)만. 전체 상권 변화가 아님.", "기준": R.get("asof") or R.get("updated")})
 else:
     print("음식점: 자료 수집 중이라 건너뜀")

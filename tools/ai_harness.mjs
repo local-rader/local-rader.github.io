@@ -22,6 +22,25 @@ function memKV() {
   };
 }
 const ectx = { waitUntil(p) { return p; } };
+// Durable Object 흉내: 객체마다 저장소 하나, blockConcurrencyWhile은 한 번에 하나씩 실행(실제 보장과 같게)
+function doNS(Cls) {
+  const objs = new Map();
+  return {
+    objs,
+    idFromName: (n) => n,
+    get(id) {
+      if (!objs.has(id)) {
+        const m = new Map(); let lock = Promise.resolve();
+        const tick = () => new Promise((r) => setTimeout(r, 5));
+        const storage = { async get(k) { await tick(); return m.has(k) ? structuredClone(m.get(k)) : undefined; }, async put(k, v) { await tick(); m.set(k, structuredClone(v)); } };
+        const state = { storage, blockConcurrencyWhile(fn) { const p = lock.then(fn); lock = p.catch(() => {}); return p; } };
+        objs.set(id, new Cls(state));
+      }
+      const o = objs.get(id);
+      return { fetch: (u, init) => o.fetch(new Request(u, init)) };
+    },
+  };
+}
 
 async function ask(worker, env, q, city = "cheongju", dev = "t1", place = "all", ip = "203.0.113.1") {
   const req = new Request("https://turnoko-ai.test/ask", {
@@ -87,10 +106,11 @@ if (mode === "quota") {
     if (behave === "slow") await new Promise((r) => setTimeout(r, 300));
     return new Response(JSON.stringify({ model: "fake", stop_reason: "end_turn", content: [{ type: "text", text: "시험 답변" }], usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200 });
   };
-  const { default: worker } = await import("../ai-worker/worker.js");
+  const W = await import("../ai-worker/worker.js");
+  const worker = W.default;
   const T = [];
   const rec = (name, ok, detail) => { T.push({ 시험: name, 결과: ok ? "통과" : "실패", 내용: detail }); console.log(ok ? "✔" : "✘", name, detail); };
-  const base = () => ({ QUOTA: memKV(), ANTHROPIC_API_KEY: "fake", SALT: "harness", WEB_SEARCH: "off", ...(process.env.CONTEXT_URL ? { CONTEXT_URL: process.env.CONTEXT_URL } : {}) });
+  const base = () => ({ QUOTA: memKV(), ...(process.env.NO_DO ? {} : { QUOTA_DO: doNS(W.QuotaGate) }), ANTHROPIC_API_KEY: "fake", SALT: "harness", WEB_SEARCH: "off", ...(process.env.CONTEXT_URL ? { CONTEXT_URL: process.env.CONTEXT_URL } : {}) });
 
   // 1. 무료 주 5회
   let env = base(), st = [];
@@ -128,5 +148,21 @@ if (mode === "quota") {
   await ask(worker, env, "비밀문구XYZ 율량동", "cheongju", "g");
   const dump = JSON.stringify([...env.QUOTA.m.entries()]);
   rec("질문 원문을 저장하지 않음", !dump.includes("비밀문구XYZ"), `저장 키 ${env.QUOTA.m.size}개`);
+  // 8. 기존 이용자: 이번 주 KV에 이미 3번 쓴 기록이 있으면 Durable Object도 3에서 시작
+  env = base(); behave = "ok";
+  const pre = await ask(worker, env, "율량동", "cheongju", "h");
+  const uk = [...env.QUOTA.m.keys()].find((k) => k.startsWith("u:free:"));
+  if (env.QUOTA_DO) {
+    const env2 = { ...base(), QUOTA: env.QUOTA };          // 새 객체(배포 직후 상황), KV 기록은 그대로
+    env2.QUOTA.m.set(uk, { v: "3" });
+    const qq = await worker.fetch(new Request("https://x/quota", { headers: { Origin: "https://turnoko.kr", "X-Device": ("harness-device-h").padEnd(20, "0"), "CF-Connecting-IP": "203.0.113.1" } }), env2, ectx).then((r) => r.json());
+    rec("배포 전 기존 사용 수 이어받기(KV 3 → 3)", qq.used === 3 && qq.remaining === 2, `used ${qq.used} remaining ${qq.remaining}`);
+  }
+  // 9. 동시 요청 중 하나가 실패해도 횟수 정확
+  env = base(); behave = "slow";
+  const p1 = ask(worker, env, "율량동", "cheongju", "k"), p2 = ask(worker, env, "율량동", "cheongju", "k");
+  const rr = await Promise.all([p1, p2]);
+  rec("답을 기다리는 중 같은 기기의 두 번째 질문은 받지 않음(중복 클릭)", rr.filter((r) => r.status === 200).length === 1 && rr.some((r) => r.body.error === "busy_user"), rr.map((r) => r.status + ":" + (r.body.error || "ok")).join(","));
+  behave = "ok";
   fs.writeFileSync(out, JSON.stringify(T, null, 1));
 }

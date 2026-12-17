@@ -82,7 +82,14 @@ export default {
     const P = PLANS[plan];
     const pk = periodKey(P.per);
     const userKey = `u:${plan}:${pk}:${who.id}`;
-    const used = +(await env.QUOTA.get(userKey)) || 0;
+    let used = +(await env.QUOTA.get(userKey)) || 0;
+    // 무료 횟수는 이용자마다 Durable Object 하나가 차례대로 센다(동시에 여러 번 물어도 한도를 넘지 않게). 없으면 예전 KV 방식
+    const gate = env.QUOTA_DO ? env.QUOTA_DO.get(env.QUOTA_DO.idFromName(plan + ":" + who.id)) : null;
+    const gateCall = async (op, extra) => {
+      const r = await gate.fetch("https://gate/", { method: "POST", body: JSON.stringify({ op, pk, limit: P.limit, seed: used, ...extra }) });
+      return r.json();
+    };
+    if (gate) { try { used = (await gateCall("get")).used; } catch (e) {} }
     const quota = { plan, planName: P.name, limit: P.limit, used, remaining: Math.max(0, P.limit - used), per: P.per, resetAt: resetAt(P.per) };
 
     if (url.pathname === "/quota" && request.method === "GET") return json(quota);
@@ -137,6 +144,16 @@ export default {
     try { data.dong = dongInfo(await loadDong(env), CN, picked); } catch (e) { data.dong = undefined; }
     try { data.아파트 = aptInfo(await loadApts(env, city), q, picked); } catch (e) { data.아파트 = undefined; }
 
+    // 이번 질문 한 번을 미리 잡아 둔다. 답을 받으면 확정, 실패하면 돌려준다. 앞 질문의 답을 기다리는 중이면 새 질문은 받지 않는다(중복 클릭·동시 요청)
+    const rid = crypto.randomUUID();
+    let held = false;
+    if (gate) {
+      let g;
+      try { g = await gateCall("reserve", { rid }); } catch (e) { g = null; }
+      if (g && !g.ok && g.reason === "limit") { logAI(env, ectx, "limit"); return json({ error: "limit", message: limitMessage(P), ...quota, used: g.used, remaining: 0 }, 429); }
+      if (g && !g.ok && g.reason === "busy") return json({ error: "busy_user", message: "앞 질문의 답을 만드는 중이에요. 답이 나온 뒤 다시 물어봐 주세요. 횟수는 줄지 않았어요.", ...quota }, 429);
+      if (g && g.ok) { held = true; used = g.used - 1; }
+    }
     // ---- 앞선 대화(최대 2번)를 이어서 보낸다
     const messages = [];
     (Array.isArray(body.history) ? body.history.slice(-2) : []).forEach((h) => {
@@ -145,6 +162,7 @@ export default {
     });
     messages.push({ role: "user", content: "<자료>\n" + JSON.stringify(data) + "\n</자료>\n\n질문: " + q });
 
+    const tok = { i: 0, o: 0, w: 0 };   // 실제 원가를 재려고 토큰 수만 남긴다(질문·답 내용은 남기지 않음)
     let answer, why = "", useWeb = env.WEB_SEARCH !== "off", msgs = messages;
     const sources = [];
     try {
@@ -167,6 +185,9 @@ export default {
           throw new Error(why);
         }
         const out = await r.json();
+        const u = out.usage || {};
+        tok.i += (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+        tok.o += u.output_tokens || 0; tok.w += (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;
         if (out.stop_reason === "pause_turn") { msgs = [...messages, { role: "assistant", content: out.content }]; continue; }
         const texts = (out.content || []).filter((c) => c.type === "text");
         texts.forEach((c) => (c.citations || []).forEach((x) => {
@@ -179,6 +200,7 @@ export default {
     } catch (e) {
       if (!why) why = String(e && e.message || e).slice(0, 300);
       console.log("ai fail:", why);
+      if (held) { try { await gateCall("release", { rid }); } catch (e) {} }
       logAI(env, ectx, "fail");
       return json({ error: "ai", message: "AI가 지금 답하지 못했어요. 횟수는 줄지 않았어요. 잠시 뒤 다시 시도해 주세요.", detail: why, ...quota }, 502);
     }
@@ -186,12 +208,19 @@ export default {
     // ---- 답을 받은 경우에만 횟수를 센다 (저장이 잠깐 실패해도 답은 돌려준다)
     try {
       await Promise.all([
-        env.QUOTA.put(userKey, String(used + 1), { expirationTtl: P.per === "day" ? 2 * 86400 : 8 * 86400 }),
+        env.QUOTA.put(userKey, String(used + 1), { metadata: { n: used + 1 }, expirationTtl: P.per === "day" ? 2 * 86400 : 8 * 86400 }),
+        held ? gateCall("commit", { rid }) : null,
         env.QUOTA.put(ipKey, String(ipUsed + 1), { expirationTtl: 8 * 86400 }),
         env.QUOTA.put(allKey, String(allUsed + 1), { expirationTtl: 2 * 86400 }),
       ]);
     } catch (e) {}
-    logAI(env, ectx, "ok");
+    // 유료화 재검토 지표(주별 합계만): 이번 주 처음 질문한 이용자 수, 주 한도를 다 쓴 이용자 수. 누구인지는 남기지 않는다
+    if (P.per === "week") {
+      const bump = async (k) => { const v = +(await env.QUOTA.get(k)) || 0; await env.QUOTA.put(k, String(v + 1), { expirationTtl: 400 * 86400 }); };
+      if (used + 1 === 1) ectx.waitUntil(bump(`w:ask:${pk}`).catch(() => {}));
+      if (used + 1 === P.limit) ectx.waitUntil(bump(`w:reach:${pk}`).catch(() => {}));
+    }
+    logAI(env, ectx, "ok", tok);
     return json({ answer, sources, places: picked, asof: ctx.asof, ...quota, used: used + 1, remaining: Math.max(0, P.limit - used - 1) });
   },
   // 주변 새 건물 알림: 매일 한 번 alert-feed.json을 받아 등록된 위치와 거리를 재고, 새 기록이 있는 사람에게만 메일을 보낸다.
@@ -463,9 +492,9 @@ export function deviceOf(ua) {
 }
 
 // AI 질문 결과도 같은 방식으로 남긴다: ok(답함), fail(AI 실패), limit(무료 횟수를 다 쓰고 또 물음)
-function logAI(env, ctx, kind) {
+function logAI(env, ctx, kind, tok) {
   const key = `a:${periodKey("day")}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  const p = env.QUOTA.put(key, "1", { metadata: { k: kind }, expirationTtl: 400 * 86400 }).catch(() => {});
+  const p = env.QUOTA.put(key, "1", { metadata: tok ? { k: kind, i: tok.i, o: tok.o, w: tok.w } : { k: kind }, expirationTtl: 400 * 86400 }).catch(() => {});
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
 }
 
@@ -657,4 +686,30 @@ async function alertRun(env) {
   }
   for (const s of done) await env.QUOTA.put(s.k, "1", { metadata: { ...s.m, l: maxD } });
   console.log(`alert: subs ${subs.length}, mails ${msgs.length}, updated ${done.length}`);
+}
+
+// ---------- 무료 질문 횟수 (Durable Object, 이용자 1명 = 객체 1개) ----------
+// 같은 객체로 오는 요청은 하나씩 처리되고, 저장소를 읽고 쓰는 동안 다른 요청이 끼어들지 않는다 → 동시 요청에도 한도를 넘지 않는다.
+// 저장하는 것: 이번 주 키, 사용 수, 답을 기다리는 질문의 임시 번호와 시각. 기기·IP 원래 값이나 질문 내용은 없다(객체 이름부터 해시).
+const HOLD_MS = 300e3;   // 답 없이 5분이 지나면(서버가 중간에 멈춘 경우) 잡아 둔 1회를 돌려준다
+export class QuotaGate {
+  constructor(state) { this.state = state; this.s = state.storage; }
+  // 처리 전체를 한 덩어리로 막아 두어, 앞 요청이 끝나기 전에는 다음 요청이 같은 값을 읽지 못하게 한다
+  fetch(request) { return this.state.blockConcurrencyWhile(() => this.handle(request)); }
+  async handle(request) {
+    const b = await request.json(), now = Date.now();
+    let st = (await this.s.get("st")) || { pk: "", used: 0, holds: {} };
+    if (st.pk !== b.pk) st = { pk: b.pk, used: Math.max(0, +b.seed || 0), holds: {} };   // 새 주(또는 처음): 예전 KV에 남은 사용 수에서 시작
+    for (const [k, t] of Object.entries(st.holds)) if (now - t > HOLD_MS) { delete st.holds[k]; st.used = Math.max(0, st.used - 1); }
+    let out;
+    if (b.op === "reserve") {
+      if (Object.keys(st.holds).length) out = { ok: false, reason: "busy", used: st.used };
+      else if (st.used >= b.limit) out = { ok: false, reason: "limit", used: st.used };
+      else { st.used++; st.holds[b.rid] = now; out = { ok: true, used: st.used }; }
+    } else if (b.op === "commit") { delete st.holds[b.rid]; out = { ok: true, used: st.used }; }
+    else if (b.op === "release") { if (st.holds[b.rid]) { delete st.holds[b.rid]; st.used = Math.max(0, st.used - 1); } out = { ok: true, used: st.used }; }
+    else out = { used: st.used, inflight: Object.keys(st.holds).length };
+    await this.s.put("st", st);
+    return new Response(JSON.stringify(out), { headers: { "content-type": "application/json" } });
+  }
 }
