@@ -135,12 +135,14 @@ def save(name, obj, indent=None):
         assert KEY not in open(p, encoding="utf-8").read()
 
 
-def portal_ok(url="https://apis.data.go.kr/1741000/rnPpltnHhStus/selectRnPpltnHhStus"):
-    """공공데이터포털이 응답하는지 한 번만 확인(20초). 안 되면 수집을 건너뛴다"""
-    o = get_json(url, {"roadNmCd": "431130000000", "srchFrYm": "202610", "srchToYm": "202610", "type": "JSON", "numOfRows": 1, "pageNo": 1}, tries=2, timeout=20)
+def portal_ok(url="https://apis.data.go.kr/1741000/rnPpltnHhStus/selectRnPpltnHhStus", q=None):
+    """이 수집이 쓰는 서버가 응답하는지 한 번만 확인(20초). 안 되면 이번 수집만 건너뛴다(포털 전체 장애로 단정하지 않음)"""
+    q = q or {"roadNmCd": "431130000000", "srchFrYm": "202610", "srchToYm": "202610", "type": "JSON", "numOfRows": 1, "pageNo": 1}
+    o = get_json(url, q, tries=2, timeout=20)
     if o is None:
-        print("응답 확인 실패 — 이번 수집 건너뜀. 원인:", ERRORS, flush=True)
-        log_run("응답 확인 실패", {})
+        host = url.split("/")[2]
+        print("응답 확인 실패(" + host + ") — 이번 수집 건너뜀. 원인:", ERRORS, flush=True)
+        log_run("응답 확인 실패 " + host + " " + url.rsplit("/", 1)[-1], {})
     return o is not None
 
 

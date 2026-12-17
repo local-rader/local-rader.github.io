@@ -26,7 +26,7 @@ def num(v):
 
 
 def main():
-    if not portal_ok():
+    if not portal_ok("https://apis.data.go.kr/1613000/BldRgstHubService/getBrRecapTitleInfo", {"sigunguCd": "43113", "bjdongCd": "11300", "platGbCd": "0", "bun": "1258", "ji": "0000", "_type": "json", "numOfRows": 1, "pageNo": 1}):
         return
     budget = int(os.environ.get("RECAP_BUDGET", "1200"))
     out = load(D + "recap-park.json", {"meta": {}, "pnu": {}})

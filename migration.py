@@ -81,7 +81,7 @@ def fetch(region, ym, inbound, budget):
 
 
 def main():
-    if not portal_ok():
+    if not portal_ok("https://apis.data.go.kr/1741000/ppltnDataStus/selectPpltnDataStus", {"srchFrYm": "202610", "srchToYm": "202610", "lv": 2, "type": "JSON", "numOfRows": 1, "pageNo": 1, "mvinAdmmCd": "4311000000", "mvtAdmmCd": "4300000000"}):
         return
     n = int(os.environ.get("MIG_MONTHS", "12"))
     budget = int(os.environ.get("MIG_BUDGET", "1500"))
