@@ -45,6 +45,15 @@
     "서버(503)": 1
    },
    "stop": null
+  },
+  {
+   "at": "2026-12-17T22:35:39",
+   "what": "응답 확인 실패 apis.data.go.kr selectPpltnDataStus",
+   "calls": 2,
+   "errors": {
+    "네트워크(시간 초과)": 2
+   },
+   "stop": null
   }
  ]
 }
