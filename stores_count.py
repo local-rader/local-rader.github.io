@@ -4,7 +4,7 @@ stores-points.json: 가게마다 [업종 번호, 위도, 경도]만 (가게 이�
 인증키: DATA_GO_KR_KEY  ·  소상공인시장진흥공단_상가(상권)정보_API storeListInDong (시군구 단위)
 저장: 업종(대|중|소분류) 목록 + [시군구코드|행정동|법정동] 별 업종 개수. 가게 이름은 저장하지 않음.
 """
-import json, os, sys, time
+import gzip, hashlib, json, os, sys, time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from stores_api import get
@@ -17,6 +17,7 @@ URL = "https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInDong"
 def main():
     cats, cnt, total = {}, defaultdict(lambda: defaultdict(int)), {}
     pts, nopos = [], 0
+    snap = []   # 월별 스냅샷: [상가업소번호, 업종 소분류 코드, 위도, 경도, 이름 해시 8자] (상호·주소는 저장 안 함)
     for sg in SGG:
         page, n = 1, 0
         while True:
@@ -31,6 +32,13 @@ def main():
                     pts.append([ci, round(float(it["lat"]), 5), round(float(it["lon"]), 5)])
                 except (KeyError, TypeError, ValueError):
                     nopos += 1
+                if it.get("bizesId"):
+                    try:
+                        la, lo = round(float(it["lat"]), 5), round(float(it["lon"]), 5)
+                    except (KeyError, TypeError, ValueError):
+                        la = lo = None
+                    nh = hashlib.sha1((it.get("bizesNm") or "").strip().encode("utf-8")).hexdigest()[:8]
+                    snap.append([it["bizesId"], it.get("indsSclsCd") or "", la, lo, nh])
                 n += 1
             tc = int(body.get("totalCount") or 0)
             if not items or page * 1000 >= tc:
@@ -55,6 +63,15 @@ def main():
                "points": sorted(pts)},
               open(os.path.join(HERE, "stores-points.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"stores-points.json: {len(pts)}곳 (좌표 없음 {nopos})")
+    # 월별 스냅샷 (자료 전용 브랜치 data-stores 에 보관, 사이트 저장소에는 올리지 않음)
+    ids = {r[0] for r in snap}
+    codes = sorted({r[1] for r in snap})
+    meta = {"source": out["meta"]["source"], "got": out["meta"]["got"], "count": len(snap), "unique_ids": len(ids),
+            "by_sgg": total, "fields": ["상가업소번호", "업종 소분류 코드", "위도", "경도", "상호 해시(sha1 앞 8자)"],
+            "codes_hash": hashlib.sha1("|".join(codes).encode()).hexdigest()[:12], "codes_n": len(codes)}
+    with gzip.open(os.path.join(HERE, "stores-snap.json.gz"), "wt", encoding="utf-8") as f:
+        json.dump({"meta": meta, "rows": sorted(snap)}, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"stores-snap.json.gz: {len(snap)}곳 (번호 중복 {len(snap) - len(ids)}), 업종 코드 {len(codes)}개")
 
 
 if __name__ == "__main__":

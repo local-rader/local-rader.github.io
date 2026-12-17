@@ -132,7 +132,8 @@ def loadc(name):
     return [(c, life.load(os.path.join(life.CITY_DIRS[c], name), {})) for c in CITIES]
 
 
-def main(out_name):
+def collect():
+    """원자료 → 동네별 항목 값(val). 점수는 내지 않음. 실험(livable_lab.py)도 이 함수를 그대로 씀"""
     ctx = life.build(CITIES, os.environ.get("LIFE_ALL", "life-all.json"))
     U = ctx["units"]
     byname = {u["name"]: u for u in U}
@@ -393,17 +394,21 @@ def main(out_name):
         val[nm]["ktx"] = hmean(nm, lambda h: min(km(h, q) for q in st)) if st else None
         val[nm]["ic"] = hmean(nm, lambda h: min(km(h, q) for q in ic)) if ic else None
 
-    # ---- 점수
+    return {"ctx": ctx, "U": U, "val": val, "note": note, "homes": homes, "hmean": hmean}
+
+
+def score(U, val, note, axes=AXES, low=LOW_IS_GOOD, label=LABEL, rules=None):
+    """항목 값 → 백분위 → 분야 → 지수. 4판은 기본 인자 그대로"""
     names = [u["name"] for u in U]
     P = {}
-    for k in LABEL:
-        for nm, p in zip(names, pct([val[nm].get(k) for nm in names], k in LOW_IS_GOOD)):
+    for k in label:
+        for nm, p in zip(names, pct([val[nm].get(k) for nm in names], k in low)):
             P.setdefault(nm, {})[k] = None if p is None else round(p)
     res = []
     for u in U:
         nm = u["name"]
         ax = {}
-        for a, items in AXES.items():
+        for a, items in axes.items():
             # 그래도 값이 없는 항목은 중간(50점)으로: 자료 없음을 좋음이나 나쁨으로 보지 않음
             ax[a] = round(sum(w * (50 if P[nm][k] is None else P[nm][k]) for k, w in items.items()) / sum(items.values()))
         sc = round(sum(v for v in ax.values() if v is not None) / sum(1 for v in ax.values() if v is not None))
@@ -413,9 +418,32 @@ def main(out_name):
     res.sort(key=lambda r: (-r["score"], r["name"]))
     for r in res:
         r["rank"] = 1 + sum(1 for w in res if w["score"] > r["score"])
-    out = {"meta": {"name": "살기 좋은 동네 지수", "axes": AXES, "labels": LABEL, "note": note,
-                    "rules": {"new_from": NEW_FROM, "k_rent": K_RENT, "k_cpx": K_CPX, "big_park": BIG_PARK, "bus_r_km": BUS_R}},
+    out = {"meta": {"name": "살기 좋은 동네 지수", "axes": axes, "labels": label, "note": note,
+                    "rules": rules or {"new_from": NEW_FROM, "k_rent": K_RENT, "k_cpx": K_CPX, "big_park": BIG_PARK, "bus_r_km": BUS_R}},
            "units": res}
+    return out
+
+
+def main(out_name):
+    c = collect()
+    cand_name = os.environ.get("LIVABLE_CANDIDATE", "").strip()   # 비어 있으면 4판(기본). 5판 전환 승인 후에만 자동 작업에 넣는다
+    if cand_name:
+        import livable_lab
+        cand = livable_lab.CANDIDATES[cand_name]
+        c["mode"] = "bj" if os.environ.get("LIFE_UNIT", "") == "bj" else "hj"
+        if cand["add"]:
+            cand["add"](c)
+        out = score(c["U"], c["val"], c["note"], cand["axes"], cand["low"], cand["label"])
+        out["meta"]["version"] = {"edition": 5 if cand_name.startswith("p5_") else None, "candidate": cand_name, "desc": cand["desc"]}
+        last = c.get("growth_last")
+        if last:
+            out["meta"]["growth"] = {"from": livable_lab.ym_shift(last, -36), "to": last, "small": 3000,
+                                     "note": "인구 증감률은 보정하지 않은 3년 주민등록 인구 변화. 기준 시점 인구 3천 명 미만은 '인구 적음'으로 표시"}
+        pub = {"life13": "생활 편의(13개 시설)", "mid": "중학교까지 거리", "g3_K0": "인구 증감률(3년)"}
+        out["meta"]["labels"] = {k: pub.get(k, v) for k, v in out["meta"]["labels"].items() if any(k in ax for ax in out["meta"]["axes"].values())}
+    else:
+        out = score(c["U"], c["val"], c["note"])
+    res, note = out["units"], out["meta"]["note"]
     with open(out_name, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=0)
     print("\n살기 좋은 동네 지수", note)

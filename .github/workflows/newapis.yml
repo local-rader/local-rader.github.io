@@ -1,0 +1,77 @@
+# 새 공공데이터 5종 + 총괄표제부 주차: 인구이동·도시개발사업·일반음식점·도로명별 인구·녹지 (운영자 승인 2026-12-17)
+# 월 1회. 손으로 돌릴 때는 하나만 고를 수 있다. 결과는 실행한 브랜치에 저장한다.
+name: 새 공공데이터 5종 수집
+
+on:
+  schedule:
+    - cron: "7 17 * * *"   # 매일 한국시간 02:07 — 다른 자동 작업(03~05시)과 겹치지 않게. 포털이 응답할 때만 받고 이어받기
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "all, migration, restaurants, std, roadpop, recap"
+        required: false
+        default: "all"
+      mig_months:
+        description: "인구이동 몇 달치 (처음엔 12, 이후 이어받기)"
+        required: false
+        default: "12"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: newapis
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+      VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+      VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
+      ONLY: ${{ inputs.only || 'all' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyproj==3.7.1
+      - name: 인구이동
+        if: ${{ env.ONLY == 'all' || env.ONLY == 'migration' }}
+        continue-on-error: true
+        env:
+          MIG_MONTHS: ${{ inputs.mig_months || '12' }}
+          MIG_BUDGET: "1200"
+        run: timeout 1200 python -u migration.py
+      - name: 일반음식점
+        if: ${{ env.ONLY == 'all' || env.ONLY == 'restaurants' }}
+        continue-on-error: true
+        run: timeout 1200 python -u restaurants.py
+      - name: 도시개발사업·녹지 표준데이터
+        if: ${{ env.ONLY == 'all' || env.ONLY == 'std' }}
+        continue-on-error: true
+        run: timeout 600 python -u stddata.py
+      - name: 도로명별 인구(실험)
+        if: ${{ env.ONLY == 'all' || env.ONLY == 'roadpop' }}
+        continue-on-error: true
+        run: timeout 600 python -u roadpop.py
+      - name: 총괄표제부 주차
+        if: ${{ env.ONLY == 'all' || env.ONLY == 'recap' }}
+        continue-on-error: true
+        run: |
+          TURNOKO_CITY=청주 RECAP_BUDGET=500 timeout 900 python -u recap_park.py || true
+          TURNOKO_CITY=충주 RECAP_BUDGET=300 timeout 600 python -u recap_park.py || true
+      - name: 화면용 요약
+        continue-on-error: true
+        run: python -u newdata_summary.py
+      - name: 저장
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "dongne-radar-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in migration.json restaurants.json restaurants.partial.json urban-dev.json green.json roadpop.json recap-park.json chungju/recap-park.json newdata-summary.json newapis-log.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          if git diff --cached --quiet; then echo "바뀐 자료가 없습니다."; exit 0; fi
+          git commit -m "새 공공데이터 $(TZ=Asia/Seoul date +%F)"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 10; done

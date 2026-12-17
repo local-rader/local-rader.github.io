@@ -1,2 +1,4 @@
 __pycache__/
 *.tmp
+lab/out/
+stores-snap.json.gz

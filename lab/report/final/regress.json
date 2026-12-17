@@ -1,0 +1,42 @@
+[
+ {
+  "점검": "6일 자동 갱신 기본 출력 = 4판 그대로(main 코드와 같은 입력에서 바이트 동일)",
+  "결과": "통과",
+  "내용": "행정동 동일, 법정동 동일 · life.py 변경 없음"
+ },
+ {
+  "점검": "main 대비 바뀐 자료 파일(배포 시 함께 바뀜)",
+  "결과": "확인",
+  "내용": "aging-store.json, aging.json, api-probe.json, apt-score.json, bjdong-pop-probe.json, bjdong-population.json, chungju/aging-store.json, chungju/aging.json, chungju/fit.json, chungju/kapt-basis.json, fit.json, growth.json, kapt-basis.json, tago-cover.json"
+ },
+ {
+  "점검": "운영 지수·생활권·상가 수·허가 자료는 그대로",
+  "결과": "통과",
+  "내용": "livable-score.json, livable-score-bj.json, life-all.json, life-all-bj.json, stores-count.json, data.json, ai-context.json"
+ },
+ {
+  "점검": "땅따먹기 stores-count.json 형식 동일",
+  "결과": "통과",
+  "내용": "키: cats, meta, places"
+ },
+ {
+  "점검": "키·비밀번호 노출 없음(추적 파일 전체)",
+  "결과": "통과",
+  "내용": "패턴 0건"
+ },
+ {
+  "점검": "첫 화면 무게",
+  "결과": "확인",
+  "내용": "index.html 498KB(gzip 133KB, main 473KB) · growth.json gzip 3KB(홈에서 늦게 불러옴) · fit.json 0.3MB(맞춤 화면에서만)"
+ },
+ {
+  "점검": "동네 페이지 84곳·얇은 페이지 없음·canonical",
+  "결과": "통과",
+  "내용": "84곳, 6KB 미만 0곳, canonical 없음 0곳, sitemap 88개"
+ },
+ {
+  "점검": "주소 충돌 없음",
+  "결과": "통과",
+  "내용": "85개 주소"
+ }
+]

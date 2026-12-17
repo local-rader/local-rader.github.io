@@ -3,6 +3,9 @@ name: 상가 업종 개수
 
 on:
   workflow_dispatch:
+  # 월별 자동 실행: 스냅샷은 data-stores 브랜치에만 저장(사이트 용량에 영향 없음)
+  schedule:
+    - cron: "13 18 1 * *"   # 매월 2일 한국시간 03:13 (운영자 승인 2026-12-17)
 
 permissions:
   contents: write
@@ -24,6 +27,24 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python stores_count.py
+      - name: 상가 스냅샷 보관 (자료 전용 브랜치 data-stores, 사이트에 안 올라감)
+        run: |
+          git config --global user.name "dongne-radar-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          M=$(TZ=Asia/Seoul date +%Y-%m)
+          if git ls-remote --exit-code --heads origin data-stores >/dev/null; then
+            git fetch -q origin data-stores && git worktree add -q /tmp/ds origin/data-stores && git -C /tmp/ds checkout -q -B data-stores
+          else
+            git worktree add -q --detach /tmp/ds && git -C /tmp/ds checkout -q --orphan data-stores && git -C /tmp/ds rm -rfq .
+          fi
+          if [ ! -s stores-snap.json.gz ]; then echo "이번 달 스냅샷이 없어(수집 실패) 저장하지 않습니다. 이전 자료는 그대로입니다."; exit 0; fi
+          cp stores_diff.py stores_validate.py /tmp/ds/ 2>/dev/null || true
+          python stores_validate.py stores-snap.json.gz /tmp/ds "$M"
+          rm -f /tmp/ds/stores_diff.py /tmp/ds/stores_validate.py
+          printf '상가 월별 스냅샷 (터놓고). 사이트에 쓰이지 않음. 형식: stores_count.py, 판별: stores_diff.py\n' > /tmp/ds/README.md
+          git -C /tmp/ds add -A
+          git -C /tmp/ds diff --cached --quiet || git -C /tmp/ds commit -qm "상가 스냅샷 $M"
+          git -C /tmp/ds push -q origin data-stores
       - name: 저장
         run: |
           git config user.name "dongne-radar-bot"

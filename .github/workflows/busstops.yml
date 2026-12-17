@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: busstops
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   stops:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,12 +48,33 @@ jobs:
           python life.py build
           python livable_score.py   # 청주·충주 61곳 생활권(life-all.json)과 살기 좋은 동네 지수(livable-score.json)
           LIFE_UNIT=bj LIFE_ALL=life-all-bj.json python livable_score.py livable-score-bj.json   # 법정동 기준 (사이트 기본)
+      - name: 지수 판 전환 확인 (2027-01-06부터 5판 후보 검증 후 통과 시에만 전환)
+        id: switch
+        continue-on-error: true
+        if: ${{ inputs.mode != 'probe' }}
+        run: python index_switch.py
+      - name: 인구 증감표·동네 페이지 다시 만들기 (사이트 지수와 같은 파일을 읽음)
+        continue-on-error: true
+        if: ${{ inputs.mode != 'probe' }}
+        run: |
+          python pop_growth.py
+          python build_dong_pages.py
+          python dong_check.py || { echo "동네 페이지 점수가 지수 파일과 달라 새 페이지를 버림"; git checkout -- 동네 sitemap.xml; }   # 다르면 이전 페이지 유지
+      - name: 전환 검증 실패 알림
+        if: ${{ !cancelled() && hashFiles('index-switch-report.json') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if grep -q '"검증 실패' index-switch-report.json; then
+            gh issue create --title "지수 5판 전환 검증 실패 $(TZ=Asia/Seoul date +%F) — 4판 유지" --body-file index-switch-report.json || true
+          fi
       - name: 저장
         if: ${{ !cancelled() && inputs.mode != 'probe' }}
         run: |
           git config user.name "dongne-radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in busstops.json pois.json life.json life-all.json livable-score.json life-all-bj.json livable-score-bj.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in busstops.json pois.json life.json life-all.json livable-score.json life-all-bj.json livable-score-bj.json index-switch-report.json growth.json sitemap.xml; do if [ -f "$f" ]; then git add "$f"; fi; done
+          git add 동네 2>/dev/null || true
           if git diff --cached --quiet; then echo "바뀐 자료가 없습니다."; else
             git commit -m "버스정류소 갱신 $(TZ=Asia/Seoul date +%F)"
             git pull --rebase -X theirs origin main
