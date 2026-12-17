@@ -25,11 +25,12 @@ jobs:
           RTMS_KEY: ${{ secrets.RTMS_KEY }}
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
           VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
-        run: python api_probe.py
+        run: |
+          if [ -f tago_cover.py ]; then TAGO_BUDGET=900 python tago_cover.py; else python api_probe.py; fi
       - name: 저장
         run: |
           git config user.name "dongne-radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add api-probe.json
+          git add api-probe.json tago-cover.json 2>/dev/null || true
           git commit -m "API 접속 확인 결과" || exit 0
           git push origin HEAD:"$GITHUB_REF_NAME"
