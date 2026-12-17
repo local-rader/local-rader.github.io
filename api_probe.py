@@ -18,17 +18,14 @@ T = []
 def t(name, url, q, k=D, keyname="serviceKey"):
     T.append((name, url, dict(q), k, keyname))
 
-# 6차 (2026-12-17, 지수 개편 2단계): 버스 배차, 건축물대장 주차·승강기, 상가 고유번호, 법정동 과거 인구
+# 6차-2 (2026-12-17): 앞서 연결이 끊긴 것만 다시 (건축물대장은 aging.py와 같은 조건: 법정동 단위, 지번 없이)
 TAGO = "https://apis.data.go.kr/1613000/BusRouteInfoInqireService/"
-for city, cc in (("청주", 33010), ("충주", 33020)):
-    t(f"노선목록 {city}", TAGO + "getRouteNoList", {"cityCode": cc, "pageNo": 1, "numOfRows": 3, "_type": "json"})
-    t(f"노선정보 {city}", TAGO + "getRouteInfoIem", {"cityCode": cc, "routeId": "ROUTEID", "_type": "json"})
-BR = dict(sigunguCd="43112", bjdongCd="10200", platGbCd="0", bun="0369", ji="0001", numOfRows=10, pageNo=1, _type="json")   # 사창동 369-1 (건축물대장 20세대 이상 단지 예)
+t("노선목록 충주", TAGO + "getRouteNoList", {"cityCode": 33020, "pageNo": 2, "numOfRows": 3, "_type": "json"})
+t("노선정보 충주", TAGO + "getRouteInfoIem", {"cityCode": 33020, "routeId": "ROUTEID", "_type": "json"})
+BR = dict(sigunguCd="43112", bjdongCd="10200", numOfRows=30, pageNo=1, _type="json")   # 서원구 사창동
 t("건축물대장 표제부", "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo", BR)
 t("건축물대장 총괄표제부", "https://apis.data.go.kr/1613000/BldRgstHubService/getBrRecapTitleInfo", BR)
-t("상가 고유번호", "https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInDong", {"divId": "signguCd", "key": "43111", "numOfRows": 1, "pageNo": 1, "type": "json"})
-t("법정동 인구 2023-11", "https://apis.data.go.kr/1741000/stdgSexdAgePpltn/selectStdgSexdAgePpltn", {"stdgCd": "4311110100", "srchFrYm": "202311", "srchToYm": "202311", "lv": 3, "regSeCd": 1, "type": "JSON", "numOfRows": 5, "pageNo": 1})
-t("법정동 세대 2023-11", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", {"stdgCd": "4311100000", "srchFrYm": "202311", "srchToYm": "202311", "lv": 3, "regSeCd": 2, "type": "JSON", "numOfRows": 5, "pageNo": 1})
+t("법정동 세대 2023-11", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", {"stdgCd": "4311110100", "srchFrYm": "202311", "srchToYm": "202311", "lv": 3, "regSeCd": 2, "type": "JSON", "numOfRows": 5, "pageNo": 1})
 
 def mask(s):
     for k in (D, R, V):
