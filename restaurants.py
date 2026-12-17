@@ -47,7 +47,7 @@ def place_of(lot):
 
 
 def main():
-    if not portal_ok():
+    if not portal_ok("https://apis.data.go.kr/1741000/general_restaurants/info", {"pageNo": 1, "numOfRows": 1, "returnType": "json"}):
         return
     T = tm_to_wgs()
     T0 = time.time()

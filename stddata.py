@@ -44,7 +44,7 @@ def city_of(it):
 
 
 def main():
-    if not portal_ok():
+    if not portal_ok("https://api.data.go.kr/openapi/tn_pubr_public_urban_dev_proj_api", {"pageNo": 1, "numOfRows": 1, "type": "json"}):
         return
     for out, (url, name) in APIS.items():
         rows, total, err = fetch_all(url)
