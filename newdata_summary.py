@@ -140,6 +140,30 @@ def restaurant_summary():
             "coord_check": R["meta"].get("coord_check")}
 
 
+def permits_near(lat, lng):
+    """최근 12달 건축 인허가(사이트 개발지도 자료) 중 사업 대표 지점 1㎞ 안 건수 — 같은 사업의 건물이 인허가 자료에도 잡히는지 보는 참고값"""
+    global _PERM
+    if "_PERM" not in globals():
+        _PERM = []
+        from datetime import timedelta
+        y0 = (date.today() - timedelta(days=365)).strftime("%Y%m%d")
+        for f in ("data.js", "chungju/data.js"):
+            try:
+                t = open(os.path.join(HERE, f), encoding="utf-8").read()
+                J = json.loads(t[t.index("{"):t.rstrip().rstrip(";").rindex("}") + 1])
+            except (OSError, ValueError):
+                continue
+            Fd = J["fields"]
+            for row in J["rows"]:
+                r = dict(zip(Fd, row))
+                if r.get("lat") and r.get("lng") and str(r.get("pms") or "").replace("-", "") >= y0:
+                    try:
+                        _PERM.append((float(r["lat"]), float(r["lng"])))
+                    except (TypeError, ValueError):
+                        pass
+    return sum(1 for a, b in _PERM if km(lat, lng, a, b) <= 1.0) if _PERM else None
+
+
 def dev_summary():
     U = load("urban-dev.json")
     if not U:
@@ -149,19 +173,18 @@ def dev_summary():
         return {"status": "청주·충주 자료 없음", "sido_counts": U["meta"].get("sido_counts"), "received": U["meta"].get("received")}
     F = [load("fit.json", {"apts": []}), load("chungju/fit.json", {"apts": []})]
     apts = [a for f in F for a in f["apts"]]
-    P = [p for p in (load("permits.json", {}) or {}).get("items", [])] if False else []
     out = []
     for it in rows:
         try:
-            lat, lng = float(it.get("latitude") or it.get("lat") or 0), float(it.get("longitude") or it.get("lot") or 0)
+            lat, lng = float(it.get("lat") or 0), float(it.get("lot") or 0)
         except ValueError:
             lat = lng = 0
         near = [a for a in apts if lat and a[4] and km(lat, lng, a[4], a[5]) <= 1.0] if lat else []
-        out.append({"name": it.get("bsnsNm") or it.get("projNm") or it.get("devProjNm") or "", "city": it.get("_city"),
-                    "addr": it.get("lctnRoadNmAddr") or it.get("lctnLotnoAddr") or it.get("rdnmadr") or it.get("lnmadr") or "",
-                    "lat": lat or None, "lng": lng or None, "start": it.get("bsnsBgngYm") or it.get("bgngYm") or "", "end": it.get("bsnsEndYm") or it.get("endYm") or "",
-                    "area": it.get("bsnsAr") or it.get("ar") or "", "hh": it.get("acmdHhCnt") or it.get("hhCnt") or "", "way": it.get("bsnsMthdSeNm") or "",
-                    "operator": it.get("bsnsExcnrNm") or "", "apts1km": len(near), "raw_keys": sorted(it.keys())})
+        num = lambda v: (float(v) if str(v or "").replace(".", "", 1).isdigit() else None)
+        out.append({"name": it.get("bizNm") or "", "city": it.get("_city"), "addr": it.get("lctnLotnoAddr") or it.get("lctnRoadNmAddr") or "",
+                    "lat": lat or None, "lng": lng or None, "start": (it.get("bizBgngYm") or "").replace("-", ""), "end": (it.get("bizEndYm") or "").replace("-", ""),
+                    "area": num(it.get("bzar")), "hh": num(it.get("actcHhCnt")), "way": it.get("bizMthSeNm") or "", "operator": it.get("bizDvlrNm") or "",
+                    "asof": it.get("dataCrtrYmd") or "", "apts1km": len(near), "permits1km12": permits_near(lat, lng) if lat else None})
     return {"status": "ok", "rows": out, "updated": U["meta"].get("updated"),
             "note": "사업 시작·종료 연월은 자료 그대로. 착공·준공 등 실제 단계는 이 자료로 판단하지 않음."}
 
@@ -171,8 +194,18 @@ def green_summary():
     if not G:
         return {"status": "자료 없음"}
     rows = G.get("rows") or []
+    kinds = {}
+    for r in rows:
+        k = (r.get("_city"), r.get("grnzKndNm") or "")
+        a = kinds.setdefault(k, [0, 0.0])
+        a[0] += 1
+        try:
+            a[1] += float(r.get("area") or 0)
+        except ValueError:
+            pass
     return {"status": "ok" if rows else "청주·충주 자료 없음", "n": len(rows), "received": G["meta"].get("received"),
-            "sido_counts": G["meta"].get("sido_counts"), "kinds": sorted({r.get("grnzKndNm") or "" for r in rows})}
+            "by_city_kind": [[c, k, n, round(a)] for (c, k), (n, a) in sorted(kinds.items())],
+            "note": "완충녹지·경관녹지·연결녹지는 도로·시설 사이 띠 모양 녹지가 대부분이라 주민이 쓰는 공원과 다름. 충주는 등록 자료 없음. 환경 점수에는 넣지 않음."}
 
 
 def road_summary():

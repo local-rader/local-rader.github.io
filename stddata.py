@@ -55,6 +55,9 @@ def main():
             if c:
                 keep.append(dict(it, _city=c))
         prev = load(out, {})
+        if err and len(prev.get("rows", [])) > len(keep):   # 이번에 덜 받았으면 지난번 자료를 그대로 둔다
+            print(out, "일부만 받아 지난 자료 유지:", err)
+            continue
         save(out, {"meta": {"source": name + " (공공데이터포털, 지자체 등록분)", "updated": date.today().isoformat(), "api_total": total,
                             "received": len(rows), "error": err, "sido_counts": sidos, "cheongju_chungju": len(keep),
                             "note": "청주·충주 자료가 0건이면 지자체가 아직 표준데이터로 등록하지 않은 것. 화면에는 '자료 준비 중'으로 둔다.",
