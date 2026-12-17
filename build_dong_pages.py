@@ -166,7 +166,7 @@ def main():
             rank_city[u["name"]] = (1 + sum(1 for w in cu if w["score"] > u["score"]), len(cu))
     # 분야별 84곳 안 순위 (강점·약점)
     ax_rank = {a: sorted(units, key=lambda u: -u["axes"][a]) for a in AX_ORDER}
-    pages, slugs = [], {}
+    pages, slugs, summ = [], {}, {}
     for u in units:
         s = slug(u["city"], u["gu"], u["name"])
         assert s not in slugs.values(), s
@@ -251,6 +251,11 @@ def main():
         place_ld = {"@type": "Place", "name": f"{city} {nm}", "address": {"@type": "PostalAddress", "addressRegion": "충청북도",
                                                                           "addressLocality": f"{city}시" + (f" {gu}" if city == "청주" else ""), "addressCountry": "KR"}}
         pages.append((s, page(title, desc, url, "\n".join(b), crumbs, place_ld)))
+        summ[s] = {"동네": nm, "도시": city, "구": gu if city == "청주" else "", "주소": f"/{ROOT}/{s}/", "살기좋은동네지수": u["score"], "도시안순위": f"{nc}곳 중 {rc}위",
+                   "분야": u["axes"], "생활권점수": lf.get("score"), "인구": g.get("p1"), "3년인구증감률": g.get("g3"), "1년인구증감률": g.get("g1"),
+                   "인구적음": bool(g.get("small")), "집에서1km상가수": sh["n"] if sh else None,
+                   "필수업종15중": (sum(1 for v in sh["ess"].values() if v >= 50) if sh else None), "아파트단지수": len(apts),
+                   "최근12달새허가": fu.get("np"), "착공기한지난곳": fu.get("st")}
     # 목록 페이지
     lst = ['<h1>동네별 정보</h1><p class="sub">청주·충주 법정동 분석권역 84곳의 살기 좋은 동네 지수, 인구, 상권, 아파트를 한 장에 모았어요.</p>']
     for city in ("청주", "충주"):
@@ -296,6 +301,8 @@ def main():
             u_ = next(x for x in units if x["name"] == nm_)
             pidx.setdefault(f"{u_['city']}|{re.sub(r'[(]충주[)]$', '', k)}", slugs[nm_])
     json.dump(pidx, open(os.path.join(base, "places.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump({"meta": {"설명": "동네 페이지 요약(AI 질문용). 지수는 지금 사이트에 쓰이는 산식, 인구 증감은 보정 없음, 상가는 집에서 직선 1㎞ 세대 가중 평균.", "생성": today},
+               "units": summ}, open(os.path.join(base, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     # sitemap (기존 두 주소 유지 + 동네 페이지)
     from urllib.parse import quote
     urls = [f"{SITE}/", f"{SITE}/privacy.html", f"{SITE}/{ROOT}/", f"{SITE}/{ROOT}/산정-방법/"] + [f"{SITE}/{ROOT}/{slugs[u['name']]}/" for u in units]

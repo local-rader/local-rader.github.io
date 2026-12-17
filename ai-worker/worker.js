@@ -125,6 +125,7 @@ export default {
       places: Object.fromEntries([[CN + " 전체", ctx.places[CN + " 전체"]], ...picked.map((n) => [n, ctx.places[n]])]),
       note: picked.length ? undefined : "질문에서 동네 이름을 찾지 못해 " + CN + " 전체 자료만 넣었어요.",
     };
+    try { data.dong = dongInfo(await loadDong(env), CN, picked); } catch (e) { data.dong = undefined; }
 
     // ---- 앞선 대화(최대 2번)를 이어서 보낸다
     const messages = [];
@@ -243,6 +244,27 @@ async function loadLivable(env, CN) {
     기준일: LIV.v.meta && (LIV.v.meta.asof || LIV.v.meta.pop_month),
     순위: rows.map((u, i) => ({ 순위: i + 1, 동네: u.name, 구: u.gu, 점수: u.score, 분야: u.axes })),
   };
+}
+// 동네 페이지 요약(인구 증감·집에서 1㎞ 상가·아파트 수)과 이름표. 없으면 빼고 답한다.
+const DONG = { t: 0, idx: null, sum: null };
+async function loadDong(env) {
+  if (!DONG.sum || Date.now() - DONG.t > 3600e3) {
+    const base = (env.CONTEXT_URL || "https://turnoko.kr/ai-context.json").replace(/ai-context\.json$/, "");
+    const [a, b] = await Promise.all([fetch(base + "%EB%8F%99%EB%84%A4/places.json", { cf: { cacheTtl: 3600, cacheEverything: true } }),
+      fetch(base + "%EB%8F%99%EB%84%A4/summary.json", { cf: { cacheTtl: 3600, cacheEverything: true } })]);
+    if (!a.ok || !b.ok) throw new Error("dong " + a.status + "/" + b.status);
+    DONG.idx = await a.json(); DONG.sum = await b.json(); DONG.t = Date.now();
+  }
+  return DONG;
+}
+function dongInfo(D, CN, picked) {
+  const city = CN.replace(/시$/, ""), U = (D.sum && D.sum.units) || {};
+  const out = {};
+  picked.forEach((n) => { const s = D.idx[city + "|" + n] || D.idx[city + "|" + n.split(" ")[0]]; if (s && U[s]) out[n] = U[s]; });
+  const grow = Object.values(U).filter((u) => u.도시 === city && u["3년인구증감률"] != null)
+    .sort((a, b) => b["3년인구증감률"] - a["3년인구증감률"]).slice(0, 5)
+    .map((u) => ({ 동네: u.동네, "3년인구증감률": u["3년인구증감률"], 인구적음: u.인구적음 }));
+  return { 설명: (D.sum.meta || {}).설명, 동네요약: out, 사람이늘어나는동네: grow };
 }
 // 질문이 어느 도시 이야기인지 고른다: 도시 이름이 있으면 그 도시, 없으면 현재 보던 도시에 동네가 있으면 그 도시, 아니면 다른 도시에 동네가 있으면 그쪽
 async function chooseCity(env, q, fallback) {
