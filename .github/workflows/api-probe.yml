@@ -1,11 +1,8 @@
-# 새 API 접속 확인 → api-probe.json (작업 브랜치에서만 자동 실행)
+# (작업 브랜치 전용) 운영 사이트 실제 검사: GitHub 서버에서 진짜 브라우저로 turnoko.kr을 연다. main의 이 파일은 원래의 'API 접속 확인' 그대로.
 name: API 접속 확인
 
 on:
   workflow_dispatch:
-  push:
-    branches: [api-connect]
-    paths: [api_probe.py, .github/workflows/api-probe.yml]
 
 permissions:
   contents: write
@@ -13,23 +10,22 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 확인
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          RTMS_KEY: ${{ secrets.RTMS_KEY }}
-          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
-          VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
-        run: python api_probe.py
+      - name: 운영 사이트 검사
+        continue-on-error: true
+        run: |
+          pip install -q playwright==1.49.1 && python -m playwright install --with-deps chromium >/dev/null 2>&1
+          AI_Q='충주 안림지구 도시개발사업은 어떤 사업이야? 주변 아파트도 알려줘' python -u site_check.py
       - name: 저장
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "dongne-radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add api-probe.json
-          git commit -m "API 접속 확인 결과" || exit 0
-          git push origin HEAD:"$GITHUB_REF_NAME"
+          git add -f site-check.json site-shots 2>/dev/null || true
+          git commit -m "운영 사이트 검사 결과" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 10; done
