@@ -7,9 +7,9 @@
 """
 import os
 import time
-from datetime import date
+from datetime import date, timedelta
 
-from nd_common import CALLS, get_json, items_of, load, save, total_of
+from nd_common import portal_ok, CALLS, get_json, items_of, load, save, total_of
 
 URL = "https://apis.data.go.kr/1741000/ppltnDataStus/selectPpltnDataStus"
 ALL = "1000000000"   # 전국 (응답에서 확인: 전출지에 넣으면 모든 시도가 나옴)
@@ -81,6 +81,8 @@ def fetch(region, ym, inbound, budget):
 
 
 def main():
+    if not portal_ok():
+        return
     n = int(os.environ.get("MIG_MONTHS", "12"))
     budget = int(os.environ.get("MIG_BUDGET", "1500"))
     D = load(OUT, {"meta": {}, "units": {}, "done": {}})
@@ -90,8 +92,10 @@ def main():
         for region, city in REG.items():
             for inbound in (True, False):
                 key = f"{region}|{ym}|{'in' if inbound else 'out'}"
-                if key in D["done"] and ym not in recent:
-                    continue
+                dn = D["done"].get(key)
+                got = dn.get("got", "") if isinstance(dn, dict) else ""
+                if dn is not None and (ym not in recent or got >= (date.today() - timedelta(days=7)).isoformat()):
+                    continue   # 받은 달은 건너뜀. 최근 2달만 일주일에 한 번 다시 받음(늦은 신고 반영)
                 rows = fetch(region, ym, inbound, budget)
                 if rows is None:
                     D["meta"]["stopped"] = f"예산·오류로 {key}에서 멈춤 (다음 실행 때 이어받음)"
@@ -120,7 +124,7 @@ def main():
                     u["name"] = a["name"]
                     mm = u["m"].setdefault(ym, {})
                     mm["i" if inbound else "o"] = [a["t"], a["age"], a["sc"], dict(sorted(a["p"].items(), key=lambda x: -x[1])[:8])]
-                D["done"][key] = len(rows)
+                D["done"][key] = {"n": len(rows), "got": date.today().isoformat()}
                 print(key, len(rows), "건, 호출", CALLS["n"], flush=True)
                 if CALLS["n"] // 300 != (CALLS["n"] - len(rows) // 100 - 1) // 300:
                     finish(D)   # 가끔 중간 저장

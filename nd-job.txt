@@ -1,6 +1,0 @@
-TURNOKO_CITY=청주 RECAP_BUDGET=400 python -u recap_park.py
-TURNOKO_CITY=충주 RECAP_BUDGET=250 python -u recap_park.py
-python -u roadpop.py
-MIG_MONTHS=3 MIG_BUDGET=900 python -u migration.py
-python -u restaurants.py
-python -u newdata_summary.py

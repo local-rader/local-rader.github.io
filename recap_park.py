@@ -10,7 +10,7 @@ import time
 from datetime import date, timedelta
 
 import apt_match
-from nd_common import CALLS, get_json, items_of, load, save
+from nd_common import portal_ok, CALLS, get_json, items_of, load, save
 
 URL = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrRecapTitleInfo"
 CITY = os.environ.get("TURNOKO_CITY", "청주")
@@ -26,6 +26,8 @@ def num(v):
 
 
 def main():
+    if not portal_ok():
+        return
     budget = int(os.environ.get("RECAP_BUDGET", "1200"))
     out = load(D + "recap-park.json", {"meta": {}, "pnu": {}})
     stale = (date.today() - timedelta(days=90)).isoformat()
@@ -60,6 +62,8 @@ def main():
             else:
                 rec.pop("fields", None)
         out["pnu"][p] = rec
+        if len(out["pnu"]) % 50 == 0:
+            save(D + "recap-park.json", out)   # 중간 저장
         time.sleep(0.05)
     else:
         out["meta"].pop("stopped", None)

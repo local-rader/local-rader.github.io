@@ -9,7 +9,7 @@ import time
 import urllib.parse
 from datetime import date
 
-from nd_common import CALLS, get_json, items_of, save, total_of
+from nd_common import portal_ok, CALLS, get_json, items_of, save, total_of
 
 URL = "https://apis.data.go.kr/1741000/general_restaurants/info"
 CITIES = {"청주": "충청북도 청주시", "충주": "충청북도 충주시"}
@@ -45,6 +45,8 @@ def place_of(lot):
 
 
 def main():
+    if not portal_ok():
+        return
     T = tm_to_wgs()
     T0 = time.time()
     from nd_common import load

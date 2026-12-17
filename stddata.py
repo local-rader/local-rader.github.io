@@ -7,7 +7,7 @@
 import time
 from datetime import date
 
-from nd_common import CALLS, get_json, items_of, load, save, total_of
+from nd_common import portal_ok, CALLS, get_json, items_of, load, save, total_of
 
 APIS = {
     "urban-dev.json": ("https://api.data.go.kr/openapi/tn_pubr_public_urban_dev_proj_api", "전국도시개발사업정보표준데이터"),
@@ -44,6 +44,8 @@ def city_of(it):
 
 
 def main():
+    if not portal_ok():
+        return
     for out, (url, name) in APIS.items():
         rows, total, err = fetch_all(url)
         keep = []

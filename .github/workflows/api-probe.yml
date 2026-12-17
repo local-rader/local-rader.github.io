@@ -4,7 +4,7 @@ name: API 접속 확인
 on:
   workflow_dispatch:
   push:
-    branches: [api-connect]   # 손으로 실행(workflow_dispatch)하면 고른 브랜치에서 돎
+    branches: [api-connect]
     paths: [api_probe.py, .github/workflows/api-probe.yml]
 
 permissions:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,13 +25,11 @@ jobs:
           RTMS_KEY: ${{ secrets.RTMS_KEY }}
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
           VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
-        run: |
-          pip install -q pyproj==3.7.1
-          bash nd_run.sh
+        run: python api_probe.py
       - name: 저장
         run: |
           git config user.name "dongne-radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add api-probe.json tago-cover.json newapi-probe.json migration.json restaurants.json urban-dev.json green.json roadpop.json recap-park.json chungju/recap-park.json newdata-summary.json 2>/dev/null || true
+          git add api-probe.json
           git commit -m "API 접속 확인 결과" || exit 0
-          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 10; done
+          git push origin HEAD:"$GITHUB_REF_NAME"

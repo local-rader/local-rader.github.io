@@ -85,3 +85,11 @@ def save(name, obj, indent=None):
     os.replace(tmp, p)
     if KEY:
         assert KEY not in open(p, encoding="utf-8").read()
+
+
+def portal_ok(url="https://apis.data.go.kr/1741000/rnPpltnHhStus/selectRnPpltnHhStus"):
+    """공공데이터포털이 응답하는지 한 번만 확인(20초). 안 되면 수집을 건너뛴다"""
+    o = get_json(url, {"roadNmCd": "431130000000", "srchFrYm": "202610", "srchToYm": "202610", "type": "JSON", "numOfRows": 1, "pageNo": 1}, tries=2, timeout=20)
+    if o is None:
+        print("공공데이터포털이 응답하지 않아 이번 수집을 건너뜀(다음 실행 때 이어받음)", flush=True)
+    return o is not None

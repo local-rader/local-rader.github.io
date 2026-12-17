@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 from datetime import date
 
-from nd_common import CALLS, get_json, items_of, mask, save, total_of
+from nd_common import portal_ok, CALLS, get_json, items_of, mask, save, total_of
 
 URL = "https://apis.data.go.kr/1741000/rnPpltnHhStus/selectRnPpltnHhStus"
 SGG = {"43111": ("청주", "상당구"), "43112": ("청주", "서원구"), "43113": ("청주", "흥덕구"), "43114": ("청주", "청원구"), "43130": ("충주", "")}
@@ -96,6 +96,8 @@ def vworld_lines(sgg):
 
 
 def main():
+    if not portal_ok():
+        return
     ym = latest_ym()
     out = {"meta": {}, "roads": []}
     stats = {}
