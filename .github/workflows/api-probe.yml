@@ -59,8 +59,12 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python -u tools/rows_probe.py
+      - name: 운영 AI 서버 실제 점검
+        if: env.J == 'prod'
+        continue-on-error: true
+        run: node tools/prod_check.mjs
       - name: 운영 사이트 검사
-        if: env.J == 'site' || env.J == 'all'
+        if: env.J == 'site' || env.J == 'all' || env.J == 'prod'
         continue-on-error: true
         run: |
           pip install -q playwright==1.49.1 && python -m playwright install --with-deps chromium >/dev/null 2>&1
