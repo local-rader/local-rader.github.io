@@ -4,7 +4,7 @@ name: API 접속 확인
 on:
   workflow_dispatch:
   push:
-    branches: [api-connect]
+    branches: [api-connect]   # 손으로 실행(workflow_dispatch)하면 고른 브랜치에서 돎
     paths: [api_probe.py, .github/workflows/api-probe.yml]
 
 permissions:

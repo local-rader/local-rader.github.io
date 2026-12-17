@@ -18,16 +18,17 @@ T = []
 def t(name, url, q, k=D, keyname="serviceKey"):
     T.append((name, url, dict(q), k, keyname))
 
-# 5차: 세대수 통반(법정동 코드로), 단지 목록 주소 찾기
-t("세대 lv4 영동", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", dict(POP, stdgCd="4311110100", lv=4, regSeCd=2))
-t("세대 lv4 용암", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", dict(POP, stdgCd="4311112900", lv=4, regSeCd=2))
-seen = set()
-for svc in ["AptListService4", "AptListService5", "AptListServiceV4", "AptListServiceV5", "AptListServiceV3", "AptListService3", "AptListService"]:
-    n = re.sub(r"\D", "", svc)
-    for op in [f"getSigunguAptList{n}", f"getSigunguAptListV{n}", "getSigunguAptList", f"getSigunguAptList{svc[-2:]}"]:
-        if (svc, op) in seen: continue
-        seen.add((svc, op))
-        t(f"단지목록 {svc}/{op}", f"https://apis.data.go.kr/1613000/{svc}/{op}", {"sigunguCode": "43111", "pageNo": 1, "numOfRows": 3, "type": "json"})
+# 6차 (2026-12-17, 지수 개편 2단계): 버스 배차, 건축물대장 주차·승강기, 상가 고유번호, 법정동 과거 인구
+TAGO = "https://apis.data.go.kr/1613000/BusRouteInfoInqireService/"
+for city, cc in (("청주", 33010), ("충주", 33020)):
+    t(f"노선목록 {city}", TAGO + "getRouteNoList", {"cityCode": cc, "pageNo": 1, "numOfRows": 3, "_type": "json"})
+    t(f"노선정보 {city}", TAGO + "getRouteInfoIem", {"cityCode": cc, "routeId": "ROUTEID", "_type": "json"})
+BR = dict(sigunguCd="43112", bjdongCd="10200", platGbCd="0", bun="0369", ji="0001", numOfRows=10, pageNo=1, _type="json")   # 사창동 369-1 (건축물대장 20세대 이상 단지 예)
+t("건축물대장 표제부", "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo", BR)
+t("건축물대장 총괄표제부", "https://apis.data.go.kr/1613000/BldRgstHubService/getBrRecapTitleInfo", BR)
+t("상가 고유번호", "https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInDong", {"divId": "signguCd", "key": "43111", "numOfRows": 1, "pageNo": 1, "type": "json"})
+t("법정동 인구 2023-11", "https://apis.data.go.kr/1741000/stdgSexdAgePpltn/selectStdgSexdAgePpltn", {"stdgCd": "4311110100", "srchFrYm": "202311", "srchToYm": "202311", "lv": 3, "regSeCd": 1, "type": "JSON", "numOfRows": 5, "pageNo": 1})
+t("법정동 세대 2023-11", "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus", {"stdgCd": "4311100000", "srchFrYm": "202311", "srchToYm": "202311", "lv": 3, "regSeCd": 2, "type": "JSON", "numOfRows": 5, "pageNo": 1})
 
 def mask(s):
     for k in (D, R, V):
@@ -54,6 +55,8 @@ out = {"ran": now.isoformat(), "ym": ym, "results": []}
 KAPT = {}
 for name, url, q, k, kn in T:
     q[kn] = k
+    if q.get("routeId") == "ROUTEID":
+        q["routeId"] = KAPT.get("route", "")
     if q.get("kaptCode") == "KAPTCODE":
         q["kaptCode"] = KAPT.get("code", "A10027875")
     full = url + "?" + urllib.parse.urlencode(q)
@@ -76,7 +79,8 @@ for name, url, q, k, kn in T:
         its = first_items(j) or []
         rec["ok_items"] = len(its)
         if its:
-            if its[0].get("kaptCode") and not KAPT: KAPT["code"] = its[0]["kaptCode"]
+            if its[0].get("kaptCode") and not KAPT.get("code"): KAPT["code"] = its[0]["kaptCode"]
+            if its[0].get("routeid"): KAPT["route"] = its[0]["routeid"]
             rec["fields"] = list(its[0].keys())
             rec["sample"] = its[0]
         m = re.search(r'"totalCount"\s*:\s*"?(\d+)', body)
