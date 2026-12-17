@@ -1,0 +1,12 @@
+{
+ "설명": "AI 이용권 설정. 가격·횟수·기간은 여기서만 바꾼다. salesOpen이 false인 동안은 주문을 받지 않고 화면에도 구매 버튼을 보이지 않는다.",
+ "salesOpen": false,
+ "free": { "perWeek": 5 },
+ "products": [
+  { "id": "pack20", "type": "pack", "name": "AI 질문 20회 추가", "price": 1900, "credits": 20, "validDays": 180 },
+  { "id": "plus_m", "type": "sub", "name": "월 구독 (AI 질문 월 100회)", "price": 4900, "monthlyCredits": 100, "periodDays": 30 }
+ ],
+ "refund": { "days": 7 },
+ "maxConcurrent": 1,
+ "holdMs": 120000
+}

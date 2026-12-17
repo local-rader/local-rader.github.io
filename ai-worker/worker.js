@@ -35,6 +35,7 @@ const SYSTEM = [
   "16. 살기 좋은지, 괜찮은지처럼 판단을 물으면 점수로 좋다·나쁘다를 단정하지 말고, 자료에서 보이는 강점과 약점을 나눠서 말해. 어떤 사람에게 맞는지는 사용자가 정하도록 남겨 둬.",
   "19. '살기 좋은 동네' 순위·지수 질문(예: 4위가 어디야, 1등은?, 교육 점수가 높은 동네)은 <자료>의 livable.순위로 답해. 순위·동네·점수·분야 점수를 그대로 말하고, 보통 상위 3~5곳 또는 물은 동네만 짚어. 점수는 참고 지표이며 좋고 나쁨을 단정하는 건 아니라고 한 문장으로 덧붙여. 순위는 규칙 16과 달리 사실이니 단정해서 말해도 돼. 생활권점수와는 다른 지표니 섞지 마.",
   "18. '왜' 질문에는 숫자만 말하지 마. <자료>에서 같은 기간의 관련 기록(신규 허가·착공·사용승인, 공급 예고, 인구 변화)을 찾아 시기가 맞물리는지 보고, 규칙 1-1·1-2대로 검색한 배경과 함께 해석해. 검색 결과에도 <자료>에도 없는 사업명·사건은 만들지 마.",
+  "21. 아파트 단지 질문(단지 이름, 예산으로 살 수 있는 단지, 주차·세대수·연식)은 <자료>의 '아파트' 항목만 써. 가격은 최근 12달 매매 실거래 중앙값(계약일 기준)이고 지금 나와 있는 매물이나 호가가 아니라고 밝혀. 가격을 말할 땐 면적대와 거래 건수, 기간을 같이 말하고, 거래가 3건 미만이면 값이 흔들릴 수 있다고 말해. '아파트.질문한단지찾음'이 false면 그 이름의 단지를 터놓고 자료에서 찾지 못했다고 말하고 숫자를 만들지 마. '아파트' 항목이 없으면 단지별 자료가 이 답에는 없다고 말하고 '나한테 맞는 동네는?' 화면이나 동네 리포트의 아파트 목록을 안내해. 단지 순위·추천 순위는 만들지 마(순위는 아직 검증 중).",
   "20. 한 동네의 최근 12달 건축 허가 건수는 기준을 밝혀서 말해. 동네요약의 '최근12달건축허가기록_모든종류'는 용도변경·대수선 등을 포함한 전체 허가 기록 수이고, '최근12달건축허가_신축증축개축재축이전만'은 건물을 새로 짓거나 늘리는 허가만 센 수라 값이 달라도 오류가 아니야. 두 숫자를 같이 말할 땐 각각의 기준을 붙이고, 하나만 말할 땐 어느 기준인지 꼭 밝혀. 동네요약은 그 동네에 묶인 법정동(묶음에포함된법정동)을 합친 값이라, 법정동 하나만 센 지역 요약(places)의 숫자와 다를 수 있어. 이 경우엔 동네요약 숫자를 쓰고 묶음 범위를 밝혀.",
   "17. 사용자가 청주나 충주 중 한쪽을 물으면 그 도시의 <자료>만 써. <자료>의 city 값이 질문한 도시와 다르면 그 사실을 미리 밝히고 답해.",
   "8. '실거래'는 매매 실거래 요약이야(계약일 기준, 해제 거래 제외, ㎡당 가격은 근사 중앙값). 기간과 종류를 밝혀서 거래 건수·중앙값 사실만 말하고, 가격이 오를지 내릴지는 말하지 마. 자세한 건 지역 분석의 '실거래' 탭을 안내해.",
@@ -127,6 +128,7 @@ export default {
       note: picked.length ? undefined : "질문에서 동네 이름을 찾지 못해 " + CN + " 전체 자료만 넣었어요.",
     };
     try { data.dong = dongInfo(await loadDong(env), CN, picked); } catch (e) { data.dong = undefined; }
+    try { data.아파트 = aptInfo(await loadApts(env, city), q, picked); } catch (e) { data.아파트 = undefined; }
 
     // ---- 앞선 대화(최대 2번)를 이어서 보낸다
     const messages = [];
@@ -227,6 +229,64 @@ function limitMessage(P) {
 
 // 자료는 한 시간 동안 기억해 두고 다시 쓴다
 // 도시: cheongju(기본) → ai-context.json, chungju → chungju/ai-context.json
+// 아파트 단지 자료(fit.json — 맞춤 화면과 같은 파일). 거리·필터·가격 비교는 여기서 코드로 하고, AI는 결과만 설명한다.
+const APTS = {};
+async function loadApts(env, city) {
+  const c = APTS[city];
+  if (c && Date.now() - c.t < 3600e3) return c.v;
+  const base = (env.CONTEXT_URL || "https://turnoko.kr/ai-context.json").replace(/ai-context\.json$/, "");
+  const r = await fetch(base + (city === "chungju" ? "chungju/fit.json" : "fit.json"), { cf: { cacheTtl: 3600, cacheEverything: true } });
+  if (!r.ok) throw new Error("fit " + r.status);
+  const v = await r.json();
+  APTS[city] = { t: Date.now(), v };
+  return v;
+}
+export function budgetOf(q) {   // "3억", "3억5천", "2.5억", "30000만원" → 만원
+  const s = String(q).replace(/[,\s]/g, "");
+  let m = /(\d+(?:\.\d+)?)억(?:(\d+)천)?/.exec(s);
+  if (m) return Math.round(+m[1] * 10000 + (m[2] ? +m[2] * 1000 : 0));
+  m = /(\d{4,6})만/.exec(s);
+  return m ? +m[1] : null;
+}
+export function aptInfo(D, q, picked) {
+  const F = D.meta.aptFields, ix = Object.fromEntries(F.map((k, i) => [k, i])), BL = D.meta.bands;
+  const norm = (x) => String(x || "").replace(/[\s·()\-]/g, "").replace(/(아파트|APT)$/i, "");
+  const nq = norm(q);
+  const fmt = (a) => ({
+    단지: a[ix.name], 동네: a[ix.unit], 사용승인: a[ix.year] || null, 세대수: a[ix.households] || null,
+    세대당주차: a[ix.parkPerHH], 주차자료: a[ix.parkSrc] || null, 엘리베이터: a[ix.elev] == null ? null : a[ix.elev] > 0,
+    매매중앙값: (a[ix["sale[band,median만원,n]"]] || []).map((x) => ({ 면적: BL[x[0]], 중앙값만원: x[1], 거래: x[x.length - 1] })),
+    가격신뢰도: a[ix.priceTrust], 최근12달매매: a[ix.sale12n] || 0,
+  });
+  const units = picked.map((n) => n.split(" ")[0]);
+  const inUnit = (a) => units.some((u) => norm(a[ix.unit]) === norm(u) || norm(a[ix.unit]).startsWith(norm(u)));
+  // 질문 속 단지 이름 후보: 조사·'아파트'를 떼고 3글자 이상, 동네 이름·흔한 말은 뺀다
+  const STOP = /^(청주|충주|아파트|단지|실거래|실거래가|가격|주차|세대수|세대|세대당|몇|대야|엘리베이터|승강기|얼마|얼마야|어때|알려줘|알려|요즘|근처|주변|동네|이하|이상|정도|최근|지금|매물|살수|있는|없는|좋은|싼|새|오래된|무슨|어느|어떤)$/;
+  const toks = q.split(/\s+/).map((w) => w.replace(/[?!.,]+$/, "").replace(/(아파트|단지)?(들|은|는|이|가|을|를|의|에서|에|로|도|랑|하고|이야|야)?$/, ""))
+    .filter((w) => w.length >= 3 && !/(동|읍|면|리|가)$/.test(w) && !STOP.test(w) && !/^\d/.test(w) && !/억|만원/.test(w));
+  const exact = D.apts.filter((a) => { const n = norm(a[ix.name]); return n.length >= 3 && nq.includes(n); });
+  const part = exact.length ? [] : D.apts.filter((a) => toks.some((w) => norm(a[ix.name]).includes(norm(w))));
+  const near = part.filter(inUnit);
+  const named = (exact.length ? exact : near.length ? near : part).slice(0, 6);
+  const pre = (/([가-힣A-Za-z0-9]+)\s*(?:아파트|단지)/.exec(q) || [])[1] || "";   // '아파트' 바로 앞 낱말
+  const asked = !named.length && pre.length >= 3 && !/(동|읍|면|리)$/.test(pre) && !STOP.test(pre) && !/^\d/.test(pre) ? pre : null;
+  const out = { 설명: "아파트 매매 실거래 최근 12달(" + D.meta.months.join("~") + ") 단지·면적대별 중앙값(만원). 직거래·지분거래·해제 거래는 가격에서 뺌. 매물·호가 아님. 단지 순위는 공개 전(검증 중).", 기간: D.meta.months };
+  if (named.length) out.질문한단지 = named.map(fmt);
+  if (named.length > 1 && !exact.length) out.비슷한이름여러곳 = "질문한 이름이 들어간 단지가 여러 곳이라 모두 넣었음. 어느 단지인지 구분해서 말해.";
+  if (asked) { out.질문한단지이름 = asked; out.질문한단지찾음 = false; }
+  const bud = budgetOf(q);
+  if (bud && /아파트|단지|살 수|집/.test(q)) {
+    const L = D.apts.filter((a) => (units.length ? inUnit(a) : true)).map((a) => {
+      const ok = (a[ix["sale[band,median만원,n]"]] || []).filter((x) => x[1] <= bud);
+      return ok.length ? { a, ok } : null;
+    }).filter(Boolean).sort((x, y) => Math.max(...y.ok.map((z) => z[z.length - 1])) - Math.max(...x.ok.map((z) => z[z.length - 1])));
+    out.예산조건 = { 예산만원: bud, 범위: units.length ? units.join("·") : "도시 전체", 맞는단지수: L.length, 단지: L.slice(0, 8).map((o) => ({ ...fmt(o.a), 매매중앙값: o.ok.map((x) => ({ 면적: BL[x[0]], 중앙값만원: x[1], 거래: x[x.length - 1] })) })), 정렬: "거래 많은 순(순위 아님)" };
+  } else if (!named.length && units.length && /아파트|단지/.test(q) && /주차|세대|연식|몇 년|엘리베이터|승강기|오래|새/.test(q)) {
+    const L = D.apts.filter(inUnit).sort((x, y) => (y[ix.households] || 0) - (x[ix.households] || 0));
+    out.동네단지 = { 범위: units.join("·"), 단지수: L.length, 단지: L.slice(0, 12).map(fmt), 정렬: "세대수 많은 순(순위 아님)" };
+  }
+  return out.질문한단지 || out.질문한단지찾음 === false || out.예산조건 || out.동네단지 ? out : undefined;
+}
 const CITIES = { cheongju: { name: "청주시", path: "ai-context.json" }, chungju: { name: "충주시", path: "chungju/ai-context.json" } };
 const CACHE = {};
 // 살기 좋은 동네 지수 순위 (법정동 단위, livable-score-bj.json). 도시별로 점수 순으로 정렬해 한 시간 기억한다.
