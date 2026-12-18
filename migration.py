@@ -89,6 +89,7 @@ def main():
     D = load(OUT, {"meta": {}, "units": {}, "done": {}})
     want = months_back(n)
     recent = set(want[:2])
+    memo = {}   # 청주 구 코드 4개는 포털이 매번 청주시 전체 행을 돌려줌(2026-12-19 확인: 구마다 같은 3,612건) → 한 번 받은 응답을 같은 달·방향의 다른 구에 다시 씀
     for ym in want:
         for region, city in REG.items():
             for inbound in (True, False):
@@ -100,7 +101,16 @@ def main():
                 if time.time() > t_end:
                     D["meta"]["stopped"] = f"시간 제한으로 {key} 앞에서 멈춤 (다음 실행 때 이어받음)"
                     return finish(D)
-                rows = fetch(region, ym, inbound, budget)
+                mk = (city, ym, inbound)
+                rows = None
+                if mk in memo:
+                    side = "mvinAdmmCd" if inbound else "mvtAdmmCd"
+                    if any(str(it.get(side, "")).startswith(region[:5]) for it in memo[mk]):
+                        rows = memo[mk]   # 이미 받은 응답에 이 구의 행정동이 들어 있음 → 다시 요청하지 않음
+                if rows is None:
+                    rows = fetch(region, ym, inbound, budget)
+                    if rows is not None:
+                        memo[mk] = rows
                 if rows is None:
                     D["meta"]["stopped"] = f"예산·오류로 {key}에서 멈춤 (다음 실행 때 이어받음)"
                     return finish(D)
