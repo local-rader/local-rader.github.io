@@ -48,7 +48,7 @@ jobs:
           python life.py build
           python livable_score.py   # 청주·충주 61곳 생활권(life-all.json)과 살기 좋은 동네 지수(livable-score.json)
           LIFE_UNIT=bj LIFE_ALL=life-all-bj.json python livable_score.py livable-score-bj.json   # 법정동 기준 (사이트 기본)
-      - name: 지수 판 전환 확인 (2027-01-06부터 5판 후보 검증 후 통과 시에만 전환)
+      - name: 지수 판 전환 확인 (index-switch.json from 날짜부터 5판 후보 검증 후 통과 시에만 전환)
         id: switch
         continue-on-error: true
         if: ${{ inputs.mode != 'probe' }}
