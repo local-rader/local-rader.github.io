@@ -35,6 +35,8 @@ jobs:
       ONLY: ${{ inputs.only || 'all' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # 앞 실행을 기다렸다 시작해도 앞 실행이 저장한 최신 자료부터 이어받게(예약 시각의 옛 커밋을 받지 않음, 2026-12-19)
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
