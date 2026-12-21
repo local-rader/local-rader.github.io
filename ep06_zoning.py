@@ -188,6 +188,8 @@ for lay, nm in ({} if CACHE else {**CORE, **EXTRA}).items():
         res[tag] = {"status": st, "record_total": rtot, "fields": keys, "sample": sample}
         time.sleep(0.2)
     probe[lay] = {"name": nm, **res}
+    if lay == "LT_C_UQ111" and all(v["status"] != "OK" for v in res.values()):
+        log("첫 레이어부터 응답 없음:", {k: v["status"] for k, v in res.items()}, "— 수집을 멈춥니다."); sys.exit(3)
     log("점검", lay, nm, {k: (v["status"], v["record_total"]) for k, v in res.items()}, res["청주중심"]["fields"][:15])
 if not CACHE and not any(v[t]["status"] == "OK" for v in probe.values() for t in ("청주중심", "충주중심")):
     log("브이월드가 이 서버에 응답하지 않습니다(전 레이어 실패). 수집을 멈춥니다."); sys.exit(3)
