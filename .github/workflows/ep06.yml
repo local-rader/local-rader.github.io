@@ -3,7 +3,7 @@ name: EP06 용도지역 일회성 분석
 on:
   push:
     branches: [ep06-zoning]
-    paths: [ep06_zoning.py, .github/workflows/ep06.yml, "in/**", run.txt]
+    paths: [probe.py, ep06_zoning.py, .github/workflows/ep06.yml, "in/**", run.txt]
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,7 +23,13 @@ jobs:
         run: |
           sudo apt-get -qq install -y fonts-nanum >/dev/null 2>&1 || true
           pip -q install geopandas shapely pyproj matplotlib pyogrio
+      - name: 접속 점검
+        env:
+          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+          VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
+        run: python probe.py
       - name: 수집·분석
+        if: ${{ hashFiles('probe_only.txt') == '' }}
         env:
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
           VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
