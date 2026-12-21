@@ -1,0 +1,40 @@
+# EP.06 일회성 분석 (운영자 승인 2026-12-21). ep06-zoning 브랜치 전용, 사이트·main과 무관.
+name: EP06 용도지역 일회성 분석
+on:
+  push:
+    branches: [ep06-zoning]
+    paths: [ep06_zoning.py, .github/workflows/ep06.yml, "in/**", run.txt]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ep06
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 준비
+        run: |
+          sudo apt-get -qq install -y fonts-nanum >/dev/null 2>&1 || true
+          pip -q install geopandas shapely pyproj matplotlib pyogrio
+      - name: 수집·분석
+        env:
+          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+          VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
+          MAX_CALLS: "2500"
+        run: python ep06_zoning.py
+      - name: 결과 저장 (이 브랜치에만)
+        if: always()
+        run: |
+          find out -name '*.geojson' -size +45M -exec gzip -f {} \;
+          git config user.name "dongne-radar-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A out
+          git diff --cached --quiet || git commit -qm "EP06 결과 $(TZ=Asia/Seoul date '+%F %H:%M')"
+          git push -q origin HEAD:ep06-zoning
