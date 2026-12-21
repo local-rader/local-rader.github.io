@@ -36,7 +36,7 @@ def safe(fn, name):
 
 
 # ---------------- 브이월드 호출 ----------------
-def vw(layer, bbox, page=1, size=1000, tries=4):
+def vw(layer, bbox, page=1, size=1000, tries=3):
     if sum(CALLS.values()) >= MAX_CALLS:
         raise RuntimeError("호출 상한 도달")
     p = {"service": "data", "request": "GetFeature", "data": layer, "key": KEY, "domain": DOM,
@@ -66,7 +66,7 @@ def vw(layer, bbox, page=1, size=1000, tries=4):
         except SystemExit:
             raise
         except Exception as e:
-            last = e; time.sleep((2, 5, 10, 20)[t])
+            last = e; time.sleep((2, 5, 10)[t])
     return None, 0, 0, "FAIL " + str(last)[:120]
 
 
@@ -189,6 +189,8 @@ for lay, nm in ({} if CACHE else {**CORE, **EXTRA}).items():
         time.sleep(0.2)
     probe[lay] = {"name": nm, **res}
     log("점검", lay, nm, {k: (v["status"], v["record_total"]) for k, v in res.items()}, res["청주중심"]["fields"][:15])
+if not CACHE and not any(v[t]["status"] == "OK" for v in probe.values() for t in ("청주중심", "충주중심")):
+    log("브이월드가 이 서버에 응답하지 않습니다(전 레이어 실패). 수집을 멈춥니다."); sys.exit(3)
 if not CACHE: json.dump(probe, open(f"{OUT}/layer_probe.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 # ---------------- 2. 수집 ----------------
