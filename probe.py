@@ -24,9 +24,12 @@ def one(name,url,cond,**k):
     if not its: d["body"]=mask(r["body"])[:300]
     out[name]=d; print(name,d,flush=True); return its
 cd="cond[OPN_ATMY_GRP_CD::EQ]"; rd="cond[ROAD_NM_ADDR::LIKE]"
+one("점검: 예전 주소",OLD,{rd:"충청북도 충주시"},rows=1)
+one("점검: 다른 행안부 자료(도로명 인구)","https://apis.data.go.kr/1741000/rnPpltnHhStus/selectRnPpltnHhStus",{"roadNmCd":"431130000000","srchFrYm":"202610","srchToYm":"202610","type":"JSON"},rows=1)
+one("점검: 새 주소",NEW,{cd:"4390000"},rows=1)
+if all(v["code"] is None for v in out.values()): json.dump(out,open("probe.json","w"),ensure_ascii=False,indent=1); sys.exit(3)
 for c,(code,addr) in C.items():
     n=one(c+" 새 주소 코드+도로명",NEW,{cd:code,rd:addr})
-    if c=="청주" and not n and out[c+" 새 주소 코드+도로명"]["code"] is None: json.dump(out,open("probe.json","w"),ensure_ascii=False,indent=1); sys.exit(3)
     one(c+" 새 주소 코드만",NEW,{cd:code})
     o=one(c+" 예전 주소 도로명",OLD,{rd:addr})
     a={i.get("MNG_NO"):i for i in o}; b={i.get("MNG_NO"):i for i in n}; both=set(a)&set(b)
