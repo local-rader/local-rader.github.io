@@ -66,7 +66,7 @@ def run(p,name,w,h,mobile):
             except Exception: pass
         return False
     step('구역 누르기', one); shot('redev_pin')
-    go('?r=m2#map',7000)
+    g.evaluate('localStorage.clear()'); go('?city=cheongju&r=m2#map',9000)
     for _ in range(3): g.click('#mz-in'); g.wait_for_timeout(900)
     g.wait_for_timeout(1500); shot('map_zoom')
     def pin():
