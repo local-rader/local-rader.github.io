@@ -40,7 +40,7 @@ def run(p,name,w,h,mobile):
     go('?r=nr#near',4000); g.fill('#nr-q','청주시청'); g.press('#nr-q','Enter'); g.wait_for_timeout(5000)
     step('생활권 지도', lambda: g.evaluate("()=>{const e=document.getElementById('nr-map');e.scrollIntoView({block:'center'});return [...e.querySelectorAll('img')].filter(i=>i.naturalWidth>0).length+'장'}")); g.wait_for_timeout(1500); shot('nrmap')
     go('?r=c&city=chungju#map',8000); shot('map_cj')
-    go('?r=rb#redev',9000); step('재개발 구역 표시', lambda: str(g.locator('.rbpin').count())+'개'); shot('redev')
+    go('?city=cheongju&r=rb#redev',9000); step('재개발 구역 표시', lambda: str(g.locator('.rbpin').count())+'개'); shot('redev')
     step('재개발 가림', lambda: g.evaluate("()=>{const r=document.getElementById('mapcv').getBoundingClientRect();const n=[...document.querySelectorAll('.rbpin')].filter(p=>{const q=p.getBoundingClientRect();return q.x>=r.x-2&&q.right<=r.right+2&&q.y>=r.y&&q.bottom<=r.bottom}).length;return '지도 안 '+n+'개'}"))
     def grp():
         if g.locator('.rbpin.grp').count()==0: return '묶음 없음'

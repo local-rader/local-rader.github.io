@@ -26,6 +26,11 @@ jobs:
         run: python maptest/geo.py
       - if: ${{ hashFiles('maptest/MODE_PROBE') == '' }}
         run: python maptest/run.py
+      - if: ${{ hashFiles('maptest/MODE_PROBE') == '' }}
+        continue-on-error: true
+        run: |
+          python -m playwright install --with-deps webkit chromium >/dev/null
+          python maptest/live.py
       - if: always()
         run: |
           git config user.name maptest; git config user.email maptest@users.noreply.github.com
