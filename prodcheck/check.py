@@ -17,6 +17,9 @@ with sync_playwright() as p:
         for h in ['home','score','fit','fav','ask','brief','report/가경동','compare/율량동,호암동','map','redev']:
             go(h,8000 if h in('map','redev') else 3500); ck(n,h,g.evaluate("[document.documentElement.scrollWidth-innerWidth,document.querySelector('main').innerText.trim().length,[...document.querySelectorAll('#mapcv img')].filter(i=>i.naturalWidth>0).length,document.querySelectorAll('.rbpin').length]")); shot(h.split('/')[0])
             if h=='ask': ck(n,'AI 횟수',g.inner_text('#chat-quota')[:80])
+        go('home',4000); ck(n,'홈 도시 단추',g.locator('.appbar .regionbtn').count(),'(0이어야 함)'); g.fill('#home-q','세영더'); g.wait_for_timeout(2500); ck(n,'충주 단지 검색',g.inner_text('#home-sug')[:60].replace('\n',' '))
+        g.fill('#home-q','충주시청'); g.wait_for_timeout(1500); (lambda l:(l.tap if dev else l.click)())(g.locator('#home-sug button',has_text='주변 생활')); g.wait_for_timeout(9000); ck(n,'충주 주소 찾기',g.url[-28:],g.inner_text('#nr-out')[:50].replace('\n',' '))
+        go('home'); g.fill('#home-q','연수동 1'); g.wait_for_timeout(1500); (lambda l:(l.tap if dev else l.click)())(g.locator('#home-sug button',has_text='개발지도에서')); g.wait_for_timeout(9000); ck(n,'충주 지번 찾기',g.url[-28:],g.inner_text('#vt-list'))
         go('score'); q=[]
         for k in('all','청주','충주'): T(f'[data-scc="{k}"]'); g.wait_for_timeout(500); q.append(g.locator('#sc-list li').count())
         ck(n,'점수 전체·청주·충주',q)
