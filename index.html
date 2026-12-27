@@ -1314,7 +1314,6 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
       <a href="#ask" data-nav="ask">AI 질문</a>
       <a href="#fav" data-nav="fav">관심</a>
     </nav>
-    <button type="button" class="regionbtn" data-region aria-haspopup="dialog" aria-label="지역 바꾸기"><span class="cityname">청주</span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
   </div>
 </header>
 <!-- 홈이 아닌 화면의 제목 줄: 뒤로 가기, 지금 보는 동네, 저장·공유. 휴대폰에서는 위에 붙는다 -->
@@ -1329,7 +1328,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   <!-- 홈: 검색 → 점수 지도 → 맞춤추천 → AI → 바로가기 → 분야별 순위 → 관심 동네 → 최근 변화 -->
   <section class="screen" id="scr-home" aria-labelledby="home-h">
     <div class="wrap home">
-      <h1 class="vh" id="home-h">우리동네 터놓고 — <span id="region-name">청주시</span> 동네 점수와 맞춤 동네·아파트 추천</h1>
+      <h1 class="vh" id="home-h">우리동네 터놓고 — 청주·충주 동네 점수와 맞춤 동네·아파트 추천</h1>
       <form class="usearch" id="home-search" role="search" autocomplete="off">
         <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" id="home-q" placeholder="동네·아파트·주소 검색" role="combobox" aria-expanded="false" aria-controls="home-sug" aria-autocomplete="list" aria-label="동네, 아파트, 주소, 건물 검색" enterkeyhint="search">
@@ -2158,7 +2157,6 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   GU_LIST.sort(function (a, b) { return a.localeCompare(b, "ko"); });
   areas.sort(areaSort); GU_LIST.forEach(function (g) { areasOf[g].sort(areaSort); });
   var REGION = GU_LIST.length > 1 ? CITY.full : (GU_LIST[0] || CITY.full);
-  document.getElementById("region-name").textContent = REGION;
   var notes = [];
   if (meta.seed || areas.length <= 2) notes.push("지금은 " + areas.join("·") + " 자료만 들어 있어요. 자동 수집이 시작되면 " + REGION + " 전체가 채워집니다.");
   if (meta.failed && meta.failed.length) notes.push("최근 갱신에서 " + meta.failed.length + "개 마을 자료를 받지 못해 일부가 빠졌을 수 있습니다. 다음 갱신 때 다시 받습니다.");
@@ -5751,17 +5749,20 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
     e.preventDefault();
     var q = document.getElementById("nr-q").value.trim(); if (!q) return;
     trackEv("near");
-    var out = document.getElementById("nr-out");
+    var out = document.getElementById("nr-out"), O = window.TN_CITIES[OCK], OKS;
     out.innerHTML = '<article class="card"><p class="result">위치를 찾는 중입니다…</p></article>';
+    var found = function (la, ln, label) {
+      var a = fitKm([la, ln], CITY.hall), b = fitKm([la, ln], O.hall);
+      if (b < a && b < 40) return handOff("near", label);   // 다른 도시 주소면 그 도시 자료로
+      NR.at = [la, ln]; NR.label = label; NR.res = null; drawNear();
+    };
+    var none = function () { out.innerHTML = '<article class="card"><p class="empty" style="padding:0">‘' + esc(q) + "’ 위치를 청주·충주에서 찾지 못했어요. 동 이름과 번지, 또는 건물 이름으로 다시 넣어 보세요.</p></article>"; };
     loadSDK(function () {
-      var full = /청주|충주/.test(q) ? q : "충청북도 " + CITY.full + " " + q;
-      M.geo.addressSearch(full, function (res, st) {
-        if (st === kakao.maps.services.Status.OK && res[0]) { NR.at = [+res[0].y, +res[0].x]; NR.label = res[0].address_name || q; NR.res = null; return drawNear(); }
-        new kakao.maps.services.Places().keywordSearch(q, function (d, st2) {
-          if (st2 === kakao.maps.services.Status.OK && d[0]) { NR.at = [+d[0].y, +d[0].x]; NR.label = d[0].place_name; NR.res = null; return drawNear(); }
-          out.innerHTML = '<article class="card"><p class="empty" style="padding:0">‘' + esc(q) + "’ 위치를 " + CITY.name + "에서 찾지 못했어요. 동 이름과 번지, 또는 건물 이름으로 다시 넣어 보세요.</p></article>";
-        }, { location: new kakao.maps.LatLng(CITY.hall[0], CITY.hall[1]), radius: 20000 });
-      });
+      OKS = kakao.maps.services.Status.OK;
+      var P = new kakao.maps.services.Places(), addr = function (t, no) { M.geo.addressSearch(t, function (r, st) { if (st === OKS && r[0]) found(+r[0].y, +r[0].x, r[0].address_name || q); else no(); }); };
+      var kw = function (c, no) { P.keywordSearch(q, function (d, st) { if (st === OKS && d[0]) found(+d[0].y, +d[0].x, d[0].place_name); else no(); }, { location: new kakao.maps.LatLng(c.hall[0], c.hall[1]), radius: 20000 }); };
+      var words = function () { kw(CITY, function () { kw(O, none); }); };
+      if (/청주|충주/.test(q)) addr(q, words); else addr("충청북도 " + CITY.full + " " + q, function () { addr("충청북도 " + O.full + " " + q, words); });
     });
   };
 
@@ -6450,29 +6451,40 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
 
   // ---------- 통합 검색: 동네·아파트를 바로 제안하고, 지번·건물은 개발지도, 주소는 생활권으로 보낸다
   var RECENT = [];
-  try { RECENT = JSON.parse(localStorage.getItem(SK("tn:recent")) || "[]").filter(function (x) { return x && x.l; }).slice(0, 6); } catch (e) { RECENT = []; }
-  function saveRecent() { try { localStorage.setItem(SK("tn:recent"), JSON.stringify(RECENT)); } catch (e) {} }
-  function addRecent(o) { RECENT = [o].concat(RECENT.filter(function (x) { return !(x.l === o.l && x.k === o.k); })).slice(0, 6); saveRecent(); }
-  function findTowns(q) {
-    var k = q.replace(/\s+/g, ""), out = [], oc = CJ ? "cheongju" : "chungju", G = (PIDX || {})[oc] || {};
-    var hit = function (a) { var b = a.replace(/\s+/g, ""); return b.indexOf(k) === 0 ? 0 : b.indexOf(k) > 0 ? 1 : k.indexOf(CITY.name) === 0 && b.indexOf(k.replace(/^(청주|충주)시?/, "")) === 0 && k.length > 2 ? 0 : -1; };
-    GU_LIST.concat(areas).forEach(function (a) { var h = hit(a); if (h >= 0) out.push({ n: a, o: h, city: CITY.key }); });
-    Object.keys(G).forEach(function (g) { G[g].forEach(function (a) { var h = hit(a); if (h >= 0) out.push({ n: a, o: h + 2, city: oc }); }); });
-    return out.sort(function (a, b) { return a.o - b.o || a.n.length - b.n.length || a.n.localeCompare(b.n, "ko"); });
+  try { [["tn:recent", "cheongju"], ["tn:recent:chungju", "chungju"]].forEach(function (z) { RECENT = RECENT.concat(JSON.parse(localStorage.getItem(z[0]) || "[]").filter(function (x) { return x && x.l; }).map(function (x) { if (!x.ck) x.ck = z[1]; return x; })); }); RECENT = RECENT.slice(0, 6); } catch (e) { RECENT = []; }
+  function saveRecent() { try { localStorage.setItem("tn:recent", JSON.stringify(RECENT)); localStorage.removeItem("tn:recent:chungju"); } catch (e) {} }
+  function addRecent(o) { RECENT = [o].concat(RECENT.filter(function (x) { return !(x.l === o.l && x.k === o.k && (o.k !== "town" && o.k !== "apt" || x.ck === o.ck)); })).slice(0, 6); saveRecent(); }
+  function findTowns(q) {   // 두 도시 동네를 같은 순서로. '충주 연수동'처럼 도시를 붙이면 그 도시만
+    var m = /^(청주|충주)(?:시|\s)?\s*(.*)$/.exec(q.trim()), only = m && m[2].replace(/\s+/g, "") ? CK[m[1]] : "", k = (only ? m[2] : q).replace(/\s+/g, ""), out = [], G = (PIDX || {})[OCK] || {};
+    var hit = function (a) { var b = a.replace(/\s+/g, ""); return b.indexOf(k) === 0 ? 0 : b.indexOf(k) > 0 ? 1 : -1; };
+    var add = function (a, ck) { if (only && only !== ck) return; var h = hit(a); if (h >= 0) out.push({ n: a, o: h, city: ck }); };
+    GU_LIST.concat(areas).forEach(function (a) { add(a, CITY.key); });
+    Object.keys(G).forEach(function (g) { G[g].forEach(function (a) { add(a, OCK); }); });
+    return out.sort(function (a, b) { return a.o - b.o || a.n.length - b.n.length || a.n.localeCompare(b.n, "ko") || (a.city < b.city ? -1 : 1); });
   }
   function findApts(q) {
     if (!FIT.data) return [];
-    var k = q.replace(/\s+/g, "").toLowerCase(), A = FIT.data.apts, out = [];
-    for (var i = 0; i < A.length; i++) { var n = String(A[i][1]).replace(/\s+/g, "").toLowerCase(), p = n.indexOf(k); if (p >= 0 || (A[i][0] + n).indexOf(k) >= 0) out.push({ i: i, o: p < 0 ? 9 : p, hh: A[i][8] || 0 }); }
+    var k = q.replace(/\s+/g, "").toLowerCase(), N = FIT.data.apts.length + (FIT.od ? FIT.od.apts.length : 0), out = [];
+    for (var i = 0; i < N; i++) { var a = aptAt(i), n = String(a[1]).replace(/\s+/g, "").toLowerCase(), p = n.indexOf(k); if (p >= 0 || (a[0] + n).indexOf(k) >= 0 || (CN[aptCk(i)] + n).indexOf(k) >= 0) out.push({ i: i, o: p < 0 ? 9 : p, hh: a[8] || 0 }); }
     return out.sort(function (a, b) { return a.o - b.o || b.hh - a.hh; });
   }
   function goTown(n, city) {
-    if (city && city !== CITY.key) return goCity(city, n, "#report");
-    addRecent({ k: "town", l: n }); goPlace(n, "report");
+    city = city || CITY.key; addRecent({ k: "town", l: n, ck: city });
+    if (city !== CITY.key) return goCity(city, n, "#report");
+    goPlace(n, "report");
   }
-  function goSite(q) { addRecent({ k: "site", l: q }); state.q = q; state.ev = "all"; state.period = "all"; state.place = "all"; document.getElementById("q").value = q; changed(); location.hash = "#map"; }
+  function siteHits(R, q) { var k = q.replace(/\s+/g, ""); return (R || []).filter(function (r) { return (r.addr + (r.name || "") + (r.purp || "") + r.use).replace(/\s+/g, "").indexOf(k) >= 0; }).length; }
+  function handOff(k, q) { try { sessionStorage.setItem("tn:go", JSON.stringify({ k: k, q: q })); } catch (e) {} goCity(OCK, "", k === "near" ? "#near" : "#map"); }   // 다른 도시 화면으로 검색어를 한 번만 넘긴다
+  function showSite(q) { state.q = q; state.ev = "all"; state.period = "all"; state.place = "all"; document.getElementById("q").value = q; changed(); location.hash = "#map"; }
+  function goSite(q) {
+    addRecent({ k: "site", l: q });
+    var m = /^(청주|충주)(?:시|\s)\s*(.+)$/.exec(q.trim()), v = m ? m[2] : q;
+    if (m) return CK[m[1]] === CITY.key ? showSite(v) : handOff("site", v);
+    if (siteHits(rows, v)) return showSite(v);
+    toast("찾는 중이에요…"); needOther(function () { if (siteHits(OTHER.all, v)) handOff("site", v); else showSite(v); });   // 지금 도시에 없으면 다른 도시에서 찾는다
+  }
   function goNear(q) { addRecent({ k: "near", l: q }); location.hash = "#near"; setTimeout(function () { document.getElementById("nr-q").value = q; document.getElementById("nr-form").requestSubmit(); }, 60); }
-  function goApt(i) { var a = FIT.data.apts[i]; addRecent({ k: "apt", l: a[1], u: a[0] }); openApt(i); }
+  function goApt(i) { var a = aptAt(i); addRecent({ k: "apt", l: a[1], u: a[0], ck: aptCk(i) }); openApt(i); }
   function sugBind(inp, box, opt) {
     var tm, items = [], act = -1;
     function close() { box.hidden = true; inp.setAttribute("aria-expanded", "false"); act = -1; inp.removeAttribute("aria-activedescendant"); }
@@ -6484,15 +6496,15 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
       if (!q) {
         if (opt.townOnly || !RECENT.length) return close();
         sec("최근 검색", RECENT.map(function (x) {
-          return { ic: "history", l: x.l, s: { town: "동네", apt: "아파트", site: "개발지도 검색", near: "생활권" }[x.k], go: function () {
-            if (x.k === "town") return goTown(x.l); if (x.k === "site") return goSite(x.l); if (x.k === "near") return goNear(x.l);
-            fitLoad(function () { var h = FIT.data.apts.findIndex(function (a) { return a[1] === x.l && a[0] === x.u; }); if (h >= 0) goApt(h); });
+          return { ic: "history", l: x.l, s: { town: CN[x.ck] + " 동네", apt: CN[x.ck] + " 아파트", site: "개발지도 검색", near: "생활권" }[x.k], go: function () {
+            if (x.k === "town") return goTown(x.l, x.ck); if (x.k === "site") return goSite(x.l); if (x.k === "near") return goNear(x.l);
+            fitLoad(function () { var f = function () { var D = x.ck === CITY.key ? FIT.data : FIT.od, h = D ? D.apts.findIndex(function (a) { return a[1] === x.l && a[0] === x.u; }) : -1; if (h >= 0) goApt(aptIdx(D.apts[h])); else toast(D ? "최근 12달 거래 자료에 없는 단지예요" : "자료를 불러오지 못했어요"); }; if (x.ck === CITY.key) f(); else loadOD(f); });
           } };
         }), '<button type="button" class="linkbtn" data-clr>전체 지우기</button>');
       } else {
         var T = findTowns(q).slice(0, opt.townOnly ? 8 : 5), A = opt.townOnly ? [] : findApts(q).slice(0, 5);
-        sec("동네", T.map(function (t) { var u = t.city === CITY.key ? scUnit(t.n) : null; return { ic: "pin", l: t.n, s: t.city === CITY.key ? (u ? u.gu : CITY.full) : (CJ ? "청주시" : "충주시"), r: u ? u.score + "점" : "", go: function () { opt.pick ? opt.pick(t) : goTown(t.n, t.city); } }; }));
-        sec("아파트", A.map(function (a) { var x = FIT.data.apts[a.i]; return { ic: "building", l: x[1], s: x[2] + (x[3] ? " · " + x[3] + "년" : "") + (x[8] ? " · " + nf(x[8]) + "세대" : ""), go: function () { goApt(a.i); } }; }));
+        sec("동네", T.map(function (t) { var u = unitAt(t.n, t.city); return { ic: "pin", l: t.n, s: u ? guTxt(u) : CN[t.city], r: u ? u.score + "점" : "", go: function () { opt.pick ? opt.pick(t) : goTown(t.n, t.city); } }; }));
+        sec("아파트", A.map(function (a) { var x = aptAt(a.i); return { ic: "building", l: x[1], s: CN[aptCk(a.i)] + " " + x[2] + (x[3] ? " · " + x[3] + "년" : "") + (x[8] ? " · " + nf(x[8]) + "세대" : ""), go: function () { goApt(a.i); } }; }));
         if (!T.length && !A.length) html += '<p class="sg-none">' + (opt.townOnly ? "‘" + esc(q) + "’ 동네를 찾지 못했어요." : "‘" + esc(q) + "’ 이름의 동네나 아파트가 없어요. 지번·건물·주소로 찾아볼까요?") + "</p>";
         if (!opt.townOnly) sec("다른 방법으로 찾기", [
           { ic: "hammer", l: "개발지도에서 ‘" + q + "’ 찾기", s: "지번, 건물 이름, 용도", go: function () { goSite(q); } },
@@ -6504,7 +6516,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
       var c = box.querySelector("[data-clr]"); if (c) { c.onmousedown = function (e) { e.preventDefault(); }; c.onclick = function () { RECENT = []; saveRecent(); close(); }; }
     }
     function run(i) { var o = items[i]; if (!o) return; close(); inp.value = ""; inp.blur(); trackEv("search"); o.go(); }
-    inp.addEventListener("focus", function () { if (!opt.townOnly) fitLoad(function () { if (document.activeElement === inp && inp.value.trim()) paint(); }); loadHomeMap(function () {}); paint(); });
+    inp.addEventListener("focus", function () { if (!opt.townOnly) { var rp = function () { if (document.activeElement === inp && inp.value.trim()) paint(); }; fitLoad(rp); loadOD(rp); } loadHomeMap(function () {}); paint(); });
     inp.addEventListener("input", function () { clearTimeout(tm); tm = setTimeout(paint, 120); });
     inp.addEventListener("blur", function () { setTimeout(close, 120); });
     inp.addEventListener("keydown", function (e) {
@@ -7350,6 +7362,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
 
   drawPlace(); drawPeriods(); filterSummary();
   route();
+  try { var go0 = JSON.parse(sessionStorage.getItem("tn:go") || "null"); sessionStorage.removeItem("tn:go"); if (go0 && go0.q) { if (go0.k === "site") showSite(go0.q); else { document.getElementById("nr-q").value = go0.q; document.getElementById("nr-form").requestSubmit(); } } } catch (e) {}
 })();
 </script>
 </body>
