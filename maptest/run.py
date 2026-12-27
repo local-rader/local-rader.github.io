@@ -41,6 +41,12 @@ def run(p,name,w,h,mobile):
             g.click('#mapopt summary'); g.wait_for_timeout(500); shot('mapopt'); g.click('#mapopt summary')
             step('가림 확인', lambda: g.evaluate('''()=>{const a=['#mz-in','#mz-out','#map-full','#mapopt summary'].map(s=>{const r=document.querySelector(s).getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return s+':'+!!e.closest(s)});return a.every(x=>x.endsWith('true'))?a.join(' '):(()=>{throw a.join(' ')})()}'''))
             g.click('#map-full'); g.wait_for_timeout(2500); shot('map_full'); g.click('#map-full'); g.wait_for_timeout(1500)
+    # 진짜 카카오 주소 검색으로 직장을 넣고 두 도시에서 추천
+    def fit(q):
+        go('?city=cheongju&r=f'+str(len(res))+'#fit',4500); T=lambda l:(l.tap if mobile else l.click)()
+        g.fill('#fit-max','30000'); T(g.locator('#fit-next')); T(g.locator('[data-name=fam] [data-v=couple]')); g.fill('#fit-work-q',q); T(g.locator('#fit-work-find')); g.wait_for_timeout(3000); m=g.inner_text('#fit-work-msg'); T(g.locator('#fit-next')); T(g.locator('#fit-skip')); g.wait_for_timeout(1800)
+        return m+' → '+' / '.join(x.replace('\n',' ') for x in g.locator('.fdong .fd-h > div').all_inner_texts())
+    step('추천: 직장 충주시청', lambda: fit('충주시청')); shot('fit_cj'); step('추천: 직장 청주시청', lambda: fit('청주시청')); shot('fit_cc')
     go('?r=nr#near',4000); g.fill('#nr-q','청주시청'); g.press('#nr-q','Enter'); g.wait_for_timeout(5000)
     step('생활권 지도', lambda: g.evaluate("()=>{const e=document.getElementById('nr-map');e.scrollIntoView({block:'center'});return [...e.querySelectorAll('img')].filter(i=>i.naturalWidth>0).length+'장'}")); g.wait_for_timeout(1500); shot('nrmap')
     go('?r=c&city=chungju#map',8000); shot('map_cj')
