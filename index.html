@@ -1186,6 +1186,8 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
 .axrank button { grid-template-columns: 24px minmax(0, 1.7fr) minmax(0, 1fr) 40px; }
 .pp-sec .favbar[hidden], .pp-sec[hidden], .pp-fav[hidden] { display: none; }
 .sc-svg:has(svg[data-sc="all"]) ~ .sc-zoom { right: auto; left: 10px; }
+.fchips.c3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .fchips.c3 button { justify-content: center; text-align: center; }
+.ac-note { margin: 4px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
 </style>
 <script>if (navigator.maxTouchPoints > 0) document.documentElement.classList.add("touch");</script>
 </head>
@@ -1880,7 +1882,8 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
       <form id="fit-form" class="fitform" novalidate>
         <div class="fstep-top"><div class="fstep-bar" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" aria-label="진행 단계" id="fit-bar"><i id="fit-progbar"></i></div><span id="fit-prog">1 / 4</span></div>
         <div class="fstep" data-step="1">
-          <div class="fstep-hd"><svg class="scn" viewBox="0 0 160 92" aria-hidden="true"><use href="#a-sc1"/></svg><h3 class="fstep-h">얼마까지 생각하세요?</h3><p><span class="cityname">청주</span>에서 최근 12달 실제 거래가 있었던 동네만 골라요. 넣은 정보는 저장하지 않아요.</p></div>
+          <div class="fstep-hd"><svg class="scn" viewBox="0 0 160 92" aria-hidden="true"><use href="#a-sc1"/></svg><h3 class="fstep-h">얼마까지 생각하세요?</h3><p>최근 12달 실제 거래가 있었던 동네만 골라요. 넣은 정보는 저장하지 않아요.</p></div>
+          <fieldset class="fq"><legend>어디에서 찾을까요?</legend><div class="fchips c3" data-name="city"><button type="button" data-v="all" aria-pressed="true">전체</button><button type="button" data-v="청주" aria-pressed="false">청주만</button><button type="button" data-v="충주" aria-pressed="false">충주만</button></div></fieldset>
           <fieldset class="fq"><legend>어떻게 구하세요?</legend>
             <div class="fchips" data-name="mode"><button type="button" data-v="sale" aria-pressed="true">매매</button><button type="button" data-v="jeon" aria-pressed="false">전세</button><button type="button" data-v="wol" aria-pressed="false">월세</button></div>
             <div class="fbud" id="fit-bud"></div>
@@ -1942,7 +1945,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
             <div class="fchips multi" data-name="avoid"><button type="button" data-v="build" aria-pressed="false">공사 많은 곳</button><button type="button" data-v="stall" aria-pressed="false">오래 멈춘 공사장</button><button type="button" data-v="old" aria-pressed="false">오래된 동네</button></div>
           </fieldset>
           <fieldset class="fq"><legend>가까웠으면 하는 곳 <i>여러 개</i></legend>
-            <div class="fchips multi" data-name="near"><button type="button" data-v="big" aria-pressed="false">대형마트·백화점</button><button type="button" data-v="hospital" aria-pressed="false">병원·약국</button><button type="button" data-v="lib" aria-pressed="false">도서관</button><button type="button" data-v="culture" aria-pressed="false">문화시설</button><button type="button" data-v="sports" aria-pressed="false">체육시설</button><button type="button" data-v="market" aria-pressed="false">전통시장</button><button type="button" data-v="child" aria-pressed="false">어린이 시설</button><button type="button" data-v="ktx" aria-pressed="false">오송역(KTX)</button><button type="button" data-v="ic" aria-pressed="false">고속도로 IC</button></div>
+            <div class="fchips multi" data-name="near"><button type="button" data-v="big" aria-pressed="false">대형마트·백화점</button><button type="button" data-v="hospital" aria-pressed="false">병원·약국</button><button type="button" data-v="lib" aria-pressed="false">도서관</button><button type="button" data-v="culture" aria-pressed="false">문화시설</button><button type="button" data-v="sports" aria-pressed="false">체육시설</button><button type="button" data-v="market" aria-pressed="false">전통시장</button><button type="button" data-v="child" aria-pressed="false">어린이 시설</button><button type="button" data-v="ktx" aria-pressed="false">KTX역</button><button type="button" data-v="ic" aria-pressed="false">고속도로 IC</button></div>
           </fieldset>
         </div>
         <p class="af-msg" id="fit-msg" aria-live="polite"></p>
@@ -2664,14 +2667,14 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   function fitSay(el, t, cls) { el.textContent = t; el.className = "af-msg" + (cls ? " " + cls : ""); }
   var FIT_APT = true;   // 아파트 단지 결과·상세·비교 공개(운영자 승인 2026-12-17). 단지 순위는 apt-score.json 공개 조건을 넘을 때만
   var FIT = { data: null, loading: false, wired: false };
-  // 축 → 사람 말. p 값은 같은 도시 안 백분위(높을수록 좋음)
+  // 축 → 사람 말. p 값은 청주·충주 84곳 안 백분위(높을수록 좋음)
   var FIT_L = { lf_hospital: ["병원·약국이 많아요", "병원·약국이 적은 편이에요"], lf_lib: ["도서관이 가까워요", "도서관이 먼 편이에요"], lf_culture: ["문화시설이 가까워요", "문화시설이 먼 편이에요"],
     lf_sports: ["공공 체육시설이 가까워요", "체육시설이 먼 편이에요"], lf_market: ["전통시장이 가까워요", "전통시장이 먼 편이에요"], lf_child: ["어린이 복지시설이 가까워요", "어린이 시설이 적은 편이에요"], big: ["대형마트·백화점이 가까워요", "대형마트·백화점이 먼 편이에요"], life: ["마트·병원·생활시설이 가까워요", "생활시설이 먼 편이에요"], bus: ["버스 노선이 많아요", "버스 노선이 적은 편이에요"],
     elem: ["초등학교가 가까워요", "초등학교가 먼 편이에요"], acad: ["학원이 많아요", "학원이 적은 편이에요"],
     park_d: ["큰 공원이 가까워요", "큰 공원이 먼 편이에요"], park_pc: ["주민 1명당 공원이 넓어요", "공원이 적은 편이에요"],
     new: ["10년 안에 지은 집이 많아요", "오래된 집이 많은 편이에요"], kids: ["아이 키우는 집이 많아요", "아이가 적은 동네예요"],
     young: ["20~44세가 많은 젊은 동네예요", "젊은 층이 적은 편이에요"], growth: ["인구가 늘고 있어요", "인구가 줄고 있어요"],
-    ktx: ["오송역(KTX)이 가까워요", "오송역(KTX)이 먼 편이에요"], ic: ["고속도로 IC가 가까워요", "고속도로 IC가 먼 편이에요"],
+    ktx: ["KTX역이 가까워요", "KTX역이 먼 편이에요"], ic: ["고속도로 IC가 가까워요", "고속도로 IC가 먼 편이에요"],
     quiet: ["상가가 적어 한적한 편이에요", "상가가 많아 번화한 편이에요"], calm_np: ["최근 공사(새 허가)가 적어요", "최근 새 허가가 많아 공사가 잦을 수 있어요"],
     busy_np: ["최근 새 허가가 많아 동네가 바뀌는 중이에요", "새로 들어서는 건물이 적어요"], st: ["오래 멈춘 공사장이 적어요", "착공 기한이 지난 채 멈춘 곳이 있어요"],
     work: ["직장까지 가까워요", "직장까지 먼 편이에요"], shop: ["집 주변 1㎞ 안에 가게가 많아요", "집 주변 가게가 적은 편이에요"] };
@@ -2906,6 +2909,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   }
   function drawFit() {
     fitWire(); loadHomeMap(function () {});
+    if (fitScope() !== CITY.name) loadOD(function () {});
     if (FIT.data || FIT.loading) return;
     FIT.loading = true;
     fetch(CITY.dir + "fit.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { FIT.data = d; FIT.loading = false; })
@@ -2913,7 +2917,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   }
   // 결과 동네마다 "내 조건에서 보면": 고른 조건마다 그 동네의 실제 시설 이름·거리·개수
   function fitFacts(u, o, first) {
-    var nb = u.nb || {}, cn = u.cn || {}, v = u.v || {}, L = first ? [first] : [], cityN = CITY.name;
+    var nb = u.nb || {}, cn = u.cn || {}, v = u.v || {}, L = first ? [first] : [];
     var dm = function (m) { return m < 1000 ? m + "m" : (m / 1000).toFixed(1) + "km"; };
     var two = function (k) { return (nb[k] || []).map(function (x) { return esc(x[0]) + " " + dm(x[1]); }).join(", "); };
     var add = function (lab, txt) { if (txt) L.push("<li><b>" + lab + "</b> " + txt + "</li>"); };
@@ -2932,10 +2936,10 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
     if (has(o.far, "child") && o.fam !== "baby") add("어린이 시설", two("child"));
     if (has(o.pri, "park") || o.fam === "baby" || o.fam === "senior") add("큰 공원", two("park"));
     if (has(o.pri, "parking")) add("공영 주차장", "1km 안 " + (cn.parking || 0) + "곳");
-    if (has(o.far, "ktx") || (has(o.pri, "transit") && v.ktx != null)) add("오송역(KTX)", v.ktx != null ? "약 " + v.ktx.toFixed(1) + "km" : "");
+    if (has(o.far, "ktx") || (has(o.pri, "transit") && v.ktx != null)) add("가까운 KTX역", v.ktx != null ? "약 " + v.ktx.toFixed(1) + "km" : "");
     if (has(o.far, "ic") || (has(o.pri, "transit") && o.move === "car" && v.ic != null)) add("고속도로 IC", v.ic != null ? "약 " + v.ic.toFixed(1) + "km" : "");
     if (has(o.pri, "newapt") || has(o.avoid, "old")) add("새 집 비율", v.new != null ? "10년 안에 지은 집 " + Math.round(v.new * 100) + "%" : "");
-    if (has(o.pri, "quiet") || o.vibe === "calm" || o.vibe === "busy") add("번화한 정도", u.p && u.p.life != null ? cityN + " 안에서 생활시설이 많은 순으로 상위 " + Math.max(1, 100 - u.p.life) + "% (소음 측정이 아니라 시설·상가 수로 본 간접 지표)" : "");
+    if (has(o.pri, "quiet") || o.vibe === "calm" || o.vibe === "busy") add("번화한 정도", u.p && u.p.life != null ? "청주·충주 84곳 안에서 생활시설이 많은 순으로 상위 " + Math.max(1, 100 - u.p.life) + "% (소음 측정이 아니라 시설·상가 수로 본 간접 지표)" : "");
     if (o.vibe === "young") add("젊은 층", v.young != null ? "20~44세 " + Math.round(v.young * 100) + "%" : "");
     if (has(o.pri, "change") || has(o.avoid, "build")) add("최근 공사", "최근 12달 새 건축 허가 " + (u.np || 0) + "건");
     if (has(o.avoid, "stall")) add("멈춘 공사장", "착공 기한이 지난 곳 " + (u.st || 0) + "곳");
@@ -2970,10 +2974,10 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
     }).join("");
     var tile = function (n, l, v, s) { return "<li>" + art(n) + "<span><small>" + l + "</small><b>" + (v == null ? NA : v) + "</b>" + (s ? "<em>" + s + "</em>" : "") + "</span></li>"; };
     var near = [["school", "초등학교", o.schoolM, o.school], ["teen", "중학교", o.middleM, o.academy1km != null ? "1㎞ 안 학원 " + nf(o.academy1km) + "곳" : ""], ["bus", "버스 정류소", o.busM, o.bus500 != null ? "500m 안 " + o.bus500 + "곳" : ""], ["big", "대형마트·백화점", o.bigStoreM, ""], ["hospital", "병원·의원", o.hospitalM, "약국 " + dmTxt(o.pharmacyM)], ["park", "공원", o.parkM, o.bigParkM != null ? "큰 공원 " + dmTxt(o.bigParkM) : ""]];
-    var sc = FIT.score && FIT.score.apts ? FIT.score.apts[CITY.name + "|" + o.unit + "|" + o.name] : null, scOn = FIT.score && FIT.score.meta && FIT.score.meta.rank_enabled;
-    return '<div class="ap-hero">' + art(aptArt(o.year)) + '<div><p>' + esc(CITY.name + " " + o.place) + "</p><b>" + (o.year ? yr - o.year > 0 ? "지은 지 " + (yr - o.year) + "년" : "올해 지은 단지" : "지은 해 자료 없음") + "</b></div></div>" +
+    var sc = FIT.score && FIT.score.apts ? FIT.score.apts[aptCity(a) + "|" + o.unit + "|" + o.name] : null, scOn = FIT.score && FIT.score.meta && FIT.score.meta.rank_enabled;
+    return '<div class="ap-hero">' + art(aptArt(o.year)) + '<div><p>' + esc(aptCity(a) + " " + o.place) + "</p><b>" + (o.year ? yr - o.year > 0 ? "지은 지 " + (yr - o.year) + "년" : "올해 지은 단지" : "지은 해 자료 없음") + "</b></div></div>" +
       '<div class="ap-st"><div><small>사용승인</small><b>' + (o.year ? o.year + "년" : NA) + "</b></div><div><small>세대수</small><b>" + (o.households ? nf(o.households) : NA) + "</b></div><div><small>세대당 주차</small><b>" + (o.parkPerHH != null ? o.parkPerHH + "대" : NA) + "</b></div></div>" +
-      (scOn && sc && sc.rankOk ? '<p class="apt-sc"><b>' + sc.score + "점</b> 단지 점수 · " + esc(CITY.name) + " " + sc.of + "곳 중 " + sc.rank + '위 <small>(가격 제외, 단지 여건·생활 편의·교통·환경·교육·지역 활력)</small></p>' : "") +
+      (scOn && sc && sc.rankOk ? '<p class="apt-sc"><b>' + sc.score + "점</b> 단지 점수 · " + esc(aptCity(a)) + " " + sc.of + "곳 중 " + sc.rank + '위 <small>(가격 제외, 단지 여건·생활 편의·교통·환경·교육·지역 활력)</small></p>' : "") +
       '<h4 class="apt-h">최근 12달 실거래 <small>' + esc(FIT.data.meta.months[0].replace("-", ".")) + "~" + esc(FIT.data.meta.months[1].replace("-", ".")) + "</small></h4>" + '<div class="ap-prs">' + pr + "</div>" +
       '<h4 class="apt-h">가까운 시설 <small>직선거리</small></h4><ul class="ap-near">' + near.map(function (x) { return tile(x[0], x[1], x[2] == null ? null : dmTxt(x[2]), esc(x[3] || "")); }).join("") + "</ul>" +
       '<div class="ap-shop">' + art("shops") + "<span>1㎞ 안 상가 <b>" + (o.shop1km != null ? nf(o.shop1km) + "곳" : "자료 없음") + "</b>" + (o.shopEss15 != null ? "<small>생활 필수 업종 15가지 중 " + o.shopEss15 + "가지</small>" : "") + "</span></div>" +
@@ -3031,16 +3035,16 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
     }); });
   }
   function openApt(i) {
-    var a = FIT.data && FIT.data.apts[i]; if (!a) return;
+    var a = FIT.data && aptAt(i); if (!a) return; var ck = aptCk(i), fv = favAptArr(ck);
     trackEv("aptopen");
     loadAptScore(function () {
       var inCmp = FIT.cmp.indexOf(i) >= 0;
       openSheet("apt", a[1], aptCard(a) +
-        '<div class="acts apt-acts"><button type="button" class="btn solid" id="apt-fav" aria-pressed="' + (FAVA.indexOf(aptKey(a)) >= 0) + '">' + ic("bookmark") + (FAVA.indexOf(aptKey(a)) >= 0 ? "관심에서 빼기" : "관심에 저장") + '</button><button type="button" class="btn" id="apt-cmp">' + ic("scale") + (inCmp ? "비교에서 빼기" : "비교에 담기") + "</button>" +
+        '<div class="acts apt-acts"><button type="button" class="btn solid" id="apt-fav" aria-pressed="' + (fv.indexOf(aptKey(a)) >= 0) + '">' + ic("bookmark") + (fv.indexOf(aptKey(a)) >= 0 ? "관심에서 빼기" : "관심에 저장") + '</button><button type="button" class="btn" id="apt-cmp">' + ic("scale") + (inCmp ? "비교에서 빼기" : "비교에 담기") + "</button>" +
         '<button type="button" class="btn" id="apt-ai">' + ic("ai", "pur") + 'AI에게 묻기</button><button type="button" class="btn" id="apt-map">' + ic("pin") + '개발지도</button></div><p class="hint">비교는 최대 3곳까지 담을 수 있어요.' + (FIT.cmp.length > 1 ? ' <button type="button" class="linkbtn" id="apt-cmpgo">담은 ' + FIT.cmp.length + "곳 비교하기</button>" : "") + "</p>");
       document.getElementById("apt-fav").onclick = function () { toggleFavA(i); openApt(i); };
-      document.getElementById("apt-ai").onclick = function () { closeSheet(); openAsk({ src: "apt", town: a[0], apt: a[1] }); };
-      document.getElementById("apt-map").onclick = function () { closeSheet(); goPlace(a[2].split(" ")[0], "map"); };
+      document.getElementById("apt-ai").onclick = function () { closeSheet(); if (ck !== CITY.key) return goCity(ck, placeOf(a[0], a[2].split(" ")[0]).p, "#ask"); openAsk({ src: "apt", town: a[0], apt: a[1] }); };
+      document.getElementById("apt-map").onclick = function () { closeSheet(); goAny(a[2].split(" ")[0], ck, "map"); };
       var cg = document.getElementById("apt-cmpgo"); if (cg) cg.onclick = openCompare;
       document.getElementById("apt-cmp").onclick = function () {
         var k = FIT.cmp.indexOf(i);
@@ -3056,12 +3060,12 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
     document.body.classList.toggle("has-cmp", FIT.cmp.length > 0);
     if (!FIT.cmp.length) { bar.hidden = true; return; }
     bar.hidden = false;
-    bar.innerHTML = "<span>비교함 " + FIT.cmp.length + "곳: " + FIT.cmp.map(function (i) { return esc(FIT.data.apts[i][1]); }).join(", ") + '</span><button type="button" class="btn primary" id="cmp-go"' + (FIT.cmp.length < 2 ? " disabled" : "") + ">비교하기</button>";
+    bar.innerHTML = "<span>비교함 " + FIT.cmp.length + "곳: " + FIT.cmp.map(function (i) { return esc(aptAt(i)[1]); }).join(", ") + '</span><button type="button" class="btn primary" id="cmp-go"' + (FIT.cmp.length < 2 ? " disabled" : "") + ">비교하기</button>";
     document.getElementById("cmp-go").onclick = openCompare;
   }
   function openCompare() {
     loadAptScore(function () {
-      var L = FIT.cmp.map(function (i) { return aptF(FIT.data.apts[i]); }), BL = FIT.data.meta.bands;
+      var L = FIT.cmp.map(function (i) { var o = aptF(aptAt(i)); o._c = CN[aptCk(i)]; return o; }), BL = FIT.data.meta.bands;
       var sale84 = function (o) { var x = (o["sale[band,median만원,n]"] || []).filter(function (y) { return y[0] === 2; })[0]; return x ? won(x[1]) + " (" + x[2] + "건)" : "–"; };
       var scOn = FIT.score && FIT.score.meta && FIT.score.meta.rank_enabled;
       var R = [["사용승인", function (o) { return o.year ? o.year + "년" : "–"; }], ["세대수", function (o) { return o.households ? nf(o.households) : "–"; }],
@@ -3071,8 +3075,8 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
         ["초등학교", function (o) { return dmTxt(o.schoolM); }], ["중학교", function (o) { return dmTxt(o.middleM); }],
         ["학원 1㎞", function (o) { return o.academy1km != null ? o.academy1km + "곳" : "–"; }], ["정류소 500m", function (o) { return o.bus500 != null ? o.bus500 + "곳" : "–"; }],
         ["공원", function (o) { return dmTxt(o.parkM); }], ["대형마트", function (o) { return dmTxt(o.bigStoreM); }]];
-      if (scOn) R.unshift(["단지 점수", function (o) { var s = FIT.score.apts[CITY.name + "|" + o.unit + "|" + o.name]; return s && s.rankOk ? s.score + "점" : "순위 없음"; }]);
-      var html = '<div class="cmp-wrap"><table class="rk-table cmp-t"><thead><tr><th></th>' + L.map(function (o) { return "<th>" + esc(o.name) + "<small>" + esc(o.place) + "</small></th>"; }).join("") + "</tr></thead><tbody>" +
+      if (scOn) R.unshift(["단지 점수", function (o) { var s = FIT.score.apts[o._c + "|" + o.unit + "|" + o.name]; return s && s.rankOk ? s.score + "점" : "순위 없음"; }]);
+      var html = '<div class="cmp-wrap"><table class="rk-table cmp-t"><thead><tr><th></th>' + L.map(function (o) { return "<th>" + esc(o.name) + "<small>" + esc(o._c + " " + o.place) + "</small></th>"; }).join("") + "</tr></thead><tbody>" +
         R.map(function (r) { return "<tr><th>" + r[0] + "</th>" + L.map(function (o) { return "<td>" + esc(String(r[1](o))) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" +
         '<p class="na-note">같은 기준으로 계산했어요. 거리는 직선거리, 가격은 최근 12달 중앙값이에요.</p>';
       openSheet("cmp", "단지 비교", html);
@@ -3081,8 +3085,8 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   if (FIT_APT) { var fmq = document.getElementById("fit-must-q"); if (fmq) fmq.hidden = false; }
   if (FIT_APT && window.TN_APT === 1) window.TN_FIT = { open: openApt, cmp: function (L) { FIT.cmp = L; openCompare(); }, st: FIT };   // 시험용 (운영에서는 FIT_APT가 꺼져 있어 없음)
   function fitRun() {
-    var D = FIT.data, msg = document.getElementById("fit-msg");
-    if (!D) return fitSay(msg, "자료를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.", "err");
+    var D = fitPool(), msg = document.getElementById("fit-msg");
+    if (!D) return fitWait(msg);
     for (var st = 1; st <= 3; st++) if (!fitCheck(st)) return fitShow(st), fitCheck(st);
     var mode = fitPick("mode"), fam = fitPick("fam"), pri = fitPicks("pri");
     var max = fitNum("fit-max"), dep = fitNum("fit-dep"), rent = fitNum("fit-rent");
@@ -3231,9 +3235,9 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
     };
     var top = scored[0].s || 1, PRL = { school: "학교·학원", transit: "교통", infra: "마트·병원", quiet: "조용한 곳", newapt: "새 아파트", park: "공원·자연", parking: "주차", change: "개발", shops: "상권", vital: "사람이 느는 곳" };
     FIT.top = scored.map(function (r) { return r.u.n; });
-    var cond = [mode === "wol" ? "월세 " + won(dep) + " / " + nf(rent) + "만" : (mode === "sale" ? "매매 " : "전세 ") + won(max) + " 이하"].concat(band !== "" ? [BL[band]] : [], pri.map(function (k) { return PRL[k] || k; }), age ? [age + "년 안"] : [], size ? [nf(size) + "세대 이상"] : [], maxmin ? ["통근 " + maxmin + "분 안"] : []);
+    var cond = [fitScope() === "all" ? "청주·충주 전체" : fitScope() + "만", mode === "wol" ? "월세 " + won(dep) + " / " + nf(rent) + "만" : (mode === "sale" ? "매매 " : "전세 ") + won(max) + " 이하"].concat(band !== "" ? [BL[band]] : [], pri.map(function (k) { return PRL[k] || k; }), age ? [age + "년 안"] : [], size ? [nf(size) + "세대 이상"] : [], maxmin ? ["통근 " + maxmin + "분 안"] : []);
     var aptHtml = function (o) {
-      var a = o.a, x = o.x, ai = D.apts.indexOf(a), dm = function (m) { return m < 1000 ? m + "m" : (m / 1000).toFixed(1) + "km"; };
+      var a = o.a, x = o.x, ai = aptIdx(a), dm = function (m) { return m < 1000 ? m + "m" : (m / 1000).toFixed(1) + "km"; };
       var zn = a[14] || [], row = function (k, v) { return "<dt>" + k + "</dt><dd>" + v + "</dd>"; }, na = '<span class="na">자료 없음</span>';
       var school = zn[0] ? "배정 " + esc(zn[0]) + "등학교" + (a[7] != null && a[6] && a[6].indexOf(zn[0]) === 0 ? " " + dm(a[7]) : "") : (a[6] ? esc(a[6]) + " " + dm(a[7]) : "");
       if (a[43] != null) school += (school ? " · " : "") + "중학교 " + dm(a[43]);
@@ -3252,7 +3256,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
         var u = r.u, w = why(r), list = (byU[u.n] || []).slice().sort(function (a, b) { return aptScore(b) - aptScore(a); }).slice(0, FIT_APT ? 5 : 3), nAll = (byU[u.n] || []).length;
         var trip = function (km, name, lab, at) { return '<li class="fwork"' + at + ">" + art(move === "bus" ? "bus" : "car") + "<span><b>" + lab + "</b> " + esc(name) + " — " + (move === "bus" ? "대중교통으로" : "차로") + " 대략 " + estMin(km) + "분 <small>직선 " + (km < 1 ? "1km 안" : km.toFixed(1) + "km") + " 어림값</small></span></li>"; };
         var mins = r.km == null ? "" : trip(r.km, work, "직장까지", ' data-fw="' + i + '"') + (r.km2 != null ? trip(r.km2, wu2.n, "두 번째 직장까지", "") : "");
-        return '<article class="card fdong"><div class="fd-h"><span class="fd-s">' + townShape(u.n) + '<span class="rk">' + (i + 1) + "</span></span><div><h3>" + esc(u.n) + "</h3><p>" + esc(CITY.name + " " + u.g) + " · 종합점수 <b>" + u.sc + "점</b></p></div>" + (hmPlaceFor(u.n, "") ? starBtn(hmPlaceFor(u.n, ""), "ico") : "") + "</div>" +
+        return '<article class="card fdong"><div class="fd-h"><span class="fd-s">' + townShape(u.n) + '<span class="rk">' + (i + 1) + "</span></span><div><h3>" + esc(u.n.replace("(충주)", "")) + "</h3><p>" + esc(guTxt({ city: cityOf(u.n), gu: u.g })) + " · 종합점수 <b>" + u.sc + "점</b></p></div>" + (placeOf(u.n, "").p ? starBtn(placeOf(u.n, "").p, "ico", placeOf(u.n, "").ck) : "") + "</div>" +
           '<div class="fd-m"><small>내 조건에 맞는 정도' + (i ? " (1위와 비교)" : "") + '</small><span class="mbar"><i style="width:' + Math.round(100 * r.s / top) + '%"></i></span></div>' +
           (w.good.length ? '<ul class="good">' + w.good.map(function (t) { return "<li>" + art(whyArt(t)) + "<span>" + esc(t) + "</span></li>"; }).join("") + "</ul>" : "") +
           (w.bad.length ? '<ul class="bad">' + w.bad.map(function (t) { return "<li>" + art(whyArt(t)) + "<span>아쉬운 점: " + esc(t) + "</span></li>"; }).join("") + "</ul>" : "") +
@@ -3263,7 +3267,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
           (nrOk[u.n] ? '<div class="fnr"><b>아파트 말고 (60㎡ 이하, 최근 12달 중앙값)</b><br>' + nrOk[u.n].map(function (x) {
             return esc(NRL[x[0]]) + " " + (mode === "wol" ? "보증금 " + won(x[1][0]) + " / 월 " + nf(x[1][1]) + "만" : "전세 " + won(x[1][0])) + " · " + x[1][x[1].length - 1] + "건";
           }).join("<br>") + "</div>" : "") +
-          '<div class="flinks"><a class="btn" data-fitgo="report" href="#report/' + encodeURIComponent(u.n) + '">동네 분석</a><a class="btn" data-fitgo="trade" href="#trade/' + encodeURIComponent(u.n) + '">실거래</a></div></article>';
+          '<div class="flinks"><a class="btn" data-fitgo="report" data-fu="' + esc(u.n) + '" href="#report/' + encodeURIComponent(u.n) + '">동네 분석</a><a class="btn" data-fitgo="trade" data-fu="' + esc(u.n) + '" href="#trade/' + encodeURIComponent(u.n) + '">실거래</a></div></article>';
       }).join("") +
       '<div class="fres-end">' + (scored.length > 1 ? '<button type="button" class="btn solid xl" id="fit-cmp2">' + ic("scale") + "1위와 2위 비교하기</button>" : "") + aiBan("fit", "추천 이유를 AI에게 묻기", "동네 이름만 보내요. 예산·직장·가족 정보는 안 보내요") + '<button type="button" class="btn xl" id="fit-edit2">' + ic("sliders") + "조건 수정하기</button></div>" +
       '<p class="hint">지금 나와 있는 매물이 아니라 과거 실거래 기록이에요. 가격을 예측하거나 투자를 권하지 않아요.</p>' +
@@ -3275,7 +3279,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
       trackEv(b.getAttribute("data-fb") === "good" ? "fitgood" : "fitbad");
       document.getElementById("fit-fb").textContent = "알려 주셔서 고마워요. 더 맞게 고쳐 볼게요.";
     }); });
-    out.querySelectorAll("[data-fitgo]").forEach(function (a) { a.addEventListener("click", function () { trackEv("fitgo_" + a.getAttribute("data-fitgo")); }); });
+    out.querySelectorAll("[data-fitgo]").forEach(function (a) { a.addEventListener("click", function (e) { var v = a.getAttribute("data-fitgo"), po = placeOf(a.getAttribute("data-fu"), ""); trackEv("fitgo_" + v); if (po.ck !== CITY.key) { e.preventDefault(); goCity(po.ck, po.p, "#" + v); } }); });
     out.querySelectorAll("[data-aptgo]").forEach(function (b) { b.addEventListener("click", function () { openApt(+b.getAttribute("data-aptgo")); }); });
     out.querySelectorAll("[data-aptcmp]").forEach(function (b) { b.addEventListener("click", function () {
       var i = +b.getAttribute("data-aptcmp"), k = FIT.cmp.indexOf(i);
@@ -6293,7 +6297,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   var AIPRE = "";
   function drawAsk() {
     // 대상이 하나면 사이트에서 보고 있는 동네와 늘 같게 둔다 (무료 버튼도 그 동네 기준으로 계산)
-    if (AIC.places.length < 2) { if (AIC.src !== "apt" || AIC.places[0] !== state.place) { if (AIC.pre) { AIC.pre = ""; AIC.label = ""; } } AIC.places = state.place === "all" ? [] : [state.place]; }
+    var held = AIC.note && AIC.places.length === 1 && AIC.np === state.place; if (AIC.places.length < 2 && !held) { AIC.note = ""; if (AIC.src !== "apt" || AIC.places[0] !== state.place) { if (AIC.pre) { AIC.pre = ""; AIC.label = ""; } } AIC.places = state.place === "all" ? [] : [state.place]; }
     var qi = document.getElementById("chat-q"); if (AIPRE) { qi.value = AIPRE; AIPRE = ""; }
     if (!HM.sc) loadHomeMap(function () { if (screen === "ask" || !document.getElementById("aidock").hidden) drawAsk(); });
     drawAskCtx();
@@ -6739,8 +6743,8 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   function aptDeals(a) { return (a[11] || []).reduce(function (t, x) { return t + x[x.length - 1]; }, 0); }
   function aptPrice(a) { var L = (a[11] || []).slice().sort(function (x, y) { return y[y.length - 1] - x[x.length - 1]; })[0]; return L ? { t: won(L[1]), b: ["60㎡ 미만 소형", "59㎡", "84㎡", "대형"][L[0]] || "", n: L[L.length - 1] } : null; }
   function aptLi(i) {
-    var a = FIT.data.apts[i], pr = aptPrice(a);
-    return '<li><button type="button" data-ti="' + i + '">' + art(aptArt(a[3])) + "<span><b>" + esc(a[1]) + "</b><small>" + esc(a[2]) + " · " + (a[3] ? a[3] + "년" : "연도 자료 없음") + " · " + (a[8] ? nf(a[8]) + "세대" : "세대수 자료 없음") + "</small></span><em>" + (pr ? esc(pr.t) + "<small>" + esc(pr.b) + " · " + nf(pr.n) + "건</small>" : "<small>매매 거래 없음</small>") + "</em></button></li>";
+    var a = aptAt(i), pr = aptPrice(a);
+    return '<li><button type="button" data-ti="' + i + '">' + art(aptArt(a[3])) + "<span><b>" + esc(a[1]) + "</b><small>" + (screen === "fav" ? CN[aptCk(i)] + " " : "") + esc(a[2]) + " · " + (a[3] ? a[3] + "년" : "연도 자료 없음") + " · " + (a[8] ? nf(a[8]) + "세대" : "세대수 자료 없음") + "</small></span><em>" + (pr ? esc(pr.t) + "<small>" + esc(pr.b) + " · " + nf(pr.n) + "건</small>" : "<small>매매 거래 없음</small>") + "</em></button></li>";
   }
   function drawApts() {
     var box = document.getElementById("ap-list");
@@ -6825,9 +6829,9 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   var FAVA = []; try { FAVA = JSON.parse(localStorage.getItem(SK("dr:favapt")) || "[]").filter(function (x) { return typeof x === "string"; }); } catch (e) { FAVA = []; }
   function aptKey(a) { return a[0] + "|" + a[1] + "|" + a[2]; }
   function toggleFavA(i) {
-    var k = aptKey(FIT.data.apts[i]), n = FAVA.indexOf(k);
-    if (n >= 0) { FAVA.splice(n, 1); toast("관심 아파트에서 뺐어요"); } else if (FAVA.length >= 20) return toast("관심 아파트는 20곳까지 저장할 수 있어요"); else { FAVA.push(k); toast("관심 아파트에 저장했어요"); trackEv("fav"); }
-    try { localStorage.setItem(SK("dr:favapt"), JSON.stringify(FAVA)); } catch (e) {}
+    var ck = aptCk(i), A = favAptArr(ck), k = aptKey(aptAt(i)), n = A.indexOf(k);
+    if (n >= 0) { A.splice(n, 1); toast("관심 아파트에서 뺐어요"); } else if (A.length >= 20) return toast("관심 아파트는 도시마다 20곳까지 저장할 수 있어요"); else { A.push(k); toast("관심 아파트에 저장했어요"); trackEv("fav"); }
+    try { localStorage.setItem(FAKEY[ck], JSON.stringify(A)); } catch (e) {}
     if (screen === "fav") drawFav();
   }
   var FV = { tab: "town" };
@@ -6847,11 +6851,11 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
           '<button type="button" class="rowbtn" id="fv-add">' + ic("plus") + "<span>동네 추가하기</span><small>" + favAll().length + "곳 저장</small></button>";
       }
     } else if (FV.tab === "apt") {
-      if (!FAVA.length) h = emptyFav("building", "저장한 아파트가 없어요", "단지 상세에서 저장을 누르면 여기에 모여요.", '<a class="btn solid" href="#apts">아파트 찾기</a><a class="btn" href="#fit">맞춤추천 받기</a>');
-      else if (!FIT.data) { h = '<div class="card"><div class="skel skel-rows"></div></div>'; fitLoad(function () { if (screen === "fav") drawFav(); }); }
+      if (!FAVA.length && !FAVAO.length) h = emptyFav("building", "저장한 아파트가 없어요", "단지 상세에서 저장을 누르면 여기에 모여요.", '<a class="btn solid" href="#apts">아파트 찾기</a><a class="btn" href="#fit">맞춤추천 받기</a>');
+      else if (!FIT.data || (FAVAO.length && !FIT.od && !FIT.odFail)) { h = '<div class="card"><div class="skel skel-rows"></div></div>'; fitLoad(function () { var go = function () { if (screen === "fav") drawFav(); }; if (FAVAO.length) loadOD(go); else go(); }); }
       else {
-        var I = FAVA.map(function (k) { return FIT.data.apts.findIndex(function (a) { return aptKey(a) === k; }); }), live = I.filter(function (i) { return i >= 0; });
-        h = '<div class="card ap-list"><ul class="apl">' + I.map(function (i, n) { return i >= 0 ? aptLi(i) : "<li><p class=\"empty\">" + esc(FAVA[n].split("|")[1]) + " — 최근 12달 거래 자료에서 빠진 단지예요.</p></li>"; }).join("") + "</ul></div>" + (live.length > 1 ? '<button type="button" class="btn solid xl" id="fv-acmp">' + ic("scale") + "저장한 아파트 비교하기" + (live.length > 3 ? " (앞 3곳)" : "") + "</button>" : "");
+        var FA = favAptAll(), I = FA.map(function (x) { return x.i; }), live = I.filter(function (i) { return i >= 0; });
+        h = '<div class="card ap-list"><ul class="apl">' + I.map(function (i, n) { return i >= 0 ? aptLi(i) : "<li><p class=\"empty\">" + esc(FA[n].k.split("|")[1]) + (n >= FAVA.length && !FIT.od ? " — " + CN[OCK] + " 자료를 불러오지 못했어요." : " — 최근 12달 거래 자료에서 빠진 단지예요.") + "</p></li>"; }).join("") + "</ul></div>" + (live.length > 1 ? '<button type="button" class="btn solid xl" id="fv-acmp">' + ic("scale") + "저장한 아파트 비교하기" + (live.length > 3 ? " (앞 3곳)" : "") + "</button>" : "");
       }
     } else {
       var S = Object.keys(state.fav).map(function (k) { return byPk[k]; }).filter(Boolean);
@@ -6863,7 +6867,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
     on("fv-cmp", function () { var U2 = favAll().map(function (f) { return unitAt(f.p, f.ck); }).filter(Boolean); if (U2.length > 1 && U2[0] !== U2[1]) goCompare(U2[0].name, U2[1].name); else location.hash = "#compare"; });
     on("fv-add", function () { pickUnit("관심에 넣을 동네", "", function (n) { var o = placeOf(n, ""); if (o.p && favArr(o.ck).indexOf(o.p) < 0) toggleFavP(o.p, o.ck); }); });
     box.querySelectorAll("[data-fgo]").forEach(function (e) { e.onclick = function (ev) { ev.preventDefault(); goAny(e.getAttribute("data-p"), e.getAttribute("data-ck"), e.getAttribute("data-fgo")); }; });
-    on("fv-acmp", function () { FIT.cmp = FAVA.map(function (k) { return FIT.data.apts.findIndex(function (a) { return aptKey(a) === k; }); }).filter(function (i) { return i >= 0; }).slice(0, 3); openCompare(); });
+    on("fv-acmp", function () { FIT.cmp = favAptAll().map(function (x) { return x.i; }).filter(function (i) { return i >= 0; }).slice(0, 3); openCompare(); });
     on("fv-map", function () { state.favOnly = true; state.period = "all"; state.place = "all"; state.blank = true; changed(); location.hash = "#map"; });
   }
   function favCard(p, ck) {
@@ -6892,7 +6896,14 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
     else if (s === "map") { P1 = state.place === "all" ? [] : [state.place]; c.label = "개발지도"; }
     else if (s !== "home" && s !== "score" && state.place !== "all") P1 = [state.place];
     else if (s === "score" && SC.sel) P1 = [SC.as || SC.sel];
-    c.places = P1.filter(Boolean); AIC = c; trackEv("askai");
+    P1 = P1.filter(Boolean); trackEv("askai");
+    // AI는 한 번에 한 도시 자료만 본다 → 지금 도시 동네만 넘기고, 모두 다른 도시면 그 도시로 옮겨 묻는다
+    var far = P1.filter(function (n) { return s === "fav" ? !FAVP.length : HM.by && HM.by[n] && HM.by[n].city !== CITY.name; });
+    if (far.length && far.length === P1.length) { if (s === "fav") return goCity(OCK, far[0], "#ask"); var po = placeOf(far[0], ""); return goCity(po.ck, po.p, "#ask"); }
+    if (far.length) { P1 = P1.filter(function (n) { return far.indexOf(n) < 0; }); if (s === "fit") c.pre = "맞춤추천 결과 " + P1.map(function (n) { return (FIT.top.indexOf(n) + 1) + "위 " + n; }).join(", ") + ". "; }
+    if (s === "fav" && FAVP.length && FAVO.length) far = FAVO;
+    if (far.length) c.note = "AI는 한 번에 한 도시 자료만 봐요. " + CN[OCK] + " " + far.map(function (n) { return n.replace("(충주)", ""); }).slice(0, -1).concat(jo(far[far.length - 1].replace("(충주)", ""), "은", "는")).join(", ") + " 빼고 물어요.";
+    c.np = state.place; c.places = P1; AIC = c;
     if (o.q) AIPRE = o.q;
     if (isWide() && screen !== "ask") { dockAsk(true); drawAsk(); document.getElementById("chat-q").focus(); } else if (screen === "ask") drawAsk(); else location.hash = "#ask";
   }
@@ -6912,7 +6923,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   }
   function drawAskCtx() {
     var el = document.getElementById("ask-ctx"), one = AIC.places.length === 1 && HM.by ? scUnit(AIC.places[0]) : null;
-    el.innerHTML = (one ? townShape(one.name) : art(AIC.places.length ? "score" : "any", "ctx-a")) + '<div class="ac-m"><small>' + (AIC.places.length ? "질문 대상" + (AIC.label ? " · " + esc(AIC.label) : "") : "질문 대상") + "</small>" + (AIC.places.length ? '<span class="ac-c">' + AIC.places.map(function (p, i) { return '<button type="button" class="ctxchip" data-cx="' + i + '" aria-label="' + esc(p) + ' 대상에서 빼기">' + esc(p) + ic("x") + "</button>"; }).join("") + "</span>" : "<b>" + esc(CITY.name) + " 전체</b>") + "</div>" + (AIC.places.length < 2 ? '<button type="button" class="btn" id="ac-add">' + (AIC.places.length ? "바꾸기" : "동네 고르기") + "</button>" : "");
+    el.innerHTML = (one ? townShape(one.name) : art(AIC.places.length ? "score" : "any", "ctx-a")) + '<div class="ac-m"><small>' + (AIC.places.length ? "질문 대상" + (AIC.label ? " · " + esc(AIC.label) : "") : "질문 대상") + "</small>" + (AIC.places.length ? '<span class="ac-c">' + AIC.places.map(function (p, i) { return '<button type="button" class="ctxchip" data-cx="' + i + '" aria-label="' + esc(p) + ' 대상에서 빼기">' + esc(p) + ic("x") + "</button>"; }).join("") + "</span>" : "<b>" + esc(CITY.name) + " 전체</b>") + (AIC.note && AIC.places.length ? '<p class="ac-note">' + esc(AIC.note) + "</p>" : "") + "</div>" + (AIC.places.length < 2 ? '<button type="button" class="btn" id="ac-add">' + (AIC.places.length ? "바꾸기" : "동네 고르기") + "</button>" : "");
     fillShapes(el);
     el.querySelectorAll("[data-cx]").forEach(function (b) { b.onclick = function () { AIC.places.splice(+b.getAttribute("data-cx"), 1); AIC.pre = ""; if (AIC.places.length < 2) AIC.label = ""; if (AIC.src !== "compare" && state.place !== "all") { state.place = "all"; changed(); } else drawAsk(); }; });
     var a = document.getElementById("ac-add"); if (a) a.onclick = function () { pickUnit("어느 동네에 대해 물어볼까요?", "", function (n) { var po = placeOf(n, ""); if (po.ck !== CITY.key) return goCity(po.ck, po.p, "#ask"); AIC = { src: "town", places: [n], pre: "", label: "" }; var p = po.p; if (p && p !== state.place) { state.place = p; changed(); } else drawAsk(); }, function (ck) { if (ck !== CITY.key) return goCity(ck, "", "#ask"); AIC.places = []; if (state.place !== "all") { state.place = "all"; changed(); } else drawAsk(); }); };
@@ -6930,7 +6941,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   }
   function askSugs() {
     var P1 = AIC.places, a = (P1[0] || "").replace(/\(.*?\)/g, ""), b = (P1[1] || "").replace(/\(.*?\)/g, "");
-    if (AIC.src === "fit") return ["1위와 2위는 무엇이 달라?", "아쉬운 점이 가장 적은 곳은?"];
+    if (AIC.src === "fit") return AIC.note ? AIC.places.length > 1 ? ["이 동네들은 무엇이 달라?", "아쉬운 점이 가장 적은 곳은?"] : ["이 동네의 장점과 아쉬운 점은?", "최근에 새로 짓는 건물이 있어?"] : ["1위와 2위는 무엇이 달라?", "아쉬운 점이 가장 적은 곳은?"];
     if (AIC.src === "apt") return ["이 단지 거래는 많은 편이야?", "이 동네 다른 단지와 비교하면 어때?"];
     if (P1.length > 1) return ["교육이랑 생활 편의는 어디가 더 좋아?", a + "의 장단점을 알려 줘"];
     if (AIC.src === "map") return [(a || CITY.name) + "에 최근 뭐가 들어와?", "큰 개발사업이 근처에 있어?"];
@@ -6946,7 +6957,7 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
     bar.hidden = screen === "home" || screen === "";
     if (bar.hidden) return;
     if (screen === "score") { t = "점수지도"; back = false; }
-    else if (screen === "fit") { var res = FIT.view === "result"; t = res ? "추천 결과" : "맞춤추천"; back = res; a = res ? '<button type="button" class="btn" id="fit-edit">' + ic("sliders") + "조건 수정</button>" : reg; }
+    else if (screen === "fit") { var res = FIT.view === "result"; t = res ? "추천 결과" : "맞춤추천"; back = res; a = res ? '<button type="button" class="btn" id="fit-edit">' + ic("sliders") + "조건 수정</button>" : ""; }
     else if (screen === "ask") { t = "터놓고 AI"; back = false; a = '<button type="button" class="btn ghost" id="ask-new">새 질문' + ic("plus") + "</button>"; }
     else if (screen === "fav") { t = "관심"; back = false; }
     else if (screen === "map") { t = "개발지도"; a = placeBtn(); }
@@ -7162,6 +7173,35 @@ body.rb-on .pagebar [data-placepick], body.rb-on #map-place { display: none; }
   function needOtherTrades(cb) {
     if (OT.d || OT.failed) return cb(); if (OT.loading) return; OT.loading = true;
     fetch(window.TN_CITIES[OCK].dir + "trades.js", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { OT.d = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); OT.loading = false; cb(); }).catch(function () { OT.loading = false; OT.failed = true; cb(); });
+  }
+  // 맞춤추천 후보: 전체(기본) / 청주만 / 충주만. 계산식은 그대로 두고 후보 동네만 넓힌다
+  // 동네 백분위(p)는 처음부터 84곳을 함께 매긴 값이고, 새 허가·멈춘 곳·상가·대형마트 순위는 고른 후보 안에서 매긴다
+  FIT.od = null; FIT.odWait = []; FIT.odFail = false;
+  function loadOD(cb) {
+    if (FIT.od) return cb(); FIT.odWait.push(cb); if (FIT.odWait.length > 1) return; FIT.odFail = false;
+    var end = function () { var w = FIT.odWait; FIT.odWait = []; w.forEach(function (f) { f(); }); };
+    fetch(window.TN_CITIES[OCK].dir + "fit.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { FIT.od = d; end(); }).catch(function () { FIT.odFail = true; end(); });
+  }
+  function fitScope() { return fitPick("city") || "all"; }
+  function fitPool() {
+    var sc = fitScope(), a = FIT.data, b = FIT.od; if (!a) return null; if (sc === CITY.name) return a; if (!b) return null; if (sc !== "all") return b;
+    var x = CJ ? b : a, y = CJ ? a : b; return { meta: a.meta, apts: x.apts.concat(y.apts), units: x.units.concat(y.units) };   // 어느 도시로 들어와도 순서가 같게 청주 먼저
+  }
+  function fitWait(msg) {
+    fitSay(msg, "자료를 불러오는 중이에요…");
+    fitLoad(function () { if (fitScope() === CITY.name) return fitRun(); loadOD(function () { if (fitPool()) { fitSay(msg, ""); fitRun(); } else fitSay(msg, CN[OCK] + " 자료를 불러오지 못했어요. 잠시 뒤 다시 누르거나 첫 단계에서 '" + CITY.name + "만'을 골라 주세요.", "err"); }); });
+  }
+  // 단지 번호: 지금 도시 단지가 앞, 다른 도시 단지가 뒤
+  function aptAt(i) { var n = FIT.data ? FIT.data.apts.length : 0; return i < n ? FIT.data && FIT.data.apts[i] : FIT.od ? FIT.od.apts[i - n] : null; }
+  function aptCk(i) { return FIT.data && i < FIT.data.apts.length ? CITY.key : OCK; }
+  function aptIdx(a) { var k = FIT.data.apts.indexOf(a); return k >= 0 ? k : FIT.od ? FIT.data.apts.length + FIT.od.apts.indexOf(a) : -1; }
+  function aptCity(a) { return CN[aptCk(aptIdx(a))]; }
+  var FAKEY = { cheongju: "dr:favapt", chungju: "dr:favapt:chungju" }, FAVAO = [];
+  try { FAVAO = JSON.parse(localStorage.getItem(FAKEY[OCK]) || "[]").filter(function (x) { return typeof x === "string"; }).slice(0, 20); } catch (e) { FAVAO = []; }
+  function favAptArr(ck) { return ck === CITY.key ? FAVA : FAVAO; }
+  function favAptAll() {
+    var f = function (L, D, base) { return L.map(function (k) { var i = D ? D.apts.findIndex(function (a) { return aptKey(a) === k; }) : -1; return { k: k, i: i < 0 ? -1 : base + i }; }); };
+    return f(FAVA, FIT.data, 0).concat(f(FAVAO, FIT.od, FIT.data ? FIT.data.apts.length : 0));
   }
 
   // ---------- 화면 전환: 주소(#home #map #supply #analysis #stall #p=번호)가 화면을 정한다. 뒤로 가기도 그대로 된다.
