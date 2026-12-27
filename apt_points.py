@@ -65,6 +65,15 @@ def items_of(j):
     return it or [], int(b.get("totalCount") or 0)
 
 
+def households(it):
+    """총세대수. 새 버전(V6)의 kaptdaCnt는 면적별 세대수를 두 번 더해 부풀려진 단지가 많아 hoCnt를 쓴다. hoCnt 칸이 아예 없는 예전 응답만 kaptdaCnt"""
+    v = it.get("hoCnt") if "hoCnt" in it else it.get("kaptdaCnt")
+    try:
+        return int(float(v or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def kapt():
     """K-apt 단지 목록 + 기본 정보 → kapt.json {단지코드: [이름, 법정동코드, 주소, 세대수, 사용승인일]}"""
     K = load("kapt.json", {"meta": {}, "apts": {}})
@@ -98,7 +107,7 @@ def kapt():
             continue
         it = its[0] if its else {}
         K["apts"][c] = [it.get("kaptName") or codes[c][0], str(it.get("bjdCode") or codes[c][1]), it.get("kaptAddr") or "",
-                        int(it.get("kaptdaCnt") or 0), str(it.get("kaptUsedate") or "")]
+                        households(it), str(it.get("kaptUsedate") or "")]
         time.sleep(0.1)
     for c in list(K["apts"]):
         if c not in codes:   # 목록에서 빠진 단지
