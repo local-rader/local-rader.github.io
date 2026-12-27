@@ -1,0 +1,32 @@
+# 개편 화면 미리보기 배포 (시험 브랜치 전용). turnoko-preview 하나만 올린다. main에 병합하지 않는다
+name: 개편 미리보기 배포
+on:
+  push:
+    branches: [redesign-v3-maptest]
+    paths: ["preview/**", "index.html", ".github/workflows/preview.yml"]
+permissions:
+  contents: read
+concurrency: { group: preview, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER: wrangler@3.114.16
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: python3 preview/build.py
+      - name: 배포
+        working-directory: preview
+        run: npx --yes "$WRANGLER" deploy
+      - name: 확인
+        run: |
+          SUB=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r '.result.subdomain // empty')
+          U="https://turnoko-preview.$SUB.workers.dev"; echo "주소: $U"
+          for i in $(seq 1 12); do C=$(curl -s -o /dev/null -w '%{http_code}' "$U/" || true); [ "$C" = "200" ] && break; echo "준비 중($C)"; sleep 10; done
+          curl -sI "$U/" | grep -i "http/\|x-robots"; for f in data.js fit.json redev.json chungju/data.js home-map.json; do echo "$f $(curl -s -o /dev/null -w '%{http_code}' "$U/$f")"; done
+          curl -s "$U/" | grep -c "미리보기 · 운영 사이트 아님"

@@ -1,0 +1,6 @@
+# 개편 화면 미리보기 (정적 파일만). 운영 서버 turnoko-ai, turnoko-admin과 무관
+name = "turnoko-preview"
+compatibility_date = "2025-01-01"
+workers_dev = true
+[assets]
+directory = "./dist"
