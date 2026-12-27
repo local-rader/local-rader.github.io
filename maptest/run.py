@@ -57,3 +57,4 @@ def run(p,name,w,h,mobile):
 with sync_playwright() as p:
     run(p,'m',390,844,True); run(p,'pc',1440,900,False)
 json.dump(res,open('maptest/out/result.json','w'),ensure_ascii=False,indent=1)
+# 3차
