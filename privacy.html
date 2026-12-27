@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png">
 <style>
-  :root { --bg:#F7F8FA; --ink:#1B2430; --ink-2:#4A5562; --rule:#DDE2E8; --brand:#16325C; }
+  :root { --bg:#F5F8FC; --ink:#142C49; --ink-2:#4A617B; --rule:#DCE5EF; --brand:#155CDB; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#121820; --ink:#E8EDF3; --ink-2:#B5BFCC; --rule:#2A3440; --brand:#8FB4E8; } }
   :root[data-theme="dark"] { --bg:#121820; --ink:#E8EDF3; --ink-2:#B5BFCC; --rule:#2A3440; --brand:#8FB4E8; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,"Malgun Gothic","맑은 고딕",sans-serif; line-height:1.7; word-break:keep-all; }
@@ -34,7 +34,9 @@
   <table>
     <tr><th>항목</th><th>내용</th><th>보관 위치</th></tr>
     <tr><td>관심 필지</td><td>표시해 둔 필지 번호</td><td>브라우저 저장소 (직접 지우기 전까지)</td></tr>
-    <tr><td>화면 설정</td><td>기간, 동네, 정렬, 원 크기, 비교할 지역 등</td><td>브라우저 저장소</td></tr>
+    <tr><td>관심 동네·아파트</td><td>저장한 동네 이름과 아파트 단지 이름</td><td>브라우저 저장소 (직접 지우기 전까지)</td></tr>
+    <tr><td>최근 검색</td><td>검색으로 연 동네·아파트 이름과 검색어 최대 6개 (검색창에서 지울 수 있음)</td><td>브라우저 저장소 (직접 지우기 전까지)</td></tr>
+    <tr><td>화면 설정</td><td>기간, 동네, 정렬, 지도 점 크기와 색, 비교할 지역 등</td><td>브라우저 저장소</td></tr>
     <tr><td>AI 질문 기기 번호</td><td>AI 질문 횟수를 세기 위한 무작위 번호 (이름·연락처와 연결되지 않음)</td><td>브라우저 저장소</td></tr>
     <tr><td>방문 표시</td><td>오늘 방문을 이미 셌는지 표시하는 날짜 (하루에 한 번만 세기 위함)</td><td>브라우저 저장소</td></tr>
   </table>
@@ -43,9 +45,9 @@
   <h2>2. 외부 서비스</h2>
   <ul>
     <li><b>카카오맵</b>: 지도를 불러오기 위해 카카오 서버에 접속합니다. 이때 접속 기기의 IP 주소 등 기본 접속 정보가 카카오에 전달될 수 있습니다. 카카오의 개인정보 처리는 카카오 정책을 따릅니다.</li>
-    <li><b>맞춤 추천 통근 시간</b>: '나한테 맞는 동네는?'에서 직장이나 자주 가는 곳을 넣으면, 그 주소나 장소 이름은 이용자의 브라우저에서 카카오 주소·장소 검색으로 바로 찾습니다. 통근 시간을 잴 때는 그 위치와 추천된 동네의 중심 위치를 <b>약 100m 단위로 줄여서</b> 터놓고 서버(Cloudflare)를 거쳐 카카오 길찾기에 보냅니다. 예산·가족 등 다른 입력값은 보내지 않으며, 위치와 입력한 주소는 저장하지 않습니다.</li>
+    <li><b>맞춤 추천 통근 시간</b>: '맞춤추천'에서 직장이나 자주 가는 곳을 넣으면, 그 주소나 장소 이름은 이용자의 브라우저에서 카카오 주소·장소 검색으로 바로 찾습니다. 통근 시간을 잴 때는 그 위치와 추천된 동네의 중심 위치를 <b>약 100m 단위로 줄여서</b> 터놓고 서버(Cloudflare)를 거쳐 카카오 길찾기에 보냅니다. 예산·가족 등 다른 입력값은 보내지 않으며, 위치와 입력한 주소는 저장하지 않습니다.</li>
     <li><b>GitHub Pages</b>: 이 사이트를 호스팅합니다. 접속 기록은 GitHub 정책을 따릅니다.</li>
-    <li><b>AI 질문 (Cloudflare, Anthropic)</b>: 'AI 질문' 화면에서 직접 쓴 질문을 보내면, 질문 내용과 고른 동네가 중계 서버(Cloudflare Workers)를 거쳐 Anthropic의 Claude로 전달되어 답을 만듭니다. 우리동네 터놓고는 질문과 답을 저장하지 않습니다. 질문 횟수를 세기 위해 기기 번호와 접속 IP 주소를 한 방향 암호(해시)로 바꾼 값과 횟수만 최대 8일 보관합니다. 전달된 내용의 처리는 Cloudflare와 Anthropic의 정책을 따릅니다. 질문 버튼은 기기 안에서 계산하므로 외부로 보내지 않습니다.</li>
+    <li><b>AI 질문 (Cloudflare, Anthropic)</b>: 'AI 질문' 화면에서 직접 쓴 질문을 보내면, 질문 내용과 보고 있던 동네(비교·추천 결과에서 물으면 그 동네들) 이름이 중계 서버(Cloudflare Workers)를 거쳐 Anthropic의 Claude로 전달되어 답을 만듭니다. 우리동네 터놓고는 질문과 답을 저장하지 않습니다. 질문 횟수를 세기 위해 기기 번호와 접속 IP 주소를 한 방향 암호(해시)로 바꾼 값과 횟수만 최대 8일 보관합니다. 전달된 내용의 처리는 Cloudflare와 Anthropic의 정책을 따릅니다. 질문 버튼은 기기 안에서 계산하므로 외부로 보내지 않습니다.</li>
   </ul>
   <p>AI 질문창에는 이름, 연락처, 주민등록번호 같은 개인정보를 적지 마세요.</p>
   <p><b>방문 통계</b>: 사이트 운영을 위해 브라우저마다 하루 한 번, 방문했다는 사실과 들어온 사이트 이름(예: instagram.com, 검색 사이트), 기기 종류(휴대폰·태블릿·PC)만 위의 중계 서버(Cloudflare Workers)로 보내 합계를 냅니다. 기기 번호, IP 주소와 전체 주소는 저장하지 않으며, 기록은 400일 뒤 자동으로 지워집니다.</p>
