@@ -17,7 +17,7 @@ jobs:
           sudo apt-get install -y -q fonts-noto-cjk >/dev/null
           pip install -q playwright && python -m playwright install --with-deps webkit >/dev/null
       - continue-on-error: true
-        run: python prodcheck/check.py
+        run: python prodcheck/near.py
       - if: always()
         run: |
           git config user.name maptest; git config user.email maptest@users.noreply.github.com
