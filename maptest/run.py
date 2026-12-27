@@ -26,13 +26,32 @@ def run(p,name,w,h,mobile):
     def shot(k): g.screenshot(path=f'maptest/out/{name}_{k}.jpg',type='jpeg',quality=78)
     def go(hs,t=5000):
         g.goto('https://turnoko.kr/'+hs); g.wait_for_timeout(t)
-    for k,hs in [('home',''),('score','#score'),('map','#map'),('near','#near/가경동'),('report','#report/가경동'),('fit','#fit')]:
+    for k,hs in [('home',''),('score','#score'),('map','#map'),('near','#near/가경동'),('report','#report/가경동'),('popu','#popu'),('aging','#aging')]:
         go('?r='+k+hs,7000)
         step(k+' SDK', lambda: g.evaluate("!!(window.kakao&&kakao.maps&&kakao.maps.Map)"))
         step(k+' 화면', lambda: g.evaluate("""()=>{const v=[...document.querySelectorAll('img')].filter(i=>/daumcdn|kakaocdn|map\\d?\\./.test(i.src)&&i.offsetParent&&i.complete&&i.naturalWidth>0);const r=document.querySelector('.scr.on,.screen.on,[data-scr].on');return '지도 그림 '+v.length+'장, 가로 넘침 '+(document.documentElement.scrollWidth-innerWidth)}"""))
+        if k in('popu','aging','near'): g.evaluate("()=>{const e=document.querySelector('.agmap');if(e)e.scrollIntoView({block:'center'})}"); g.wait_for_timeout(1500)
         shot(k)
+        if k=='map':
+            step('화면 위치 0', lambda: g.evaluate('scrollY')==0)
+            g.click('#mapopt summary'); g.wait_for_timeout(500); shot('mapopt'); g.click('#mapopt summary')
+            step('가림 확인', lambda: g.evaluate('''()=>{const a=['#mz-in','#mz-out','#map-full','#mapopt summary'].map(s=>{const r=document.querySelector(s).getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return s+':'+!!e.closest(s)});return a.every(x=>x.endsWith('true'))?a.join(' '):(()=>{throw a.join(' ')})()}'''))
+            g.click('#map-full'); g.wait_for_timeout(2500); shot('map_full'); g.click('#map-full'); g.wait_for_timeout(1500)
+    go('?r=nr#near',4000); g.fill('#nr-q','청주시청'); g.press('#nr-q','Enter'); g.wait_for_timeout(5000)
+    step('생활권 지도', lambda: g.evaluate("()=>{const e=document.getElementById('nr-map');e.scrollIntoView({block:'center'});return [...e.querySelectorAll('img')].filter(i=>i.naturalWidth>0).length+'장'}")); g.wait_for_timeout(1500); shot('nrmap')
+    go('?r=c&city=chungju#map',8000); shot('map_cj')
     go('?r=m2#map',7000)
-    step('확대', lambda:(g.evaluate("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&/확대/.test(b.getAttribute('aria-label')||b.title||b.textContent));if(!b)throw 'no 확대';b.click();b.click();return 1}"),g.wait_for_timeout(3000),shot('map_zoom'),True)[-1])
+    for _ in range(3): g.click('#mz-in'); g.wait_for_timeout(900)
+    g.wait_for_timeout(1500); shot('map_zoom')
+    def pin():
+        r=g.evaluate("()=>{const r=document.getElementById('mapcv').getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
+        for a in range(3,17):
+            for b in range(4,17):
+                x=r[0]+r[2]*a/20; y=r[1]+r[3]*b/20
+                (g.touchscreen.tap if mobile else g.mouse.click)(x,y); g.wait_for_timeout(60)
+                if g.evaluate("location.hash.startsWith('#p=')||document.body.classList.contains('sheet-open')"): return g.evaluate("document.querySelector('.sheet').innerText.slice(0,60)")
+        return False
+    step('점 누르기', pin); g.wait_for_timeout(1200); shot('map_pin')
     res.append([name,'오류 없음',not errs,errs]); res.append([name,'카카오 응답(정상/실패)',tiles[1]==0,tiles]); print(errs,tiles)
     b.close()
 with sync_playwright() as p:
