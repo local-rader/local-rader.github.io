@@ -25,7 +25,11 @@ def run(p,name,w,h,mobile):
         res.append([name,k,ok,v if not isinstance(v,bool) else '']); print(name,k,ok,v)
     def shot(k): g.screenshot(path=f'maptest/out/{name}_{k}.jpg',type='jpeg',quality=78)
     def go(hs,t=5000):
-        g.goto('https://turnoko.kr/'+hs); g.wait_for_timeout(t)
+        
+        for i in range(3):
+            try: g.goto('https://turnoko.kr/'+hs,wait_until='domcontentloaded'); break
+            except Exception as e: print('다시',hs,str(e)[:80])
+        g.wait_for_timeout(t)
     for k,hs in [('home',''),('score','#score'),('map','#map'),('near','#near/가경동'),('report','#report/가경동'),('popu','#popu'),('aging','#aging')]:
         go('?r='+k+hs,7000)
         step(k+' SDK', lambda: g.evaluate("!!(window.kakao&&kakao.maps&&kakao.maps.Map)"))

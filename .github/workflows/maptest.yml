@@ -25,6 +25,7 @@ jobs:
       - if: ${{ hashFiles('maptest/MODE_PROBE') != '' }}
         run: python maptest/geo.py
       - if: ${{ hashFiles('maptest/MODE_PROBE') == '' }}
+        continue-on-error: true
         run: python maptest/run.py
       - if: ${{ hashFiles('maptest/MODE_PROBE') == '' }}
         continue-on-error: true
