@@ -1,0 +1,28 @@
+/* 우리동네 터놓고 디자인 기준 (2026-12 리디자인)
+   - 바탕은 옅은 푸른 회색, 내용은 흰 면. 그림자 대신 면과 여백으로 나눈다
+   - 파랑은 누르는 것과 점수, 보라는 AI에만 쓴다
+   - 상태 색은 어디서나 같다: 허가=파랑(동그라미), 착공=주황(네모), 사용승인=초록(마름모), 장기 미진행=빨강
+   - 간격은 4·8의 배수, 글자는 34 / 24 / 18 / 16 / 14 / 13 */
+:root {
+  --bg: #F5F8FC; --surface: #FFFFFF; --surface-2: #F1F5FB; --panel: #FFFFFF;
+  --ink: #142C49; --ink-2: #4A617B; --ink-3: #566C84; --navy: #142C49;
+  --rule: #E3EAF2; --rule-2: #C9D6E4;
+  --brand: #155CDB; --brand-ink: #FFFFFF; --accent: #155CDB; --accent-soft: #E7F0FE; --sky: #4C8DF0;
+  --ai: #7047EB; --ai-ink: #5732C4; --ai-soft: #F0EBFE;
+  --s-permit: #155CDB; --s-work: #E99A18; --s-work-ink: #8A5600; --s-done: #007D74; --s-done-ink: #00766E; --s-stall: #DC4545; --s-stall-ink: #C03030;
+  --ca: #155CDB; --cb: #007D74;
+  --m1: #DDE9FC; --m2: #ABCBF9; --m3: #6FA3F0; --m4: #2C6BDF; --m5: #0F3C9B; --nd-bg: #EDF0F4; --nd-ln: #C2CBD6;
+  --c-house: #E2B400; --c-shop: #D45A78; --c-edu: #3A78CF; --c-care: #2A9886; --c-ind: #8660B4; --c-etc: #7C8893; --c-none: #C3C9CE;
+  --focus: #155CDB; --r-card: 16px; --r-ctl: 12px; --r-chip: 10px; --r-pill: 999px;
+  --bar-h: 56px; --nav-h: 0px; --side-w: 400px; --track: #E6EDF6; --safe-b: env(safe-area-inset-bottom, 0px);
+  --font: "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1724; --surface: #152233; --surface-2: #1B2B3F; --panel: #152233; --ink: #EAF1F9; --ink-2: #B4C3D4; --ink-3: #93A5B9; --navy: #EAF1F9;
+    --rule: #24374D; --rule-2: #35506D; --brand: #6BA2FF; --brand-ink: #07172C; --accent: #83B1FF; --accent-soft: #1B3354; --sky: #5A97F5;
+    --ai: #A78BFA; --ai-ink: #C9B8FF; --ai-soft: #2A2348; --s-permit: #83B1FF; --s-work: #F0AC3C; --s-work-ink: #F3BB60; --s-done: #3CC2B4; --s-done-ink: #55CFC2; --s-stall: #F07A7A; --s-stall-ink: #F59A9A;
+    --ca: #6BA2FF; --cb: #3CC2B4; --m1: #1D3250; --m2: #26497A; --m3: #3568AE; --m4: #5B94E8; --m5: #A9CBFF; --nd-bg: #1A2634; --nd-ln: #3A4A5D; --c-none: #4A545E; --track: #24374D; --focus: #83B1FF; color-scheme: dark;
+  }
+}

@@ -1,0 +1,14 @@
+/* 청주·충주 함께 보기 */
+.sc-city { margin: 10px 0 2px; } .sc-city button { min-height: 44px; }
+.cityl text { font-size: 13px; font-weight: 700; fill: var(--ink-2); text-anchor: middle; pointer-events: none; }
+.sc-svg svg.zoomed .cityl { display: none; }
+.hm-top li button span { min-width: 0; } .hm-top li span b { display: block; line-height: 1.25; } .hm-top li span small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.3; }
+.newsl .nd em { display: block; font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--ink-3); }
+.pick-all { display: flex; gap: 8px; margin: 0 0 8px; } .pp-city { margin: 18px 0 8px; font-size: 17px; }
+.hf li button[data-fgo] { cursor: pointer; }
+#hmsvg .cityl text { font-size: 21px; } html:not(.touch) #hmsvg .cityl text { font-size: 14px; }
+.axrank button { grid-template-columns: 24px minmax(0, 1.7fr) minmax(0, 1fr) 40px; }
+.pp-sec .favbar[hidden], .pp-sec[hidden], .pp-fav[hidden] { display: none; }
+.sc-svg:has(svg[data-sc="all"]) ~ .sc-zoom { right: auto; left: 10px; }
+.fchips.c3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .fchips.c3 button { justify-content: center; text-align: center; }
+.ac-note { margin: 4px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
