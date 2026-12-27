@@ -1,0 +1,25 @@
+name: 개편 지도 시험 (시험 브랜치 전용)
+on:
+  push:
+    branches: [redesign-v3-maptest]
+    paths: ["maptest/run.py", ".github/workflows/maptest.yml"]
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get install -y -q fonts-noto-cjk >/dev/null
+          pip install -q playwright
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -days 2 -subj /CN=turnoko.kr
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+          python maptest/run.py
+      - if: always()
+        run: |
+          git config user.name maptest; git config user.email maptest@users.noreply.github.com
+          git add maptest/out && git commit -qm "지도 시험 결과" && git push -q
