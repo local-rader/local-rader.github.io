@@ -41,6 +41,13 @@ def run(p,name,w,h,mobile):
             g.click('#mapopt summary'); g.wait_for_timeout(500); shot('mapopt'); g.click('#mapopt summary')
             step('가림 확인', lambda: g.evaluate('''()=>{const a=['#mz-in','#mz-out','#map-full','#mapopt summary'].map(s=>{const r=document.querySelector(s).getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return s+':'+!!e.closest(s)});return a.every(x=>x.endsWith('true'))?a.join(' '):(()=>{throw a.join(' ')})()}'''))
             g.click('#map-full'); g.wait_for_timeout(2500); shot('map_full'); g.click('#map-full'); g.wait_for_timeout(1500)
+    # 도시 단추 없이: 홈에서 다른 도시 주소·지번 찾기
+    def home(q,btn):
+        go('?city=cheongju&r=h'+str(len(res))+'#home',4000); g.fill('#home-q',q); g.wait_for_timeout(2500); l=g.locator('#home-sug button',has_text=btn); (l.tap if mobile else l.click)(); g.wait_for_timeout(8000)
+        return g.url[-30:]+' '+(g.inner_text('#nr-out')[:60] if 'near' in g.url else g.inner_text('#vt-list')).replace('\n',' ')
+    step('홈 단추 없음', lambda: g.locator('.appbar .regionbtn').count()==0)
+    for q in ('충주시청','연수동 1450','충북대학교병원','탄금공원'): step('홈 주소 '+q, lambda: home(q,'주변 생활'))
+    step('홈 지번 연수동 1', lambda: home('연수동 1','개발지도에서')); shot('home_site')
     # 진짜 카카오 주소 검색으로 직장을 넣고 두 도시에서 추천
     def fit(q):
         go('?city=cheongju&r=f'+str(len(res))+'#fit',4500); T=lambda l:(l.tap if mobile else l.click)()

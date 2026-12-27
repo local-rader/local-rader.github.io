@@ -318,3 +318,40 @@
       (hi ? '<p class="fvc-t">' + art(AX_ART[hi.a]) + "<span><b>" + T1[hi.a] + "</b><small>여섯 분야 중 " + hi.a + " 점수가 가장 높아요</small></span></p>" : "") + (u ? axMini(u) : "") +
       '<details class="fold in"><summary>' + line + '</summary><div class="fvc-k">' + (o ? S("map", "허가·착공·완공 (최근 3달)", nf(o.pms) + " · " + nf(o.st) + " · " + nf(o.done)) + S("supply", "공사 중", nf(o.building) + "곳") : "") + S("aging", "30년 넘은 건물", here ? (o.ag && o.ag.n ? pct(o.ag.a30, o.ag.n) + "%" : "–") : "보기") + S("trade", "아파트 거래 " + (here ? o.trRange || "" : ""), here ? (o.tr3 != null ? nf(o.tr3) + "건" : "–") : "보기") + "</div></details></article>";
   }
+/*@@ findTowns */
+  function findTowns(q) {   // 두 도시 동네를 같은 순서로. '충주 연수동'처럼 도시를 붙이면 그 도시만
+    var m = /^(청주|충주)(?:시|\s)?\s*(.*)$/.exec(q.trim()), only = m && m[2].replace(/\s+/g, "") ? CK[m[1]] : "", k = (only ? m[2] : q).replace(/\s+/g, ""), out = [], G = (PIDX || {})[OCK] || {};
+    var hit = function (a) { var b = a.replace(/\s+/g, ""); return b.indexOf(k) === 0 ? 0 : b.indexOf(k) > 0 ? 1 : -1; };
+    var add = function (a, ck) { if (only && only !== ck) return; var h = hit(a); if (h >= 0) out.push({ n: a, o: h, city: ck }); };
+    GU_LIST.concat(areas).forEach(function (a) { add(a, CITY.key); });
+    Object.keys(G).forEach(function (g) { G[g].forEach(function (a) { add(a, OCK); }); });
+    return out.sort(function (a, b) { return a.o - b.o || a.n.length - b.n.length || a.n.localeCompare(b.n, "ko") || (a.city < b.city ? -1 : 1); });
+  }
+/*@@ findApts */
+  function findApts(q) {
+    if (!FIT.data) return [];
+    var k = q.replace(/\s+/g, "").toLowerCase(), N = FIT.data.apts.length + (FIT.od ? FIT.od.apts.length : 0), out = [];
+    for (var i = 0; i < N; i++) { var a = aptAt(i), n = String(a[1]).replace(/\s+/g, "").toLowerCase(), p = n.indexOf(k); if (p >= 0 || (a[0] + n).indexOf(k) >= 0 || (CN[aptCk(i)] + n).indexOf(k) >= 0) out.push({ i: i, o: p < 0 ? 9 : p, hh: a[8] || 0 }); }
+    return out.sort(function (a, b) { return a.o - b.o || b.hh - a.hh; });
+  }
+/*@@ goTown */
+  function goTown(n, city) {
+    city = city || CITY.key; addRecent({ k: "town", l: n, ck: city });
+    if (city !== CITY.key) return goCity(city, n, "#report");
+    goPlace(n, "report");
+  }
+/*@@ goSite */
+  function siteHits(R, q) { var k = q.replace(/\s+/g, ""); return (R || []).filter(function (r) { return (r.addr + (r.name || "") + (r.purp || "") + r.use).replace(/\s+/g, "").indexOf(k) >= 0; }).length; }
+  function handOff(k, q) { try { sessionStorage.setItem("tn:go", JSON.stringify({ k: k, q: q })); } catch (e) {} goCity(OCK, "", k === "near" ? "#near" : "#map"); }   // 다른 도시 화면으로 검색어를 한 번만 넘긴다
+  function showSite(q) { state.q = q; state.ev = "all"; state.period = "all"; state.place = "all"; document.getElementById("q").value = q; changed(); location.hash = "#map"; }
+  function goSite(q) {
+    addRecent({ k: "site", l: q });
+    var m = /^(청주|충주)(?:시|\s)\s*(.+)$/.exec(q.trim()), v = m ? m[2] : q;
+    if (m) return CK[m[1]] === CITY.key ? showSite(v) : handOff("site", v);
+    if (siteHits(rows, v)) return showSite(v);
+    toast("찾는 중이에요…"); needOther(function () { if (siteHits(OTHER.all, v)) handOff("site", v); else showSite(v); });   // 지금 도시에 없으면 다른 도시에서 찾는다
+  }
+/*@@ goApt */
+  function goApt(i) { var a = aptAt(i); addRecent({ k: "apt", l: a[1], u: a[0], ck: aptCk(i) }); openApt(i); }
+/*@@ saveRecent */
+  function saveRecent() { try { localStorage.setItem("tn:recent", JSON.stringify(RECENT)); localStorage.removeItem("tn:recent:chungju"); } catch (e) {} }

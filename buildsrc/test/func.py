@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.press('#home-q','Enter'); pg.wait_for_timeout(700); ck('검색 → 동네 분석','report/가경동' in H(),H())
     go('home'); pg.click('#home-q'); pg.wait_for_timeout(300); ck('최근 검색','가경동' in T('#home-sug')); pg.click('[data-clr]'); pg.wait_for_timeout(200); ck('최근 검색 지우기',pg.evaluate('localStorage.getItem("tn:recent")')=='[]')
     pg.fill('#home-q','없는동네쿼리'); pg.wait_for_timeout(500); ck('검색 결과 없음 안내','없어요' in T('#home-sug'))
-    pg.fill('#home-q','호암동'); pg.wait_for_timeout(500); ck('다른 도시 동네 제안','충주시' in T('#home-sug')); pg.press('#home-q','Enter'); pg.wait_for_timeout(1500); ck('다른 도시로 이동','city=chungju' in pg.url and '호암동' in H(),H())
+    pg.fill('#home-q','호암동'); pg.wait_for_timeout(500); ck('다른 도시 동네 제안','충주' in T('#home-sug')); pg.press('#home-q','Enter'); pg.wait_for_timeout(1500); ck('다른 도시로 이동','city=chungju' in pg.url and '호암동' in H(),H())
     go('home'); pg.fill('#home-q','율량동 500'); pg.wait_for_timeout(500); pg.locator('#home-sug button',has_text='개발지도에서').click(); pg.wait_for_timeout(700); ck('지번 → 개발지도 검색',pg.evaluate("document.body.dataset.screen")=='map' and '건' in T('#vt-list'),T('#vt-list'))
     pg.evaluate('localStorage.clear()')
     # 점수지도
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     pg.click('#rb-x'); pg.wait_for_timeout(500); ck('재개발 단계 끄면 개발지도로',vis('#stagebar') and not vis('#rb-steps') and pg.locator('.rbpin').count()==0)
     go('redev',w=1500); ck('재개발 주소로 바로 열기',vis('#rb-steps')); go('brief',w=1000); pg.click('#olk-rb'); pg.wait_for_timeout(1200); ck('개발 현황 → 재개발 단계',vis('#rb-steps'))
     # 지역 전환
-    go('trade/율량동'); go('home'); pg.click('.appbar [data-region]'); pg.wait_for_timeout(200); pg.click('#sheet-body [data-city=chungju]'); pg.wait_for_timeout(1300); ck('청주 → 충주 전환','충주' in T('.appbar .regionbtn'))
+    go('trade/율량동'); go('home'); ck('홈에 도시 단추 없음',pg.locator('.appbar [data-region]').count()==0); go('map',w=1200); pg.click('#pgb-acts [data-placepick]'); pg.wait_for_timeout(300); pg.locator('#pp-list [data-pp]',has_text='충주 전체').click(); pg.wait_for_timeout(1500); ck('개발지도 안에서 충주로 바꾸기','city=chungju' in pg.url and '#map' in pg.url,pg.url)
     ck('자바스크립트 오류 없음',not errs,str(errs[:3])); b.close()
     # 카카오 지도 실패
     b,c,pg,errs=ctx(p,390,844,True,stub=False); go('map',w=1200); ck('지도 실패 때 안내·목록 이용','불러오지 못했' in T('#mapmsg')); pg.click('.viewtoggle [data-view=list]'); ck('지도 실패해도 목록 표시',pg.locator('#view-list .item').count()>5); b.close()
