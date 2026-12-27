@@ -37,6 +37,18 @@
  ],
  [
   "m",
+  "화면 위치 0",
+  true,
+  ""
+ ],
+ [
+  "m",
+  "가림 확인",
+  true,
+  "#mz-in:true #mz-out:true #map-full:true #mapopt summary:true"
+ ],
+ [
+  "m",
   "near SDK",
   false,
   ""
@@ -61,21 +73,39 @@
  ],
  [
   "m",
-  "fit SDK",
+  "popu SDK",
+  true,
+  ""
+ ],
+ [
+  "m",
+  "popu 화면",
+  true,
+  "지도 그림 10장, 가로 넘침 0"
+ ],
+ [
+  "m",
+  "aging SDK",
+  true,
+  ""
+ ],
+ [
+  "m",
+  "aging 화면",
+  true,
+  "지도 그림 19장, 가로 넘침 0"
+ ],
+ [
+  "m",
+  "생활권 지도",
+  true,
+  "10장"
+ ],
+ [
+  "m",
+  "점 누르기",
   false,
-  ""
- ],
- [
-  "m",
-  "fit 화면",
-  true,
-  "지도 그림 0장, 가로 넘침 0"
- ],
- [
-  "m",
-  "확대",
-  true,
-  ""
+  "Page.evaluate: TypeError: Cannot read properties of null (reading 'innerText')\n    at eval (eval at evaluate (:377:30), <anonymous>:1:33)\n    at eval (<anonymous>)\n    at UtilityScript.evaluate (<anonymous>:377:30)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)"
  ],
  [
   "m",
@@ -88,7 +118,7 @@
   "카카오 응답(정상/실패)",
   true,
   [
-   94,
+   318,
    0
   ]
  ],
@@ -130,6 +160,18 @@
  ],
  [
   "pc",
+  "화면 위치 0",
+  true,
+  ""
+ ],
+ [
+  "pc",
+  "가림 확인",
+  true,
+  "#mz-in:true #mz-out:true #map-full:true #mapopt summary:true"
+ ],
+ [
+  "pc",
   "near SDK",
   false,
   ""
@@ -154,21 +196,39 @@
  ],
  [
   "pc",
-  "fit SDK",
-  false,
+  "popu SDK",
+  true,
   ""
  ],
  [
   "pc",
-  "fit 화면",
+  "popu 화면",
   true,
-  "지도 그림 0장, 가로 넘침 0"
+  "지도 그림 25장, 가로 넘침 0"
  ],
  [
   "pc",
-  "확대",
+  "aging SDK",
   true,
   ""
+ ],
+ [
+  "pc",
+  "aging 화면",
+  true,
+  "지도 그림 37장, 가로 넘침 0"
+ ],
+ [
+  "pc",
+  "생활권 지도",
+  true,
+  "19장"
+ ],
+ [
+  "pc",
+  "점 누르기",
+  true,
+  "노은면 가신리 102\n착공\n대한예수교장로회제일성도교회\n주용도\n음식점·학원·사무실\n공사 종류\n넓히기\n연면적\n2"
  ],
  [
   "pc",
@@ -181,7 +241,7 @@
   "카카오 응답(정상/실패)",
   true,
   [
-   151,
+   448,
    0
   ]
  ]
