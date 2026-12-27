@@ -104,8 +104,8 @@
  [
   "m",
   "점 누르기",
-  false,
-  "Page.evaluate: TypeError: Cannot read properties of null (reading 'innerText')\n    at eval (eval at evaluate (:377:30), <anonymous>:1:33)\n    at eval (<anonymous>)\n    at UtilityScript.evaluate (<anonymous>:377:30)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)"
+  true,
+  "앙성면 지당리 399\n착공\n완공 시기 추정\n주용도\n단독·다가구주택\n공사 종류\n새로 짓기\n연면적\n99㎡\n개별공"
  ],
  [
   "m",
@@ -118,7 +118,7 @@
   "카카오 응답(정상/실패)",
   true,
   [
-   318,
+   301,
    0
   ]
  ],
@@ -228,7 +228,7 @@
   "pc",
   "점 누르기",
   true,
-  "노은면 가신리 102\n착공\n대한예수교장로회제일성도교회\n주용도\n음식점·학원·사무실\n공사 종류\n넓히기\n연면적\n2"
+  "금릉동 479-1\n허가\n주용도\n단독·다가구주택\n공사 종류\n넓히기\n연면적\n161㎡\n가구수\n1가구\n허가\n2026"
  ],
  [
   "pc",
@@ -241,7 +241,7 @@
   "카카오 응답(정상/실패)",
   true,
   [
-   448,
+   487,
    0
   ]
  ]
