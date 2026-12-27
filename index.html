@@ -323,7 +323,7 @@ body.map-full.sheet-open .mapbox { right: 420px !important; }
   position: relative; margin: 12px 0 0; height: 420px; min-height: 320px;
   border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--surface-2); overflow: hidden;
 }
-#map { position: absolute; inset: 0; touch-action: none; }
+#mapcv { position: absolute; inset: 0; touch-action: none; }
 #minimap { touch-action: none; }
 .dots { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; }
 .mapmsg {
@@ -1052,8 +1052,9 @@ details.disc > summary { min-height: 44px; } .disclaimer { font-size: 13.5px; }
 .mapopt { position: absolute; left: 10px; top: 10px; z-index: 6; background: var(--surface); border: 1px solid var(--rule-2); border-radius: 12px; max-width: calc(100% - 70px); } .mapopt summary { list-style: none; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; font-size: 13.5px; font-weight: 500; cursor: pointer; } .mapopt summary::-webkit-details-marker { display: none; } .mapopt summary .i { width: 17px; height: 17px; } .mo-in { padding: 4px 12px 12px; display: grid; gap: 8px; } .mo-r { display: grid; grid-template-columns: 48px auto; align-items: center; gap: 8px; font-size: 13.5px; } .mo-in .hint { margin: 0; }
 .maplegend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--ink-2); } .maplegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; } .maplegend .permit { background: var(--s-permit); } .maplegend .work { background: var(--s-work); border-radius: 1px; } .maplegend .done { background: var(--s-done); border-radius: 1px; transform: rotate(45deg) scale(.9); }
 .viewtoggle { display: grid; grid-template-columns: 1fr 1fr; }
+.mapzoom { top: auto; bottom: 60px; z-index: 6; }
 @media (max-width: 959px) { body[data-screen="map"] .viewtoggle { position: fixed; z-index: 24; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + var(--safe-b) + 12px); background: var(--ink); border-radius: 14px; } body[data-screen="map"] .viewtoggle button { color: var(--surface); min-height: 42px; padding: 0 16px; } body[data-screen="map"] .viewtoggle [aria-pressed="true"] { background: var(--surface); color: var(--ink); } body[data-screen="map"].sheet-open .viewtoggle { display: none; }
-  .mapbox { height: calc(100vh - 56px - var(--nav-h) - 232px) !important; min-height: 280px; } @supports (height: 100dvh) { .mapbox { height: calc(100dvh - 56px - var(--nav-h) - var(--safe-b) - 232px) !important; } } .mapcol .mapfull { bottom: auto; top: 10px; } .mapstat { padding-bottom: 60px; } .listpane { padding-bottom: 40px; } }
+  .mapbox { height: calc(100vh - 56px - var(--nav-h) - 262px) !important; min-height: 280px; } @supports (height: 100dvh) { .mapbox { height: calc(100dvh - 56px - var(--nav-h) - var(--safe-b) - 262px) !important; } } .mapcol .mapfull { bottom: auto; top: 10px; } .mapzoom { bottom: auto; top: 60px; } .mapstat { padding-bottom: 60px; } .listpane { padding-bottom: 40px; } }
 body.map-full .pagebar, body.map-full .viewtoggle, body.map-full .aidock { display: none !important; }
 
 /* ---------- 태블릿: 아래 메뉴는 그대로, 내용은 두 줄로 */
@@ -1348,7 +1349,7 @@ body.map-full .pagebar, body.map-full .viewtoggle, body.map-full .aidock { displ
       </aside>
       <div class="mapcol">
         <div class="mapbox">
-          <div id="map"></div>
+          <div id="mapcv"></div>
           <details class="mapopt" id="mapopt"><summary><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>범례·표시</summary>
             <div class="mo-in">
               <div class="mo-r"><span>점 색</span><div class="seg" role="group" aria-label="점 색 기준"><button type="button" data-mk="stage" aria-pressed="true">진행 단계</button><button type="button" data-mk="cat" aria-pressed="false">건물 용도</button></div></div>
@@ -1358,6 +1359,7 @@ body.map-full .pagebar, body.map-full .viewtoggle, body.map-full .aidock { displ
             </div>
           </details>
           <button type="button" class="mapfull" id="map-full" aria-pressed="false">전체 화면</button>
+          <div class="sc-zoom mapzoom" role="group" aria-label="지도 확대·축소"><button type="button" id="mz-in" aria-label="확대"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button><button type="button" id="mz-out" aria-label="축소"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button></div>
           <div class="mapmsg" id="mapmsg">지도를 불러오는 중입니다.</div>
         </div>
         <p class="mapstat" id="mapstat"></p>
@@ -3576,7 +3578,7 @@ body.map-full .pagebar, body.map-full .viewtoggle, body.map-full .aidock { displ
   var DOT_R = [3.5, 4.5, 6, 8];
   function dotsInit() {
     if (DOTS.cv) return;
-    var cv = document.createElement("canvas"), box = document.getElementById("map");
+    var cv = document.createElement("canvas"), box = document.getElementById("mapcv");
     cv.className = "dots"; cv.setAttribute("aria-hidden", "true");
     box.parentNode.insertBefore(cv, box.nextSibling);
     DOTS.cv = cv; DOTS.ctx = cv.getContext("2d");
@@ -3624,7 +3626,7 @@ body.map-full .pagebar, body.map-full .viewtoggle, body.map-full .aidock { displ
   function dotsLater() { if (!DOTS.raf) DOTS.raf = requestAnimationFrame(function () { DOTS.raf = 0; dotsDraw(); }); }
   function dotsDraw() {
     var cv = DOTS.cv; if (!cv || !M.map) return;
-    var box = document.getElementById("map"), w = box.clientWidth, h = box.clientHeight, dpr = window.devicePixelRatio || 1;
+    var box = document.getElementById("mapcv"), w = box.clientWidth, h = box.clientHeight, dpr = window.devicePixelRatio || 1;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px";
     }
@@ -3728,8 +3730,9 @@ body.map-full .pagebar, body.map-full .viewtoggle, body.map-full .aidock { displ
     if (screen !== "map") return;
     if (!isWide() && mapView !== "map") { M.dirty = true; return; }
     if (!M.map) {
-      M.map = new kakao.maps.Map(document.getElementById("map"), { center: new kakao.maps.LatLng(CITY.wide[0], CITY.wide[1]), level: 9 });
-      M.map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+      M.map = new kakao.maps.Map(document.getElementById("mapcv"), { center: new kakao.maps.LatLng(CITY.wide[0], CITY.wide[1]), level: 9 });
+      document.getElementById("mz-in").onclick = function () { M.map.setLevel(Math.max(1, M.map.getLevel() - 1), { animate: true }); };
+      document.getElementById("mz-out").onclick = function () { M.map.setLevel(Math.min(14, M.map.getLevel() + 1), { animate: true }); };
       dotsInit();
     }
     msg("mapmsg", "");
@@ -3767,7 +3770,7 @@ body.map-full .pagebar, body.map-full .viewtoggle, body.map-full .aidock { displ
       if (token !== M.token) return;
       for (; i < known.length; i++) put(known[i], [known[i].lat, known[i].lng]);
       if (!OTHER.rows) loadOther(function () { if (screen === "map") { M.dirty = true; drawMap(); } });
-      otherShown().forEach(function (r) { dotsAdd(r, [r.lat, r.lng]); bounds.extend(new kakao.maps.LatLng(r.lat, r.lng)); });
+      otherShown().forEach(function (r) { dotsAdd(r, [r.lat, r.lng]); });
       dotsSort(); line(false);
       if (shown && geoList.length) M.map.setBounds(bounds, 40, 40, 40, 40);
       dotsLater();
