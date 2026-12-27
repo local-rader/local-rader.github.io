@@ -1054,7 +1054,7 @@ details.disc > summary { min-height: 44px; } .disclaimer { font-size: 13.5px; }
 .viewtoggle { display: grid; grid-template-columns: 1fr 1fr; }
 .mapzoom { top: auto; bottom: 60px; z-index: 6; }
 @media (max-width: 959px) { body[data-screen="map"] .viewtoggle { position: fixed; z-index: 24; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + var(--safe-b) + 12px); background: var(--ink); border-radius: 14px; } body[data-screen="map"] .viewtoggle button { color: var(--surface); min-height: 42px; padding: 0 16px; } body[data-screen="map"] .viewtoggle [aria-pressed="true"] { background: var(--surface); color: var(--ink); } body[data-screen="map"].sheet-open .viewtoggle { display: none; }
-  .mapbox { height: calc(100vh - 56px - var(--nav-h) - 262px) !important; min-height: 280px; } @supports (height: 100dvh) { .mapbox { height: calc(100dvh - 56px - var(--nav-h) - var(--safe-b) - 262px) !important; } } .mapcol .mapfull { bottom: auto; top: 10px; } .mapzoom { bottom: auto; top: 60px; } .mapstat { padding-bottom: 60px; } .listpane { padding-bottom: 40px; } }
+  .mapbox { height: calc(100vh - 56px - var(--nav-h) - 304px) !important; min-height: 280px; } @supports (height: 100dvh) { .mapbox { height: calc(100dvh - 56px - var(--nav-h) - var(--safe-b) - 304px) !important; } } .mapcol .mapfull { bottom: auto; top: 10px; } .mapzoom { bottom: auto; top: 60px; } .mapstat { padding-bottom: 60px; } .listpane { padding-bottom: 40px; } }
 body.map-full .pagebar, body.map-full .viewtoggle, body.map-full .aidock { display: none !important; }
 
 /* ---------- 태블릿: 아래 메뉴는 그대로, 내용은 두 줄로 */
