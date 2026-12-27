@@ -1,0 +1,24 @@
+name: 운영 사이트 확인 (시험 브랜치 전용, 읽기만)
+on:
+  push:
+    branches: [redesign-v3-maptest]
+    paths: ["prodcheck/*.py", ".github/workflows/prodcheck.yml"]
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get install -y -q fonts-noto-cjk >/dev/null
+          pip install -q playwright && python -m playwright install --with-deps webkit >/dev/null
+      - continue-on-error: true
+        run: python prodcheck/check.py
+      - if: always()
+        run: |
+          git config user.name maptest; git config user.email maptest@users.noreply.github.com
+          git add prodcheck && git commit -qm "운영 확인 결과" && git push -q
