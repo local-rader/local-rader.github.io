@@ -99,6 +99,7 @@ jobs:
         run: |
           python fit_build.py
           TURNOKO_CITY=충주 python fit_build.py
+          python location_check.py fit || { echo "::warning::단지 위치 검증 실패 — 이전 맞춤 추천 자료 유지"; git checkout -- fit.json chungju/fit.json; }
 
       - name: 바뀐 자료 저장
         if: ${{ !cancelled() }}
