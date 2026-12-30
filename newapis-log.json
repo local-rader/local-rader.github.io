@@ -1,84 +1,6 @@
 {
  "runs": [
   {
-   "at": "2026-12-26T19:11:35",
-   "what": "인구이동",
-   "calls": 19,
-   "errors": {},
-   "stop": null,
-   "months": [
-    "202511",
-    "202610"
-   ],
-   "units": 68,
-   "stopped": null
-  },
-  {
-   "at": "2026-12-26T19:11:35",
-   "what": "인구이동",
-   "calls": 19,
-   "errors": {},
-   "stop": null,
-   "months": [
-    "202511",
-    "202610"
-   ],
-   "units": 68,
-   "stopped": null
-  },
-  {
-   "at": "2026-12-26T19:11:35",
-   "what": "인구이동",
-   "calls": 19,
-   "errors": {},
-   "stop": null,
-   "months": [
-    "202511",
-    "202610"
-   ],
-   "units": 68,
-   "stopped": null
-  },
-  {
-   "at": "2026-12-26T19:11:35",
-   "what": "인구이동",
-   "calls": 19,
-   "errors": {},
-   "stop": null,
-   "months": [
-    "202511",
-    "202610"
-   ],
-   "units": 68,
-   "stopped": null
-  },
-  {
-   "at": "2026-12-26T19:11:53",
-   "what": "인구이동",
-   "calls": 20,
-   "errors": {},
-   "stop": null,
-   "months": [
-    "202511",
-    "202610"
-   ],
-   "units": 68,
-   "stopped": null
-  },
-  {
-   "at": "2026-12-26T19:12:38",
-   "what": "인구이동",
-   "calls": 21,
-   "errors": {},
-   "stop": null,
-   "months": [
-    "202511",
-    "202610"
-   ],
-   "units": 68,
-   "stopped": null
-  },
-  {
    "at": "2026-12-26T19:12:38",
    "what": "인구이동",
    "calls": 21,
@@ -577,6 +499,57 @@
    "stop": null,
    "pnus": 241,
    "with_park": 96
+  },
+  {
+   "at": "2026-12-30T22:45:08",
+   "what": "응답 확인 실패 apis.data.go.kr selectPpltnDataStus",
+   "calls": 2,
+   "errors": {
+    "네트워크(시간 초과)": 2
+   },
+   "stop": null
+  },
+  {
+   "at": "2026-12-30T22:45:09",
+   "what": "음식점 건너뜀(최근 자료 있음)",
+   "calls": 0,
+   "errors": {},
+   "stop": null,
+   "updated": "2026-12-18"
+  },
+  {
+   "at": "2026-12-30T22:45:09",
+   "what": "표준데이터 건너뜀(최근 자료 있음)",
+   "calls": 0,
+   "errors": {},
+   "stop": null
+  },
+  {
+   "at": "2026-12-30T22:45:56",
+   "what": "응답 확인 실패 apis.data.go.kr selectRnPpltnHhStus",
+   "calls": 2,
+   "errors": {
+    "네트워크(시간 초과)": 2
+   },
+   "stop": null
+  },
+  {
+   "at": "2026-12-30T22:46:43",
+   "what": "응답 확인 실패 apis.data.go.kr getBrRecapTitleInfo",
+   "calls": 2,
+   "errors": {
+    "네트워크(시간 초과)": 2
+   },
+   "stop": null
+  },
+  {
+   "at": "2026-12-30T22:47:30",
+   "what": "응답 확인 실패 apis.data.go.kr getBrRecapTitleInfo",
+   "calls": 2,
+   "errors": {
+    "네트워크(시간 초과)": 2
+   },
+   "stop": null
   }
  ]
 }
