@@ -15,9 +15,9 @@ jobs:
         with: { python-version: "3.12" }
       - run: |
           sudo apt-get install -y -q fonts-noto-cjk >/dev/null
-          pip install -q playwright && python -m playwright install --with-deps webkit >/dev/null
+          pip install -q playwright && python -m playwright install --with-deps webkit chromium >/dev/null
       - continue-on-error: true
-        run: python prodcheck/net.py
+        run: python prodcheck/loc.py; python prodcheck/check.py
       - if: always()
         run: |
           git config user.name maptest; git config user.email maptest@users.noreply.github.com
