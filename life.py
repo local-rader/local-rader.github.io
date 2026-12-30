@@ -461,8 +461,10 @@ def build(cities=("청주",), out_name="life.json"):
     hh = {}
     for c in AG.get("complexes", []):
         hh[c.get("place")] = hh.get(c.get("place"), 0) + (c.get("hh") or 0)
-    # 아파트 단지 위치: 오픈스트리트맵의 이름 있는 아파트(newdata.json의 apts)와 건축물대장 단지 이름을 맞춤
-    #  (같은 법정동 대표 지점에서 4㎞ 안, 맞은 건물들의 중앙값). 못 맞춘 단지는 법정동·리 대표 지점에 남김
+    # 아파트 단지 위치 (2026-12-31 고침: 이름 일부만 같아도 맞춰 다른 동네에 놓이던 문제)
+    #  ① 건축물대장 지번(pnu)의 필지 중심 좌표(parcels.json)
+    #  ② 필지 좌표가 없으면 오픈스트리트맵 아파트 가운데 이름이 똑같고 같은 동네 안에 있는 것(서로 300m 안에 모여 있을 때만)
+    #  ③ 둘 다 없으면 법정동·리 대표 지점에 남김
     kx0, ky0 = 111.32 * math.cos(math.radians(36.64)), 110.57
     at0 = {p["place"]: p["at"] for p in AG["places"] if p.get("at")}
 
@@ -474,20 +476,29 @@ def build(cities=("청주",), out_name="life.json"):
     osm = {}
     for nm, typ, la, lo in OSM:
         k = apt_norm(nm)
-        if len(k) >= 2:
+        if len(k) >= 2 and typ in ("apartments", "residential"):   # 지명 점(동·마을 이름)은 아파트가 아님
             osm.setdefault(k, []).append((la, lo))
-    apt_pts, aph = [], {}
+    PAR = {}
+    for p_ in loadc("parcels.json", {}):
+        PAR.update((p_ or {}).get("parcels", {}))
+    apt_pts, aph, apt_how = [], {}, {"필지": 0, "이름": 0, "대표점": 0}
     for c in AG.get("complexes", []):
-        k, base = apt_norm(c.get("name")), at0.get(c.get("place"))
-        cand = [q for key, qs in osm.items() if key == k or (len(k) >= 3 and (k in key or key in k)) for q in qs]
-        if base:
-            cand = [q for q in cand if math.hypot((q[1] - base[1]) * kx0, (q[0] - base[0]) * ky0) < 4]
-        if cand and c.get("hh"):
-            la, lo = sorted(q[0] for q in cand)[len(cand) // 2], sorted(q[1] for q in cand)[len(cand) // 2]
-            apt_pts.append((c["place"], la, lo, c["hh"]))
+        if not c.get("hh"):
+            continue
+        own, q = places.get(c.get("place")), PAR.get(str(c.get("pnu") or ""))
+        pt, how = None, "대표점"
+        if q and q[0] and q[1]:
+            pt, how = (q[0], q[1]), "필지"
+        else:
+            cand = [x for x in osm.get(apt_norm(c.get("name")), []) if own and (find(x[0], x[1]) or {}).get("name") == own]
+            if cand and max(math.hypot((x[1] - y[1]) * kx0, (x[0] - y[0]) * ky0) for x in cand for y in cand) <= 0.3:
+                pt, how = (sorted(x[0] for x in cand)[len(cand) // 2], sorted(x[1] for x in cand)[len(cand) // 2]), "이름"
+        apt_how[how] += 1
+        if pt:
+            apt_pts.append((c["place"], pt[0], pt[1], c["hh"]))
             aph[c["place"]] = aph.get(c["place"], 0) + c["hh"]
     apt_hh = sum(c.get("hh") or 0 for c in AG.get("complexes", []))
-    print(f"  아파트 단지 위치: {len(apt_pts)}/{len(AG.get('complexes', []))}곳, 세대 {sum(a[3] for a in apt_pts):,}/{apt_hh:,}")
+    print(f"  아파트 단지 위치: {len(apt_pts)}/{len(AG.get('complexes', []))}곳, 세대 {sum(a[3] for a in apt_pts):,}/{apt_hh:,} {apt_how}")
 
     homes, ptof = [], {}
     for p in AG["places"]:
@@ -633,7 +644,7 @@ def build(cities=("청주",), out_name="life.json"):
             "kinds": KINDS,
             "categories": {c: [k for k in m if k in active] for c, m in CATEGORIES.items()},
             "rare": rare,
-            "apt_located": [len(apt_pts), len(AG.get("complexes", [])), sum(a[3] for a in apt_pts), apt_hh],
+            "apt_how": apt_how, "apt_located": [len(apt_pts), len(AG.get("complexes", [])), sum(a[3] for a in apt_pts), apt_hh],
             "kind_weights": {c: {k: w for k, w in m.items() if k in active} for c, m in CATEGORIES.items()},
             "weights": {"area": W_AREA, "pop": W_POP},
             "new_got": ND.get("meta", {}).get("got", ""), "unmatched": miss,
