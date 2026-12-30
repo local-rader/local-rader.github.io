@@ -71,16 +71,11 @@ def norm_name(x):
     return re.sub(r"(학원|교습소|어학원|\s|\(.*?\)|[^\w])", "", x or "").lower()
 
 
-def apt_key(x):
-    x = re.sub(r"\(.*?\)", "", x or "")
-    x = re.sub(r"(아파트|APT|apt|단지|\s|·|-|\.)", "", x.strip())
-    return re.sub(r"(청주|충주|충북|흥덕|상당|서원|청원)", "", x).lower()
-
-
-def academy_points(AG, places, homes):
+def academy_points(AG, places, homes, LOC):
     """교육청 등록 학원·교습소(입시·보습, 국제화) 위치.
-    ① 상가정보에 같은 이름이 있으면 그 좌표 ② 주소 괄호 속 아파트 단지 이름 → 오픈스트리트맵 단지 위치
+    ① 상가정보에 같은 이름이 있으면 그 좌표 ② 주소 괄호 속 아파트 단지 이름 → 같은 법정동에서 이름이 똑같은 단지의 위치(apt_where.py)
     ③ 주소 괄호 속 법정동 → 그 법정동 대표점 ④ 읍·면만 알면 그 읍·면에서 집이 가장 많은 곳.
+    ①②는 주소의 법정동·읍면 경계 안에 있을 때만 씀 (2026-12-31: 이름이 비슷한 다른 동네 단지에 놓이던 것을 고침)
     마지막 원소는 방법별 개수 (note용)"""
     at0 = {p["place"]: p["at"] for p in AG["places"] if p.get("at")}
     out, cnt = [], {"이름": 0, "단지": 0, "법정동": 0, "읍면": 0, "못 찾음": 0}
@@ -89,10 +84,6 @@ def academy_points(AG, places, homes):
         E = {}
         for x in (life.load(os.path.join(life.CITY_DIRS[c], "extra.json"), {}) or {}).get("academy", []):
             E.setdefault(norm_name(x[0]), []).append((x[1], x[2]))
-        OSM = {}
-        for nm, typ, la, lo in (life.load(os.path.join(life.CITY_DIRS[c], "newdata.json"), {}) or {}).get("apts", []):
-            if typ in ("apartments", "residential") and len(apt_key(nm)) >= 3:
-                OSM.setdefault(apt_key(nm), []).append((la, lo))
         if not rows:   # 교육청 자료가 없으면 상가정보 학원으로
             out += [q for qs in E.values() for q in qs]
             continue
@@ -100,20 +91,26 @@ def academy_points(AG, places, homes):
             if kind.split("|")[1] not in ("입시.검정 및 보습", "국제화"):
                 continue
             pt, k = None, None
-            if la:
-                pt, k = (la, lo), "이름"
-            nn = norm_name(name)
-            if not pt and len(nn) >= 2 and len(E.get(nn, [])) == 1:
-                pt, k = E[nn][0], "이름"
             m = re.search(r"\(([^()]*?)\)\s*$", addr)
             inner = [x.strip() for x in m.group(1).split(",")] if m else []
-            if not pt and len(inner) >= 2:
-                ak = apt_key(inner[1])
-                hit = OSM.get(ak) or next((v for kk, v in OSM.items() if len(ak) >= 4 and (ak in kk or kk in ak)), None)
+            gm = re.search(r"청주시 (\S+구)\s", addr)
+            gu = "충주시" if c == "충주" else (gm.group(1) if gm else None)
+            em = re.search(r"\s(\S+[읍면])\s", addr)
+            dong = inner[0] if inner and LOC.B.unit(gu, inner[0]) else (em.group(1) if em else None)
+            du = LOC.B.unit(gu, dong) if dong else None      # 주소의 법정동·읍면 경계 (모르면 검사하지 않음)
+            ok = lambda q: du is None or LOC.B.inside(du, q)
+            if la and ok((la, lo)):
+                pt, k = (la, lo), "이름"
+            nn = norm_name(name)
+            if not pt and len(nn) >= 2 and len(E.get(nn, [])) == 1 and ok(E[nn][0]):
+                pt, k = E[nn][0], "이름"
+            if not pt and len(inner) >= 2 and du:
+                hit = LOC.by_address(gu, inner[0], inner[1])
                 if hit:
-                    pt, k = (sorted(q[0] for q in hit)[len(hit) // 2], sorted(q[1] for q in hit)[len(hit) // 2]), "단지"
-            if not pt and inner and inner[0] in at0:
-                pt, k = tuple(at0[inner[0]]), "법정동"
+                    pt, k = hit, "단지"
+            key = life.place_key(inner[0], c == "충주", places) if inner else None
+            if not pt and key in at0 and not key.endswith(("읍", "면")):   # 읍·면은 넓어 아래 ④로
+                pt, k = tuple(at0[key]), "법정동"
             if not pt:
                 mm = re.search(r"\s(\S+[읍면])\s", addr)
                 if mm:
@@ -360,7 +357,7 @@ def collect():
         val[nm]["elem"] = hmean(nm, lambda h: min(km(h, q) for q in elem)) if elem else None
 
     # ---- 교육: 집에서 1㎞ 안 입시·교과·외국어 학원 수 (학원가에 가까운가)
-    acad, how = academy_points(AG, places, homes), None
+    acad, how = academy_points(AG, places, homes, ctx["locator"]), None
     note["acad"] = acad.pop()
     for nm in val:
         def nacad(h):

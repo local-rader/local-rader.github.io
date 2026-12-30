@@ -27,7 +27,7 @@ CITYK = os.environ.get("TURNOKO_CITY", "청주").strip() or "청주"
 CITY_DIR = {"청주": "", "충주": "chungju"}[CITYK]
 CITY_BBOX = {"청주": (36.38, 36.86, 127.22, 127.78), "충주": (36.78, 37.23, 127.63, 128.15)}[CITYK]
 CODES = os.path.join(HERE, CITY_DIR, "codes.json")
-PARCELS = os.path.join(HERE, "parcels.json")
+PARCELS = os.path.join(HERE, CITY_DIR, "parcels.json")   # 도시별 파일 (2026-12-31: 충주도 청주 파일을 읽어 대표점이 모두 비어 있던 것을 고침)
 STORE = os.path.join(HERE, CITY_DIR, "aging-store.json")   # 동네별 집계 (이어 받기용)
 OUT = os.path.join(HERE, CITY_DIR, "aging.json")           # 사이트가 읽는 파일
 BASES = [
@@ -293,15 +293,16 @@ def update():
 
 
 def centroids():
-    """parcels.json 필지 좌표의 평균으로 동네 대표 위치를 잡는다 (경계선이 아니라 참고용 점)."""
-    p = load(PARCELS, {}).get("parcels", {})
-    acc = defaultdict(lambda: [0.0, 0.0, 0])
-    for pnu, v in p.items():
-        if not v or v[0] is None:
-            continue
-        a = acc[pnu[:10]]
-        a[0] += v[0]; a[1] += v[1]; a[2] += 1
-    return {k: [round(a[0] / a[2], 5), round(a[1] / a[2], 5)] for k, a in acc.items() if a[2]}
+    """법정동·리 대표 위치 (참고용 점). 규칙은 apt_where.py: 필지 평균, 경계 밖 좌표의 필지는 빼고 평균이 경계 밖이면 가장 가까운 필지"""
+    import apt_where
+    B = apt_where.Bounds()
+    good, bad = apt_where.good_parcels(load(PARCELS, {}).get("parcels"), B)
+    if bad:
+        print(f"  경계 밖 좌표라 뺀 필지 {len(bad)}곳 {bad[:5]}")
+    by = defaultdict(list)
+    for pnu, v in good.items():
+        by[pnu[:10]].append(v)
+    return {k: list(apt_where.rep_from_parcels(v, B.by_code.get(k[:8]), B)) for k, v in by.items()}
 
 
 def build(store=None):

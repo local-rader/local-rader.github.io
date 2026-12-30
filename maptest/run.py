@@ -57,6 +57,12 @@ def run(p,name,w,h,mobile):
     go('?r=nr#near',4000); g.fill('#nr-q','청주시청'); g.press('#nr-q','Enter'); g.wait_for_timeout(5000)
     step('생활권 지도', lambda: g.evaluate("()=>{const e=document.getElementById('nr-map');e.scrollIntoView({block:'center'});return [...e.querySelectorAll('img')].filter(i=>i.naturalWidth>0).length+'장'}")); g.wait_for_timeout(1500); shot('nrmap')
     go('?r=c&city=chungju#map',8000); shot('map_cj')
+    # 위치 수정(2026-12-31): 충주 노후도 지도 점, 문화동·탑동 분석, 추천 단지 지도
+    for ct in('chungju','cheongju'):
+        go('?city='+ct+'&r=ag'+ct+'#aging',9000); g.evaluate("()=>{const e=document.querySelector('.agmap');if(e)e.scrollIntoView({block:'center'})}"); g.wait_for_timeout(2500)
+        step('노후도 지도 점 '+ct, lambda: g.evaluate("()=>{const m=document.getElementById('ag-map');const t=[...m.querySelectorAll('button,.agdot,[data-agp]')].length;const s=document.getElementById('agmsg');return t+'개 / 안내: '+(s&&s.offsetParent?s.innerText:'없음')}")); shot('aging_'+ct)
+    for nm in('문화동','탑동'):
+        go('?city=cheongju&r=rp#report/'+nm,5000); step('분석 '+nm, lambda: g.inner_text('#rp-body')[:160].replace('\n',' ')); shot('rp_'+nm)
     go('?city=cheongju&r=rb#redev',9000); step('재개발 구역 표시', lambda: str(g.locator('.rbpin').count())+'개'); shot('redev')
     step('재개발 가림', lambda: g.evaluate("()=>{const r=document.getElementById('mapcv').getBoundingClientRect();const n=[...document.querySelectorAll('.rbpin')].filter(p=>{const q=p.getBoundingClientRect();return q.x>=r.x-2&&q.right<=r.right+2&&q.y>=r.y&&q.bottom<=r.bottom}).length;return '지도 안 '+n+'개'}"))
     def grp():
