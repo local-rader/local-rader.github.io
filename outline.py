@@ -12,8 +12,9 @@ if sys.argv[1] == "vworld":
 else:
     import duckdb
     c = duckdb.connect(); c.execute("INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2'")
-    rel = [x for x in json.load(urllib.request.urlopen("https://labs.overturemaps.org/data/releases.json", timeout=30))["releases"]]
-    rel = rel[0] if isinstance(rel[0], str) else rel[0].get("release") or rel[0].get("version"); print("Overture 판", rel, flush=True)
+    import re
+    x = urllib.request.urlopen("https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/?list-type=2&prefix=release/&delimiter=/", timeout=30).read().decode()
+    rel = sorted(re.findall(r"<Prefix>release/(\d{4}-\d\d-\d\d\.\d+)/</Prefix>", x))[-1]; print("Overture 판", rel, flush=True)
     for nm, b in (("cheongju", (127.22, 36.38, 127.78, 36.86)), ("chungju", (127.63, 36.78, 128.15, 37.23))):
         s = time.time()
         c.execute(f"""COPY (SELECT id, height, num_floors, subtype, class, names.primary AS name, sources[1].dataset AS source, sources[1].record_id AS source_id, geometry

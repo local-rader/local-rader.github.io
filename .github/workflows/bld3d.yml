@@ -1,37 +1,41 @@
-# 3D 모델링용 건물 자료 받기. 운영 사이트(main)와 별개, 결과는 실행 첨부 파일로만 남긴다.
-name: 3D 건물 자료 수집 (별도 작업)
+# 3D 모델링용 건물 자료. 운영 사이트(main)와 별개, 결과는 실행 첨부 파일로만 남긴다.
+name: 3D 건물 자료 정리 (별도 작업)
 on:
   push:
     branches: [bld3d-collect]
 permissions:
   contents: read
+  actions: read
 jobs:
-  title:
+  csv:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        area: [gagyeong, cheongju, chungju]
+        include:
+          - { en: gagyeong, ko: "가경동", par: "parcels.json" }
+          - { en: cheongju, ko: "청주시", par: "parcels.json" }
+          - { en: chungju, ko: "충주시", par: "chungju/parcels.json" }
+    env: { GH_TOKEN: "${{ github.token }}", SRC_RUN: "52894298238" }
     steps:
       - uses: actions/checkout@v4
-      - run: python3 collect.py ${{ matrix.area }}
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+      - name: 수집 결과 받기 (끝날 때까지 기다림)
+        run: |
+          for i in $(seq 1 240); do gh run download $SRC_RUN -R "$GITHUB_REPOSITORY" -n title-${{ matrix.en }} -D raw 2>/dev/null && break; sleep 30; done
+          ls -la raw; git fetch -q --depth 1 origin main && git show FETCH_HEAD:${{ matrix.par }} > par.json
+      - run: python3 build_csv.py "${{ matrix.ko }}" raw/${{ matrix.en }}.jsonl.gz raw/${{ matrix.en }}_log.json final par.json
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with: { name: "title-${{ matrix.area }}", path: out/, retention-days: 14 }
+        with: { name: "${{ matrix.ko }}-건축물대장", path: final/, retention-days: 30, compression-level: 9 }
   outline:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: python3 outline.py vworld
-        continue-on-error: true
-        env:
-          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
-          VWORLD_DOMAIN: ${{ secrets.VWORLD_DOMAIN }}
-      - run: pip install -q duckdb && python3 outline.py overture && gzip -9 out/*.geojson
+      - run: |
+          pip install -q duckdb shapely
+          python3 outline.py overture
+          git fetch -q --depth 1 origin main && git show FETCH_HEAD:bjdong-bounds.json > bjdong-bounds.json
+          mkdir -p final && python3 clip.py && ls -la final
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with: { name: outline, path: out/, retention-days: 14 }
+        with: { name: "건물외곽-공개지도", path: final/, retention-days: 30, compression-level: 9 }
