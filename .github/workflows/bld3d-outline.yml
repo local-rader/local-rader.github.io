@@ -1,0 +1,21 @@
+# 3D 모델링용 건물 자료. 운영 사이트(main)와 별개, 결과는 실행 첨부 파일로만 남긴다.
+name: 3D 건물 외곽 (별도 작업)
+on:
+  push:
+    branches: [bld3d-collect]
+    paths: [outline.py, clip.py]
+permissions:
+  contents: read
+jobs:
+  outline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q duckdb shapely
+          python3 outline.py overture
+          git fetch -q --depth 1 origin main && git show FETCH_HEAD:bjdong-bounds.json > bjdong-bounds.json
+          mkdir -p final && python3 clip.py && ls -la final
+      - uses: actions/upload-artifact@v4
+        with: { name: "건물외곽-공개지도", path: final/, retention-days: 30, compression-level: 9 }
