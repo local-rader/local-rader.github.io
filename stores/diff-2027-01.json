@@ -1,0 +1,15 @@
+{
+ "from": "2026-12-17",
+ "to": "2027-01-02",
+ "old": 58972,
+ "new": 58972,
+ "opened": 0,
+ "closed": 0,
+ "recode": 0,
+ "moved": 0,
+ "reissued": 0,
+ "warnings": [
+  "비교 이력 0개월 (6개월 미만): 급증 판정 못 함"
+ ],
+ "usable": true
+}
