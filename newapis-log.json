@@ -1,62 +1,6 @@
 {
  "runs": [
   {
-   "at": "2026-12-28T23:56:55",
-   "what": "총괄표제부 청주",
-   "calls": 1,
-   "errors": {},
-   "stop": null,
-   "pnus": 758,
-   "with_park": 370
-  },
-  {
-   "at": "2026-12-28T23:57:19",
-   "what": "응답 확인 실패 apis.data.go.kr getBrRecapTitleInfo",
-   "calls": 2,
-   "errors": {
-    "서버(503)": 1,
-    "네트워크(연결 끊김)": 1
-   },
-   "stop": null
-  },
-  {
-   "at": "2026-12-29T00:57:10",
-   "what": "인구이동",
-   "calls": 1,
-   "errors": {},
-   "stop": null,
-   "months": [
-    "202511",
-    "202610"
-   ],
-   "units": 68,
-   "stopped": null
-  },
-  {
-   "at": "2026-12-29T00:57:10",
-   "what": "음식점 건너뜀(최근 자료 있음)",
-   "calls": 0,
-   "errors": {},
-   "stop": null,
-   "updated": "2026-12-18"
-  },
-  {
-   "at": "2026-12-29T00:57:10",
-   "what": "표준데이터 건너뜀(최근 자료 있음)",
-   "calls": 0,
-   "errors": {},
-   "stop": null
-  },
-  {
-   "at": "2026-12-29T00:57:58",
-   "what": "응답 확인 실패 apis.data.go.kr selectRnPpltnHhStus",
-   "calls": 2,
-   "errors": {
-    "네트워크(시간 초과)": 2
-   },
-   "stop": null
-  },
-  {
    "at": "2026-12-29T00:58:21",
    "what": "응답 확인 실패 apis.data.go.kr getBrRecapTitleInfo",
    "calls": 2,
@@ -588,6 +532,57 @@
    "calls": 2,
    "errors": {
     "네트워크(연결 끊김)": 2
+   },
+   "stop": null
+  },
+  {
+   "at": "2027-01-01T22:39:57",
+   "what": "응답 확인 실패 apis.data.go.kr selectPpltnDataStus",
+   "calls": 2,
+   "errors": {
+    "네트워크(시간 초과)": 2
+   },
+   "stop": null
+  },
+  {
+   "at": "2027-01-01T22:39:57",
+   "what": "음식점 건너뜀(최근 자료 있음)",
+   "calls": 0,
+   "errors": {},
+   "stop": null,
+   "updated": "2026-12-18"
+  },
+  {
+   "at": "2027-01-01T22:39:57",
+   "what": "표준데이터 건너뜀(최근 자료 있음)",
+   "calls": 0,
+   "errors": {},
+   "stop": null
+  },
+  {
+   "at": "2027-01-01T22:40:44",
+   "what": "응답 확인 실패 apis.data.go.kr selectRnPpltnHhStus",
+   "calls": 2,
+   "errors": {
+    "네트워크(시간 초과)": 2
+   },
+   "stop": null
+  },
+  {
+   "at": "2027-01-01T22:41:31",
+   "what": "응답 확인 실패 apis.data.go.kr getBrRecapTitleInfo",
+   "calls": 2,
+   "errors": {
+    "네트워크(시간 초과)": 2
+   },
+   "stop": null
+  },
+  {
+   "at": "2027-01-01T22:42:18",
+   "what": "응답 확인 실패 apis.data.go.kr getBrRecapTitleInfo",
+   "calls": 2,
+   "errors": {
+    "네트워크(시간 초과)": 2
    },
    "stop": null
   }
